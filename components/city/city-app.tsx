@@ -43,7 +43,8 @@ import Terminal from "./terminal";
 import GithubPulse from "./github-pulse";
 import type { TermAction } from "@/lib/terminal";
 import HireCard from "./hire-card";
-import { cityTour, tourStopSeconds } from "@/lib/city-tour";
+import Story from "./story";
+import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
 const initialSnapshot: CitySnapshot = {
   mode: "overview",
@@ -53,7 +54,7 @@ const initialSnapshot: CitySnapshot = {
   sprinting: false,
   driving: false,
   nearCar: false,
-  car: { x: 3, z: 9.5, heading: 0, speed: 0 },
+  car: { x: -1.56, z: 8.8, heading: 0, speed: 0 },
 };
 const visitKey = "anush-buildverse-city-addresses";
 // Addresses discovered to reach each Hire Level star.
@@ -86,7 +87,7 @@ export default function CityApp() {
   const [ready, setReady] = useState(false),
     [unavailable, setUnavailable] = useState(false);
   const [directory, setDirectory] = useState(false),
-    [help, setHelp] = useState(true),
+    [help, setHelp] = useState(false),
     [expanded, setExpanded] = useState(false);
   const [activityMenu, setActivityMenu] = useState(false);
   const [activityRequest, setActivityRequest] = useState<{ id: ActivityId } | null>(null);
@@ -94,7 +95,7 @@ export default function CityApp() {
   const [journal, setJournal] = useState(false);
   const [selectedDiscovery, setSelectedDiscovery] = useState<DiscoveryId | null>(null);
   const [discoveries, setDiscoveries] = useState<DiscoveryId[]>([]);
-  const [illustrated, setIllustrated] = useState(true);
+  const [illustrated, setIllustrated] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
   const [place, setPlace] = useState<string | null>(null);
   const [living, setLiving] = useState(true);
@@ -104,6 +105,7 @@ export default function CityApp() {
   const [perf, setPerf] = useState(false);
   const [terminal, setTerminal] = useState(false);
   const [xray, setXray] = useState(false);
+  const [resumePaused,setResumePaused]=useState(false);
   const [tour, setTour] = useState<number | null>(null);
   const [hire, setHire] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -175,7 +177,15 @@ export default function CityApp() {
   function openDossier() {
     if (routeRef.current) updateRoute({ ...routeRef.current, reading: true });
   }
+  const [returnChapter,setReturnChapter]=useState<number|null>(null);
   function closeDossier() {
+    if(returnChapter!==null){
+      updateRoute(null,true);
+      setResumePaused(true);
+      setTour(returnChapter);
+      setReturnChapter(null);
+      return;
+    }
     if (routeRef.current)
       updateRoute({ ...routeRef.current, reading: false }, true);
   }
@@ -189,8 +199,18 @@ export default function CityApp() {
   function launchActivity(id: ActivityId) {
     setActivityMenu(false); setGuide(false); goWalking(); setBanner(null); setActivityRequest({ id });
   }
+  function leaveStory(){
+    setPlace(null);
+    setTravel("walk");
+    setMission(current=>current??{index:0,stop:0});
+    setBanner(null);
+    setResumePaused(false);
+    updateRoute(null);
+    engine.current?.exitStory();
+  }
   function startTour() {
-    setHelp(false); setGuide(false); setDirectory(false); setHire(false); setBanner(null);
+    setResumePaused(false);
+    setHelp(false); setGuide(false); setDirectory(false); setHire(false); setBanner(null);setPaused(false);
     if (routeRef.current) updateRoute(null);
     setTour(0);
   }
@@ -228,7 +248,7 @@ export default function CityApp() {
       if (event.key === "/") { event.preventDefault(); setTerminal(true); return; }
       if (event.key === "~" || event.key === "`") setPerf((value) => !value);
       if (event.key.toLowerCase() === "x") setXray((value) => !value);
-      if (event.key === "Escape") setTour(null);
+      if (document.querySelector(".story")) return;
       const result = advanceSecret(progress, event.key); progress = result.progress;
       if (result.unlocked) actions.current.discover("konami");
     };
@@ -261,7 +281,9 @@ export default function CityApp() {
   useEffect(() => {
     let firstLoad = true;
     const synchronize = () => {
-      setTour(null);
+      setReturnChapter(null);
+      setTour(window.location.hash==="#city/story"?0:null);
+      setGuide(false);
       setPlace(null);
       let next = parseCityRoute(window.location.hash);
       // A shared floor link lands on the story, not on an empty room.
@@ -281,6 +303,11 @@ export default function CityApp() {
       }
     };
     synchronize();
+    if (window.location.hash === "#city") {
+      setTravel("walk");
+      setMission({ index: 0, stop: 0 });
+      setGuide(true);
+    }
     window.addEventListener("hashchange", synchronize);
     window.addEventListener("popstate", synchronize);
     try {
@@ -350,8 +377,8 @@ export default function CityApp() {
   }, [ready, route?.id, route?.floor, travel, enterVersion, place]);
   const titleScreen = help && !route;
   useEffect(() => {
-    engine.current?.setBlocked(titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
-  }, [ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
+    engine.current?.setBlocked(tour!==null || guide || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
+  }, [tour, guide, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
   useEffect(() => {
     if (ready && activityRequest) engine.current?.startActivity(activityRequest.id);
   }, [ready, activityRequest]);
@@ -395,7 +422,7 @@ export default function CityApp() {
   }, [ready, route, waypoint?.x, waypoint?.z]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fires once each time the visitor arrives at the current waypoint.
   useEffect(() => {
-    if (snapshot.activity || !currentMission || !mission || waypointDistance > 3.4) return;
+    if (tour!==null || snapshot.mode!=="street" || snapshot.activity || !currentMission || !mission || waypointDistance > 3.4) return;
     const next = mission.stop + 1;
     if (next < currentMission.stops.length) {
       setMission({ index: mission.index, stop: next });
@@ -413,22 +440,13 @@ export default function CityApp() {
           : `${currentMission.title} · Respect + · every mission complete`,
       );
     }
-  }, [waypointDistance < 3.4]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tour, snapshot.mode, waypointDistance < 3.4]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { engine.current?.setLiving(living); }, [ready, living]);
   useEffect(() => { engine.current?.setXray(xray); }, [ready, xray]);
   useEffect(() => {
     if (tour === null || !ready) return;
-    if (tour >= cityTour.length) {
-      setTour(null);
-      engine.current?.overview();
-      setHire(true);
-      return;
-    }
-    engine.current?.inspect(cityTour[tour].id);
-    const timer = setTimeout(() => {
-      setTour((current) => current === tour ? tour + 1 : current);
-    }, tourStopSeconds * 1000);
-    return () => clearTimeout(timer);
+
+    engine.current?.inspect(cityTour[tour].id,tour);
   }, [ready, tour]);
   useEffect(() => setCopied(false), [route?.id, route?.floor]);
   useEffect(() => { engine.current?.setIllustrated(illustrated); }, [ready, illustrated]);
@@ -480,14 +498,14 @@ export default function CityApp() {
         <button
           type="button"
           className="city-brand"
-          onClick={() => { if (!titleScreen) goOverview(); }}
-          aria-label="Return to city overview"
+          onClick={() => { window.location.hash = "profile"; }}
+          aria-label="Return to player profile"
         >
           <span>
             a<span>✳</span>
           </span>
           <div>
-            BUILDVERSE<span>ANUSH GUPTA / PRODUCT × CODE</span>
+            ← PROFILE<span>ANUSH GUPTA / BUILDVERSE</span>
           </div>
         </button>
         <div className="city-top-location">
@@ -570,9 +588,7 @@ export default function CityApp() {
           >
             <Info size={18} />
           </button>
-          <a href="https://anush.tech/" className="city-quick-portfolio" title="Read projects, experience and resume on the quick portfolio">
-            <span className="city-quick-label">Quick </span>Portfolio <ArrowUpRight size={14} />
-          </a>
+          <button className="city-quick-portfolio" onClick={startTour}><Play size={14}/>Story<span className="city-quick-label"> · 60s</span></button>
           <a
             href={personal.resume}
             target="_blank"
@@ -587,23 +603,7 @@ export default function CityApp() {
       </header>
       {!titleScreen && <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />}
       {perf && ready && <PerfHud stats={perfStats} onBatching={perfBatching} onClose={() => setPerf(false)} quality={snapshot.quality} onQuality={(mode) => engine.current?.setQuality(mode)} xray={xray} onXray={setXray} />}
-      {tour !== null && cityTour[tour] && (
-        <aside className="city-tour" aria-live="polite" aria-label="Autopilot tour">
-          <p className="city-kicker">AUTOPILOT TOUR · {tour + 1} / {cityTour.length}</p>
-          <h2>{cityTour[tour].name}</h2>
-          <p>{cityTour[tour].line}</p>
-          <span className="city-tour-bar" aria-hidden="true">
-            <span key={tour} style={{ animationDuration: `${tourStopSeconds}s` }} />
-          </span>
-          <div>
-            <button type="button" className="city-primary" onClick={() => { const id = cityTour[tour].id; setTour(null); visit(id, 0, true); }}>
-              Read overview
-            </button>
-            <button type="button" className="city-secondary" onClick={() => setTour(tour + 1)}>Next</button>
-            <button type="button" className="city-secondary" onClick={() => setTour(null)}>Stop</button>
-          </div>
-        </aside>
-      )}
+      {tour !== null && cityTour[tour] && <Story index={tour} paused={resumePaused} select={setTour} leave={leaveStory} open={id=>{setReturnChapter(tour);visit(id,tour===1?2:0,true)}}/>}
       <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} stars={hireLevel(visited.length)} />
       {xray && ready && (
         <p className="city-xray-legend" role="status">
@@ -672,26 +672,19 @@ export default function CityApp() {
           </ul>
         </aside>
       )}
-      {guide && !titleScreen && !active && !directory && !terminal && (
+      {guide && !unavailable && !titleScreen && !active && !directory && !terminal && (
         <aside className="city-guide" aria-labelledby="guide-heading">
           <div className="city-guide-avatar" aria-hidden="true">✳</div>
           <div className="city-guide-copy">
-            <p>HOW THIS WORKS <span>3 STEPS</span></p>
-            <h2 id="guide-heading">Every building is one of my projects.</h2>
-            <ol className="city-guide-steps">
-              <li><b>Walk up to a building</b> and press <kbd>E</kbd>, or click it.</li>
-              <li><b>Its story opens:</b> the problem, what I built, the result.</li>
-              <li><b>Hit “Next project”</b> to keep going, or take the 60-second tour.</li>
-            </ol>
-            <p className="city-guide-touch">On a phone: drag the left stick to move, swipe the scene to look, tap a building to open it.</p>
+            <p>ANUSH GUPTA　/　INTERACTIVE RÉSUMÉ</p>
+            <h2 id="guide-heading">Follow my journey in 60 seconds</h2>
+            <p>Start on campus, see how my team grew insurance sales at Park+, then try the voice products I built. The camera takes you there. Pause at any stop for the full story.</p>
             <div className="city-guide-actions">
-              {["interview-ace", "relay-voice"].map((id, index) => (
-                <button key={id} onClick={() => { setGuide(false); visit(id); }}>0{index + 1} · {buildingName(id)} ↗</button>
-              ))}
-              <button onClick={() => { setGuide(false); startTour(); }}>60-second tour ↗</button>
-              <button onClick={() => { setGuide(false); setDirectory(true); }}>See all projects ↗</button>
-              <button className="city-guide-skip" onClick={() => setGuide(false)}>I’ll explore · close guide</button>
+              <button onClick={startTour}>▶ Start my story</button>
+              <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
+              <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
+            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Model credits</a></p>
           </div>
         </aside>
       )}
@@ -864,7 +857,7 @@ export default function CityApp() {
         <div className="city-interact">
           {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "SEATED" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
             <button type="button" onClick={() => engine.current?.toggleCar()}>
-              <kbd>F</kbd>Exit car
+              <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
                 SHIFT BOOST · SPACE HANDBRAKE
               </span>
@@ -944,6 +937,7 @@ export default function CityApp() {
         building={active}
         floor={floor}
         open={!!route?.reading}
+        fromStory={returnChapter!==null}
         onClose={closeDossier}
         onFloor={(next) => active && visit(active.id, next, true)}
         onNext={(next) => (next ? visit(next.id, 0, true) : (closeDossier(), setHire(true)))}

@@ -67,31 +67,6 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     kit.sphere(cinema, 0.07, [x, 5 - Math.cos(x / 6) * 0.7, 1], "#f5d59c").material = kit.material("#f5d59c", true);
   }
 
-  // Rounded green headlands turn the open ocean into a sheltered valley bay.
-  const hillMaterial = kit.track(new THREE.MeshStandardMaterial({ color: "#345e4d", roughness: 1, envMapIntensity: 0.18 }));
-  const forestMaterial = kit.track(new THREE.MeshStandardMaterial({ color: "#254b42", roughness: 1, envMapIntensity: 0.1 }));
-  const bank = new THREE.Mesh(kit.track(new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2)), hillMaterial);
-  bank.position.set(0, -0.5, -114); bank.scale.set(130, 5, 29); scene.add(bank);
-  for (let i = 0; i < 8; i++) {
-    const geometry = kit.track(new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2));
-    const points = geometry.getAttribute("position");
-    for (let j = 0; j < points.count; j++) {
-      const x = points.getX(j), z = points.getZ(j);
-      points.setY(j, points.getY(j) * (1 + Math.sin(x * 4 + i) * 0.13 + Math.sin(z * 5) * 0.1));
-    }
-    geometry.computeVertexNormals();
-    const hill = new THREE.Mesh(geometry, hillMaterial);
-    hill.position.set(-100 + i * 29, -0.5, -105 - i % 3 * 7);
-    const width = 25 + i % 3 * 3, height = 11 + i % 4 * 4;
-    hill.scale.set(width, height, 24); scene.add(hill);
-    for (let j = 0; j < 7; j++) {
-      const x = (j - 3) * 0.18, z = 0.65;
-      const y = Math.sqrt(1 - x * x - z * z) * (1 + Math.sin(x * 4 + i) * 0.13 + Math.sin(z * 5) * 0.1);
-      const tree = new THREE.Mesh(kit.track(new THREE.ConeGeometry(0.9, 3.2, 7)), forestMaterial);
-      tree.position.set(hill.position.x + x * width, y * height + 0.6, hill.position.z + z * 24); scene.add(tree);
-    }
-  }
-
   const plane = new THREE.Group(); scene.add(plane);
   const fuselage = kit.sphere(plane, 0.55, [0, 0, 0], "#efe7d6"); fuselage.scale.set(0.8, 0.8, 4);
   kit.box(plane, [6, 0.12, 1.2], [0, 0, 0.1], "#d2796c");

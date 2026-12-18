@@ -1,22 +1,50 @@
+import { plantPalm } from "./boulevard";
+import { streetMaterials } from "./surfaces";
 import * as THREE from "three";
 import { cityProps, islandEdge, ringRoad } from "@/lib/city-layout";
 import type { SceneKit } from "./scene-kit";
-const road = "#304650";
-const paint = "#c6c8aa";
+const road = "#252534";
+const paint = "#ffb747";
 // Island ground, streets, ring highway, beach, ocean and the waterfront landmarks.
-export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit) {
+export function buildIsland(
+  city: THREE.Group,
+  scene: THREE.Scene,
+  kit: SceneKit,
+) {
+  const { asphalt, concrete } = streetMaterials(kit);
   const size = islandEdge * 2 + 2;
   kit.box(city, [size, 1.6, size], [0, -0.95, 0], "#304e5a");
-  kit.box(city, [size - 2, 0.2, size - 2], [0, -0.05, 0], "#688c87");
+  kit.box(city, [size - 2, 0.2, size - 2], [0, -0.05, 0], "#996a62").material =
+    concrete;
   // Beach band between the highway and the water.
   for (const side of [-1, 1]) {
-    kit.box(city, [size - 2, 0.22, 2.8], [0, -0.03, side * (islandEdge - 0.4)], "#e3cf9f");
-    kit.box(city, [2.8, 0.22, size - 2], [side * (islandEdge - 0.4), -0.03, 0], "#e3cf9f");
+    kit.box(
+      city,
+      [size - 2, 0.22, 2.8],
+      [0, -0.03, side * (islandEdge - 0.4)],
+      "#e3cf9f",
+    );
+    kit.box(
+      city,
+      [2.8, 0.22, size - 2],
+      [side * (islandEdge - 0.4), -0.03, 0],
+      "#e3cf9f",
+    );
   }
   const reach = ringRoad + 3;
   for (const p of [-15, 0, 15]) {
-    kit.box(city, [p === 0 ? 6 : 3.5, 0.035, reach * 2], [p, 0.075, 0], road);
-    kit.box(city, [reach * 2, 0.035, p === 0 ? 6 : 3.5], [0, 0.077, p], road);
+    kit.box(
+      city,
+      [p === 0 ? 6 : 3.5, 0.035, reach * 2],
+      [p, 0.075, 0],
+      road,
+    ).material = asphalt;
+    kit.box(
+      city,
+      [reach * 2, 0.035, p === 0 ? 6 : 3.5],
+      [0, 0.077, p],
+      road,
+    ).material = asphalt;
   }
   for (let i = -39; i <= 39; i += 3) {
     kit.box(city, [0.08, 0.012, 1.2], [0, 0.101, i], paint);
@@ -24,8 +52,18 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   }
   // Ring highway with a dashed centre line.
   for (const side of [-1, 1]) {
-    kit.box(city, [reach * 2, 0.04, 6], [0, 0.079, side * ringRoad], road);
-    kit.box(city, [6, 0.04, reach * 2], [side * ringRoad, 0.08, 0], road);
+    kit.box(
+      city,
+      [reach * 2, 0.04, 6],
+      [0, 0.079, side * ringRoad],
+      road,
+    ).material = asphalt;
+    kit.box(
+      city,
+      [6, 0.04, reach * 2],
+      [side * ringRoad, 0.08, 0],
+      road,
+    ).material = asphalt;
     for (let i = -ringRoad + 2; i <= ringRoad - 2; i += 3) {
       kit.box(city, [1.2, 0.012, 0.08], [i, 0.104, side * ringRoad], paint);
       kit.box(city, [0.08, 0.012, 1.2], [side * ringRoad, 0.105, i], paint);
@@ -43,39 +81,58 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
       kit.cylinder(city, 0.08, 4.4, [x, 2.2, z], "#5b7077", 8);
       kit.box(city, [0.8, 0.14, 0.5], [x, 4.45, z], "#ffe2a8", true);
     }
+  // Paved seaside footpath with a continuous limestone curb.
+  for (const side of [-1, 1]) {
+    const center = side * (ringRoad + 3.85);
+    kit.box(city, [97.4, 0.04, 1.7], [0, 0.08, center], "#d2c8ba").material =
+      concrete;
+    kit.box(city, [1.7, 0.04, 94], [center, 0.08, 0], "#d2c8ba").material =
+      concrete;
+    kit.box(city, [94, 0.06, 0.12], [0, 0.082, side * 47.08], "#ede1c6");
+    kit.box(city, [0.12, 0.06, 94], [side * 47.08, 0.082, 0], "#ede1c6");
+  }
   // Palms along the beach.
   for (let i = -42; i <= 42; i += 14)
     for (const [x, z] of [
-      [i + 4, -islandEdge + 0.6],
-      [i - 3, islandEdge - 0.6],
-      [-islandEdge + 0.6, i + 2],
-      [islandEdge - 0.6, i - 5],
+      [i + 4, -islandEdge - 0.5],
+      [i - 3, islandEdge + 0.5],
+      [-islandEdge - 0.5, i + 2],
+      [islandEdge + 0.5, i - 5],
     ]) {
-      const palm = new THREE.Group();
-      palm.position.set(x, 0, z);
-      palm.rotation.y = x * 0.37 + z;
-      city.add(palm);
-      for (let k = 0; k < 5; k++)
-        kit.cylinder(palm, 0.16 - k * 0.015, 0.95, [k * 0.12, 0.5 + k * 0.9, 0], "#9a7b55", 8);
-      for (let leaf = 0; leaf < 6; leaf++) {
-        const frond = kit.box(palm, [2.2, 0.06, 0.5], [0.6, 4.7, 0], "#4f9a6c");
-        frond.rotation.set(0, (leaf / 6) * Math.PI * 2, -0.35);
-        frond.position.set(0.6 + Math.cos((leaf / 6) * Math.PI * 2) * 0.9, 4.7, -Math.sin((leaf / 6) * Math.PI * 2) * 0.9);
-      }
+      plantPalm(city, kit, x, z);
     }
+  // Timber landing at the boat pickup. Leave space for the bow.
+  for (let i = 0; i < 16; i++)
+    kit.box(city, [.48, .15, 2.4], [49.25+i*.5, .16, 40], i%2 ? "#b2825c" : "#bb8c66");
+  for (const x of [51, 53.5, 56.5])
+    for (const z of [39,41])
+      kit.cylinder(city,.1,2.6,[x,-.8,z],"#694b36",10);
   // Pier into the south bay with a kiosk at the end.
   for (let z = islandEdge; z < islandEdge + 14; z += 1)
     kit.box(city, [3.4, 0.14, 0.9], [8, 0.15, z + 0.5], "#b98a5e");
   for (let z = islandEdge + 1; z < islandEdge + 14; z += 3)
-    for (const x of [6.5, 9.5]) kit.cylinder(city, 0.12, 2, [x, -0.6, z], "#6b5038", 8);
+    for (const x of [6.5, 9.5])
+      kit.cylinder(city, 0.12, 2, [x, -0.6, z], "#6b5038", 8);
   kit.box(city, [3, 1.8, 2.4], [8, 1.1, islandEdge + 12.5], "#e69a6f");
   kit.box(city, [3.6, 0.2, 3], [8, 2.1, islandEdge + 12.5], "#f2c46d");
 
   // Ocean: a wide plane whose surface swells in the vertex shader.
   const waves = { value: 0 };
   const oceanMaterial = kit.track(
-    new THREE.MeshStandardMaterial({ color: "#2f7d8c", roughness: 0.3, metalness: 0.2 }),
+    new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      vertexColors: true,
+      roughness: 0.39,
+      metalness: 0.08,
+    }),
   );
+  const ripples = kit.track(
+    new THREE.TextureLoader().load("/asphalt-normal.jpg"),
+  );
+  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
+  ripples.repeat.set(47, 97);
+  oceanMaterial.normalMap = ripples;
+  oceanMaterial.normalScale.set(0.17, 0.24);
   oceanMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.uWaves = waves;
     shader.vertexShader = shader.vertexShader
@@ -88,6 +145,21 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   const ocean = new THREE.Mesh(
     kit.track(new THREE.PlaneGeometry(1100, 1100, 160, 160)),
     oceanMaterial,
+  );
+  const vertices = ocean.geometry.getAttribute("position");
+  const colors = [];
+  for (let i = 0; i < vertices.count; i++) {
+    const d =
+      Math.max(Math.abs(vertices.getX(i)), Math.abs(vertices.getY(i))) -
+      islandEdge;
+    const c = new THREE.Color("#6ae4cb")
+      .lerp(new THREE.Color("#198b9b"), THREE.MathUtils.smoothstep(d, 4, 17))
+      .lerp(new THREE.Color("#124967"), THREE.MathUtils.smoothstep(d, 15, 68));
+    colors.push(...c.toArray());
+  }
+  ocean.geometry.setAttribute(
+    "color",
+    new THREE.Float32BufferAttribute(colors, 3),
   );
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.y = -0.55;
@@ -103,7 +175,12 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   city.add(ferris);
   for (const x of [-1.6, 1.6])
     for (const z of [-0.9, 0.9]) {
-      const leg = kit.box(ferris, [0.25, 8.4, 0.25], [x * 0.5, 3.9, z], "#d9e2df");
+      const leg = kit.box(
+        ferris,
+        [0.25, 8.4, 0.25],
+        [x * 0.5, 3.9, z],
+        "#d9e2df",
+      );
       leg.rotation.z = x > 0 ? -0.2 : 0.2;
     }
   const wheel = new THREE.Group();
@@ -122,20 +199,32 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   const gondolas: THREE.Group[] = [];
   for (let i = 0; i < 12; i++) {
     const angle = (i / 12) * Math.PI * 2;
-    const spoke = kit.box(wheel, [0.08, 6, 0.08], [Math.cos(angle) * 3, Math.sin(angle) * 3, 0], "#d9e2df");
+    const spoke = kit.box(
+      wheel,
+      [0.08, 6, 0.08],
+      [Math.cos(angle) * 3, Math.sin(angle) * 3, 0],
+      "#d9e2df",
+    );
     spoke.rotation.z = angle - Math.PI / 2;
-    kit.sphere(wheel, 0.16, [Math.cos(angle + 0.26) * 6, Math.sin(angle + 0.26) * 6, 0.5], bulbs[i % 4]).material = kit.material(bulbs[i % 4], true);
+    kit.sphere(
+      wheel,
+      0.16,
+      [Math.cos(angle + 0.26) * 6, Math.sin(angle + 0.26) * 6, 0.5],
+      bulbs[i % 4],
+    ).material = kit.material(bulbs[i % 4], true);
     const gondola = new THREE.Group();
     gondola.userData.batch = "live";
     gondola.position.set(Math.cos(angle) * 6, Math.sin(angle) * 6, 0);
     wheel.add(gondola);
     kit.box(gondola, [0.9, 0.12, 0.8], [0, -1.05, 0], bulbs[i % 4]);
     kit.box(gondola, [0.9, 0.5, 0.1], [0, -0.8, 0.35], bulbs[i % 4]);
-    for (const x of [-0.4, 0.4]) kit.box(gondola, [0.08, 1.2, 0.08], [x, -0.45, 0.3], "#d9e2df");
+    for (const x of [-0.4, 0.4])
+      kit.box(gondola, [0.08, 1.2, 0.08], [x, -0.45, 0.3], "#d9e2df");
     kit.box(gondola, [0.95, 0.1, 0.85], [0, 0.15, 0], "#1d2b33");
     gondolas.push(gondola);
   }
-  kit.cylinder(wheel, 0.35, 1.4, [0, 0, 0], "#1d2b33", 16).rotation.x = Math.PI / 2;
+  kit.cylinder(wheel, 0.35, 1.4, [0, 0, 0], "#1d2b33", 16).rotation.x =
+    Math.PI / 2;
 
   // Lighthouse with a sweeping beam after dark.
   const lightProp = cityProps.find((prop) => prop.id === "lighthouse")!;
@@ -143,8 +232,17 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   lighthouse.position.set(lightProp.x, 0, lightProp.z);
   city.add(lighthouse);
   for (let i = 0; i < 5; i++)
-    kit.cylinder(lighthouse, 1.5 - i * 0.14, 2, [0, 1 + i * 2, 0], i % 2 ? "#d1495b" : "#f4f1e8", 24, 1.36 - i * 0.14);
-  kit.cylinder(lighthouse, 0.85, 1.2, [0, 10.6, 0], "#fff1c2").material = kit.material("#fff1c2", true);
+    kit.cylinder(
+      lighthouse,
+      1.5 - i * 0.14,
+      2,
+      [0, 1 + i * 2, 0],
+      i % 2 ? "#d1495b" : "#f4f1e8",
+      24,
+      1.36 - i * 0.14,
+    );
+  kit.cylinder(lighthouse, 0.85, 1.2, [0, 10.6, 0], "#fff1c2").material =
+    kit.material("#fff1c2", true);
   kit.cylinder(lighthouse, 1.1, 0.25, [0, 10, 0], "#1d2b33", 24);
   kit.cylinder(lighthouse, 1.05, 1, [0, 11.7, 0], "#1d2b33", 8, 0.05);
   const beam = new THREE.Mesh(
@@ -171,6 +269,7 @@ export function buildIsland(city: THREE.Group, scene: THREE.Scene, kit: SceneKit
   return {
     update(elapsed: number) {
       waves.value = elapsed * 1.2;
+      ripples.offset.set(elapsed * 0.009, elapsed * 0.016);
       wheel.rotation.z = elapsed * 0.12;
       for (const gondola of gondolas) gondola.rotation.z = -wheel.rotation.z;
       beamPivot.rotation.y = elapsed * 0.8;

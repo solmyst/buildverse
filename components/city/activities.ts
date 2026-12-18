@@ -1,3 +1,4 @@
+import {boatPose} from "@/lib/valley-motion";
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
 import { activities, approachProgress, type ActivityId } from "@/lib/city-activities";
@@ -33,19 +34,19 @@ export function createActivities(city: THREE.Group, kit: SceneKit, plane: THREE.
       else if (stage === "riding" && (id === "plane" || id === "boat")) seconds = Math.max(seconds, 8);
     } else seconds += delta;
     const vehicle = id === "plane" ? plane : boat;
-    const dock = new THREE.Vector3(53, id === "plane" ? 1.5 : 0, id === "plane" ? 35 : 40);
+    const dock = new THREE.Vector3(60, id === "plane" ? 1.5 : 0, id === "plane" ? 35 : 40);
     if (id === "plane" || id === "boat") {
       if (stage !== "riding") {
         const progress = approachProgress(seconds);
         if (id === "boat" && seconds < 4) {
-          const startAngle = Math.atan2(origin.z, origin.x), endAngle = Math.atan2(40, 60);
+          const startAngle = Math.atan2(origin.z, origin.x), endAngle = Math.atan2(40, 72);
           const arc = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle));
           const t = approachProgress(seconds * 1.25);
           const angle = startAngle + arc * t;
-          const radius = THREE.MathUtils.lerp(Math.max(72, Math.hypot(origin.x, origin.z)), Math.hypot(60, 40), t);
+          const radius = THREE.MathUtils.lerp(Math.max(82, Math.hypot(origin.x, origin.z)), Math.hypot(72, 40), t);
           vehicle.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
         } else if (id === "boat") {
-          vehicle.position.lerpVectors(new THREE.Vector3(60, 0, 40), dock, approachProgress((seconds - 4) * 5));
+          vehicle.position.lerpVectors(new THREE.Vector3(72, 0, 40), dock, approachProgress((seconds - 4) * 5));
         } else {
           vehicle.position.lerpVectors(origin, dock, progress);
           vehicle.position.y += Math.sin(progress * Math.PI) * 20;
@@ -56,13 +57,14 @@ export function createActivities(city: THREE.Group, kit: SceneKit, plane: THREE.
       } else {
         // Ease away from the dock into a broad, continuous scenic loop.
         const a = seconds * (id === "plane" ? 0.06 : 0.035);
+        const cruise=boatPose(seconds,0);
         const path = id === "plane"
           ? new THREE.Vector3(Math.cos(a) * 80, 32 + Math.sin(a * 2) * 4, Math.sin(a) * 80)
-          : new THREE.Vector3(Math.cos(a) * 85, 0, Math.sin(a) * 90);
+          : new THREE.Vector3(cruise.x,0,cruise.z);
         vehicle.position.lerpVectors(dock, path, approachProgress(seconds));
-        vehicle.rotation.set(0, -a, id === "plane" ? -0.08 : 0);
+        vehicle.rotation.set(0, id==="plane"?-a:cruise.heading, id === "plane" ? -0.08 : 0);
         target.copy(vehicle.position).add(new THREE.Vector3(0, 0.8, 0));
-        eye.copy(target).add(new THREE.Vector3(Math.cos(a) * (id === "plane" ? 18 : 12), id === "plane" ? 9 : 5, Math.sin(a) * (id === "plane" ? 18 : 12)));
+        eye.copy(target).add(id==="plane" ? new THREE.Vector3(Math.cos(a)*18,9,Math.sin(a)*18) : new THREE.Vector3(-Math.sin(cruise.heading)*8,3.4,-Math.cos(cruise.heading)*8));
       }
     } else if (id === "swing") {
       pivot.rotation.x = Math.sin(seconds * 1.5) * 0.45;

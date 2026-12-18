@@ -41,3 +41,12 @@ test("projects chain in city order, end at the Lab, and the Lab has no successor
   ids.forEach((id, i) => assert.equal(nextProject(id)?.id ?? null, ids[i + 1] ?? null, id));
   assert.equal(nextProject("contact"), null);
 });
+
+test("every journey chapter has an address, evidence, and a usable preview",()=>{
+  assert.deepEqual(cityTour.map(s=>s.id),["jecrc","experience","experience","interview-ace","relay-voice","contact"]);
+  for(const stop of cityTour){
+    assert.ok(cityBuildings.some(b=>b.id===stop.id));
+    assert.ok(stop.proof && stop.detail);
+    if(stop.image) assert.ok(readFileSync(new URL("../public"+stop.image,import.meta.url)).length>0);
+  }
+});

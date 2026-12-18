@@ -29,6 +29,8 @@ const require = createRequire(import.meta.url);
 const definitionsUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 let controllerSource = ts.transpileModule(readFileSync(new URL('../components/city/activities.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
 controllerSource = controllerSource.replace('"three"', JSON.stringify(new URL('./three.module.js', pathToFileURL(require.resolve('three'))).href)).replace('"@/lib/city-activities"', JSON.stringify(definitionsUrl));
+const motionSource = ts.transpileModule(readFileSync(new URL('../lib/valley-motion.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
+controllerSource = controllerSource.replace('"@/lib/valley-motion"', JSON.stringify(`data:text/javascript;base64,${Buffer.from(motionSource).toString('base64')}`));
 const { createActivities } = await import(`data:text/javascript;base64,${Buffer.from(controllerSource).toString('base64')}`);
 function controller() {
   const city = new THREE.Group(), plane = new THREE.Group(), boat = new THREE.Group(), gondola = new THREE.Group();

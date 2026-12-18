@@ -232,3 +232,35 @@ test("JECRC has a reachable entrance and four distinct, linked education chapter
   });
   assert.equal(new Set(chapters).size, 4);
 });
+
+test("handbrake slides dissipate and the steering self-centres", () => {
+  const start = { x: 0, z: 0, heading: 0, speed: 15 };
+  const turn = { throttle: 0, steer: 1, boost: false, brake: false };
+  const normal = driveCar(start, turn, .1);
+  const slide = driveCar(start, { ...turn, brake: true }, .1);
+  assert.ok(slide.speed < normal.speed);
+  assert.ok(slide.slip > normal.slip);
+  let released = slide;
+  for(let i=0;i<30;i++)
+    released = driveCar(released, { ...turn, steer: 0 }, 1/60);
+  assert.ok(Math.abs(released.steering)<.001);
+  assert.ok(Math.abs(released.slip)<.005);
+});
+
+test("boost cannot tunnel through the street planters",()=>{
+ const planter=cityProps.find(p=>p.id.startsWith("planter-"));
+ let car={x:0,z:planter.z,speed:30,heading:-Math.PI/2};
+ car=driveCar(car,{throttle:1,steer:0,boost:true,brake:false},.1);
+ assert.ok(!isBlocked(car,1.1));
+ assert.ok(car.x>planter.x);
+});
+
+test("the coupe stops before the seafront footpath on all four approaches",()=>{
+ for(const heading of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+  let car={x:43*Math.sin(heading),z:43*Math.cos(heading),heading,speed:12};
+  for(let i=0;i<80;i++){
+   car=driveCar(car,{throttle:1,steer:0,boost:false,brake:false},1/60);
+   assert.ok(Math.max(Math.abs(car.x),Math.abs(car.z))<=45.001);
+  }
+ }
+});

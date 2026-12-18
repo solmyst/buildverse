@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
-import AmbientBackground from "@/components/ambient-background";
+
 import { ThemeProvider } from "@/components/theme-provider";
 
-const inter = Inter({ 
-  subsets: ["latin"], 
+const inter = localFont({
+  src: "./fonts/GeistVF.woff",
   variable: "--font-inter",
   display: "swap"
 });
 
-const jetbrainsMono = JetBrains_Mono({ 
-  subsets: ["latin"], 
+const jetbrainsMono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
   variable: "--font-jetbrains-mono",
   display: "swap"
 });
@@ -63,7 +63,7 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <a href="#main-content" className="skip-link">Skip to content</a>
-          <AmbientBackground />
+
           {children}
         </ThemeProvider>
       </body>

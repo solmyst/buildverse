@@ -1,3 +1,6 @@
+import {loadCityModels} from "./city-models";
+import { contactMaterial,streetLighting,glaze } from "./surfaces";
+import { buildWaterfront } from "./waterfront";
 import { createActivities } from "./activities";
 import { nearestActivity, type ActivityId } from "@/lib/city-activities";
 import { createArrivalStreet } from "./arrival-street";
@@ -18,7 +21,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import {
-  cityBuildings,
+  cityBuildings, cityProps,islandEdge,
   moveCitizen,
   nearestDoor,
   driveCar,
@@ -33,6 +36,7 @@ import { buildDistrict, createFloorRoom } from "./architecture";
 import { buildGardens } from "./gardens";
 import { createCharacter, heroLook } from "./characters";
 import { createCrowd } from "./crowd";
+import { buildBoulevard,plantPalm } from "./boulevard";
 import { createHeroCar } from "./vehicles";
 import { buildIsland } from "./island";
 import { createTraffic } from "./traffic";
@@ -73,7 +77,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     tier = governor.tier;
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualityTiers[tier].pixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.03;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Post-processing renders several passes per frame; count them all for the engineer HUD.
@@ -86,9 +90,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   scene.environmentIntensity = 0.65;
   roomEnvironment.dispose();
   pmrem.dispose();
-  scene.fog = new THREE.Fog("#d3e4df", 200, 500);
+  scene.fog = new THREE.Fog("#d3e4df", 39, 224);
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 600);
-  camera.position.set(80, 70, 92);
+  camera.position.set(81, 102, 94);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 5, 0);
   controls.enableDamping = true;
@@ -100,7 +104,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   controls.minDistance = 8;
   controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
   controls.update();
-  const ambient = new THREE.HemisphereLight(0xe7f0ef, 0x416373, 2.7);
+  const ambient = new THREE.HemisphereLight(0xd7e4ff, 0xb29a86, 2.7);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffe3bf, 3.5);
   sun.position.set(-25, 60, 25);
@@ -121,9 +125,12 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const kit = createSceneKit();
   const city = new THREE.Group();
   scene.add(city);
+  buildWaterfront(scene,kit);
   const island = buildIsland(city, scene, kit);
   const district = buildDistrict(city, kit);
-  for (const x of [-30, -15, 0, 15, 30])
+  for(const tint of ["#254b47","#286471"]) glaze(kit.finish(tint,"glass"));
+  const lamps=streetLighting(kit,city);
+  for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
       kit.box(city, [0.7, 0.12, 0.7], [x, 4.1, z], "#d9ead3", true);
@@ -141,8 +148,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     [-4, 13],
     [-4, 18],
   ] as const) {
-    kit.cylinder(city, 0.1, 1, [x, 0.6, z], "#877b65");
-    kit.sphere(city, 1, [x, 1.9, z], "#64a58a");
+    plantPalm(city,kit,x,z);
   }
   const park = kit.box(city, [10, 0.13, 10], [23, 0.16, 23], "#719b85");
   park.receiveShadow = true;
@@ -156,11 +162,12 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const player = hero.root;
   scene.add(player);
   createArrivalStreet(city, kit);
+  buildBoulevard(city, kit);
   const crowd = createCrowd(city, kit);
   const heroCar = createHeroCar(kit);
   city.add(heroCar.root);
   // Parked on the plaza, clear of the traffic lanes.
-  let carState: CarState = { x: 3, z: 9.5, heading: 0, speed: 0 };
+  let carState: CarState = { x: -1.56, z: 8.8, heading: 0, speed: 0 };
   let driving = false;
   heroCar.root.position.set(carState.x, 0.1, carState.z);
   heroCar.root.rotation.y = carState.heading;
@@ -180,7 +187,13 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   );
   checkpoint.visible = false;
   scene.add(checkpoint);
-  const citizenRing = kit.ring(player, 0.6, [0, 0.04, 0], "#dcecc7");
+  const shadow=contactMaterial(kit);
+  const footShadow=shadow(scene,1.25,1.03,.12);
+  shadow(heroCar.root,3.45,5.8,.024);
+  for(const block of cityBuildings){
+    const base=shadow(city,block.width*1.97,block.depth*1.97,.112);
+    base.position.set(block.x,.112,block.z);
+  }
   let position: CityPoint = { x: 0, z: 7 };
   const groundY = 0.1;
   const velocity = new THREE.Vector2();
@@ -192,6 +205,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
         new THREE.Vector3(building.x + building.width / 2 + 0.4, building.floors.length * floorHeight + 6, building.z + building.depth / 2 + 0.4),
       ),
   );
+  for(const lot of cityProps.filter(prop=>prop.id.endsWith("-housing"))){
+    blockers.push(new THREE.Box3(new THREE.Vector3(lot.x-lot.width/2,0,lot.z-lot.depth/2),new THREE.Vector3(lot.x+lot.width/2,10,lot.z+lot.depth/2)));
+  }
   const cameraRay = new THREE.Ray();
   const cameraHit = new THREE.Vector3();
   let preferredDistance = 10,
@@ -247,6 +263,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
   const batched = kit.batch(city);
+  const clearSightline=loadCityModels(scene,kit,heroCar);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
   const gpu = String(gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
@@ -258,12 +275,14 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     }, 4000);
   let activity: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean } | null = null;
   let returnPosition: CityPoint | null = null;
-  let living = true, worldSeconds = 0;
+  let living = true, worldSeconds = 135;
   // Time of day: 0 is noon, 1 is night; toggling sweeps through a sunset.
   let timeOfDay = 0,
     timeTarget = 0;
   function applyTime(t: number) {
     timeOfDay = t;
+
+    lamps(t);
     sky.apply(t, { ambient, sun });
     const dark = t > 0.6;
     stars.visible = dark;
@@ -343,15 +362,23 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     const side = { x: Math.cos(carState.heading), z: -Math.sin(carState.heading) };
     const spot = [1.8, -1.8]
       .map((d) => ({ x: carState.x + side.x * d, z: carState.z + side.z * d }))
-      .find((point) => Math.abs(point.x) < 32 && Math.abs(point.z) < 32 && !isBlocked(point, 0.45));
+      .find((point) => Math.abs(point.x) < islandEdge && Math.abs(point.z) < islandEdge && !isBlocked(point, 0.45));
     position = spot ?? { x: carState.x, z: carState.z };
     player.rotation.y = carState.heading;
   }
   function toggleCar() {
     if (activity) return;
     if (blocked || flight || mode === "room") return;
-    if (driving) parkHero();
+    if (driving) {
+      parkHero();
+      const shift=new THREE.Vector3(position.x-controls.target.x,1.35-controls.target.y,position.z-controls.target.z);
+      controls.target.add(shift);
+      camera.position.add(shift);
+      controls.update();
+      avoidWalls();
+    }
     else if (carDistance() < 3.4) {
+      controls.minDistance = 5;
       driving = true;
       player.visible = false;
       sprinting = false;
@@ -366,9 +393,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       position = { x: carState.x, z: carState.z };
       setFlight(
         new THREE.Vector3(
-          carState.x - Math.sin(carState.heading) * 10,
-          4.8,
-          carState.z - Math.cos(carState.heading) * 10,
+          carState.x - Math.sin(carState.heading) * 6.8,
+          2.65,
+          carState.z - Math.cos(carState.heading) * 6.8,
         ),
         new THREE.Vector3(carState.x, 1.3, carState.z),
       );
@@ -458,15 +485,15 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       exiting
         ? new THREE.Vector3(position.x + 5, 4.5, position.z + 8)
         : new THREE.Vector3(
-            position.x - Math.sin(player.rotation.y) * 9,
-            5.5,
-            position.z - Math.cos(player.rotation.y) * 9,
+            position.x - Math.sin(player.rotation.y) * 5.4,
+            2.18,
+            position.z - Math.cos(player.rotation.y) * 5.4,
           ),
       new THREE.Vector3(position.x, 1.4, position.z),
     );
     update();
   }
-  function inspect(id: string) {
+  function inspect(id: string,chapter?:number) {
     stopActivity();
     parkHero();
     const building = cityBuildings.find((item) => item.id === id);
@@ -479,12 +506,19 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     district.blocks.get(id)!.beacon.visible = true;
     district.blocks.forEach((block, key) => { block.name.visible = key === id; });
     const height = building.floors.length * floorHeight;
-    const distance = Math.max(24, height * 1.8);
+    const distance = chapter===undefined?Math.max(24,height*1.8):Math.max(11,height*1.33);
+    const offset=chapter===undefined?0:Math.min(camera.aspect*.19,.39)*distance;
+    const side=.38;
     controls.minDistance = 8;
     controls.maxDistance = 80;
+    if(chapter===1||chapter===2){
+      setFlight(new THREE.Vector3(-1,chapter===1?6:12,chapter===1?1:-1.1),new THREE.Vector3(-10,6,-7));
+      update();
+      return;
+    }
     setFlight(
-      new THREE.Vector3(building.x + distance * 0.66, height * 0.45 + distance * 0.45, building.z + distance * 0.85),
-      new THREE.Vector3(building.x, height * 0.45, building.z),
+      new THREE.Vector3(building.x + distance * (chapter===undefined?.66:side)-offset, height * .45 + distance * (chapter===undefined?.45:.18), building.z + distance * .85),
+      new THREE.Vector3(building.x-offset, height * .45, building.z),
     );
     update();
   }
@@ -527,7 +561,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let composer: EffectComposer | null = null;
   let inkPass: ReturnType<typeof createIllustrationPass> | null = null;
   let bloomPass: UnrealBloomPass | null = null;
-  let illustrated = true, night = false;
+  let illustrated = false, night = false;
   applyTime(0);
   function effects() {
     const size = renderer.getSize(new THREE.Vector2());
@@ -541,7 +575,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       composer.setSize(size.x, size.y);
     }
     if (night && !bloomPass) {
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.3, 0.4, 0.95);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.14, 0.32, 1.15);
       composer.insertPass(bloomPass, 1);
     }
     if (bloomPass) bloomPass.enabled = night;
@@ -610,6 +644,11 @@ void main() {
   }
   function draw() {
     if (lost) return;
+    clearSightline(camera.position,controls.target,mode==="street"&&!activity);
+    const fog=scene.fog as THREE.Fog;
+    const lift=Math.max(0,camera.position.y-5);
+    fog.near=39+lift*1.55;
+    fog.far=224+lift*1.95;
     renderer.info.reset();
     if (xray) {
       applyXray();
@@ -678,7 +717,7 @@ void main() {
           carState = { ...carState, x: previous.x, z: previous.z, speed: -carState.speed * 0.3 };
           break;
         }
-      heroCar.animate(preference.matches ? 0 : delta, carState.speed, steer);
+      heroCar.animate(preference.matches ? 0 : delta, carState.speed, carState.steering ?? steer, keys.has(" ") || raw.z * carState.speed > 0);
       heroCar.root.position.set(carState.x, 0.1, carState.z);
       heroCar.root.rotation.y = carState.heading;
       position = { x: carState.x, z: carState.z };
@@ -695,6 +734,10 @@ void main() {
             right.z * raw.x - forward.z * raw.z,
           )
         : new THREE.Vector2();
+      if (mode==="street" && controls.minDistance < 2 && desired.length()) {
+        walk();
+        desired.set(0,0);
+      }
       if (desired.length() > 1) desired.normalize();
       sprinting = canMove && keys.has("shift") && desired.length() > 0.1;
       velocity.lerp(desired, 1 - Math.exp(-(desired.length() ? 12 : 16) * delta));
@@ -707,7 +750,7 @@ void main() {
         if (jumpY === 0) jumpSpeed = 0;
       }
       const pace = velocity.length() * (sprinting ? 1.8 : 1);
-      hero.animate(preference.matches ? 0 : delta, preference.matches ? 0 : pace, jumpY > 0, time / 1000);
+      hero.animate(preference.matches ? 0 : delta, preference.matches ? 0 : pace, jumpY > 0, preference.matches ? 0 : elapsed, jumpSpeed);
       if (velocity.length() && canMove) {
         if (mode === "overview" || mode === "building") {
           mode = "street";
@@ -771,6 +814,8 @@ void main() {
       (room ? room.floorY + 0.18 : groundY) + jumpY,
       position.z,
     );
+    footShadow.visible=player.visible && !activity && !room;
+    footShadow.position.set(position.x,.122,position.z);
     const fov = preference.matches
       ? 48
       : driving
@@ -807,9 +852,9 @@ void main() {
       // Traffic yields to whatever the visitor is controlling.
       traffic.update(
         delta,
-        mode === "street" ? [{ x: position.x, z: position.z }] : [],
+        mode === "street" ? [position, carState] : [carState],
       );
-      citizenRing.rotation.z = elapsed * 0.2;
+
       island.update(elapsed);
       construction.update(elapsed, delta);
       courtyard.update(elapsed);
@@ -863,7 +908,7 @@ void main() {
   }
   controls.addEventListener("change", drawOnControlChange);
   function overviewPosition() {
-    return new THREE.Vector3(80, 70, 92).multiplyScalar(Math.max(1, 1.25 / camera.aspect));
+    return new THREE.Vector3(81, 102, 94).multiplyScalar(Math.max(1, 1.25 / camera.aspect));
   }
   const resize = new ResizeObserver(() => {
     const rect = canvas.getBoundingClientRect();
@@ -901,6 +946,15 @@ void main() {
     if (activity) {
       if (key === "escape") { stopActivity(); walk(); update(); }
       if (key === "e" && !event.repeat) rides.board();
+      return;
+    }
+    if (key === "c" && !event.repeat && !event.metaKey && !event.ctrlKey && mode === "street" && !driving && !flight) {
+      if (controls.minDistance < 2) walk();
+      else {
+        controls.minDistance = .85;
+        const angle = player.rotation.y + .24;
+        setFlight(new THREE.Vector3(position.x + Math.sin(angle)*1.08,1.64,position.z + Math.cos(angle)*1.08),new THREE.Vector3(position.x,1.57,position.z));
+      }
       return;
     }
     if (key === "e" && !event.repeat && mode === "street" && !driving) {
@@ -1103,6 +1157,19 @@ void main() {
       draw();
     },
     overview,
+    exitStory(){
+      active=null;
+      position={x:0,z:7};
+      player.rotation.y=0;
+      velocity.set(0,0);
+      walk();
+      flight=null;
+      camera.position.set(0,2.18,1.6);
+      controls.target.set(0,1.4,7);
+      controls.enabled=!blocked;
+      controls.update();
+      draw();
+    },
     walk,
     inspect,
     enter,

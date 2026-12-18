@@ -1,3 +1,5 @@
+import {contactMaterial} from "./surfaces";
+import {coachwork} from "./coachwork";
 import * as THREE from "three";
 import {
   laneLength,
@@ -19,26 +21,28 @@ const paints = ["#91bdbb", "#e7b58a", "#cab4e8", "#f4f1e8", "#d1495b", "#3d7ea6"
 function makeCar(kit: SceneKit, color: string, van: boolean) {
   const car = new THREE.Group();
   car.userData.batch = "live";
-  car.scale.setScalar(0.9);
-  kit.box(car, [1, van ? 0.9 : 0.5, 2], [0, van ? 0.75 : 0.55, 0], color);
-  kit.box(car, [0.86, 0.36, van ? 0.6 : 0.95], [0, van ? 1.3 : 0.95, van ? 0.55 : -0.1], "#203b47");
-  for (const x of [-0.32, 0.32]) {
-    kit.box(car, [0.22, 0.1, 0.04], [x, 0.6, 1.01], "#fff4d6", true);
-    kit.box(car, [0.22, 0.1, 0.04], [x, 0.6, -1.01], "#ff4d5a", true);
+  car.scale.setScalar(.9);
+  coachwork(car,kit,color);
+  if(van) car.scale.y=1.12;
+  for (const x of [-.64,.64]) {
+    kit.box(car, [.4,.1,.07], [x,.53,1.98], "#fff4d6", true);
+    kit.box(car, [.4,.1,.07], [x,.56,-1.99], "#ff4d5a", true);
   }
-  for (const x of [-0.52, 0.52])
-    for (const z of [-0.62, 0.62]) {
-      const wheel = kit.cylinder(car, 0.22, 0.16, [x, 0.27, z], "#162f3b", 10);
+  for (const x of [-.94,.94])
+    for (const z of [-1.26,1.26]) {
+      const wheel = kit.cylinder(car, 0.375, 0.28, [x, 0.38, z], "#162f3b", 10);
       wheel.rotation.z = Math.PI / 2;
     }
   return car;
 }
 // Ambient traffic that follows lanes, keeps its distance and stops for the visitor.
 export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
+  const shadow=contactMaterial(kit);
   let n = 0;
   const cars = lanes.flatMap(({ lane, cars: count, speed }, laneIndex) =>
     Array.from({ length: count }, (_, i) => {
       const root = makeCar(kit, paints[n % paints.length], n++ % 5 === 4);
+      shadow(root,3,5.4,.033);
       parent.add(root);
       return {
         lane,
@@ -70,7 +74,7 @@ export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
         car.speed += (target - car.speed) * Math.min(1, delta * (target < car.speed ? 6 : 2));
         car.s += car.speed * delta;
         const next = lanePoint(car.lane, car.s);
-        car.root.position.set(next.x, 0.02, next.z);
+        car.root.position.set(next.x, 0.1, next.z);
         car.root.rotation.y = next.heading;
       }
     },

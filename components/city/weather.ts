@@ -3,15 +3,6 @@ import type { SceneKit } from "./scene-kit";
 import type { cityWeather } from "@/lib/city-weather";
 export function createWeather(parent: THREE.Object3D, kit: SceneKit) {
   const root = new THREE.Group(); parent.add(root);
-  const clouds = Array.from({ length: 7 }, (_, i) => {
-    const cloud = new THREE.Group(); root.add(cloud);
-    for (let j = 0; j < 3; j++) {
-      const puff = kit.sphere(cloud, 3 + j * 0.6, [(j - 1) * 3.5, j % 2, 0], "#ccd4d0");
-      puff.scale.set(1.4, 0.45, 0.8); puff.castShadow = false;
-    }
-    cloud.position.set(i * 17 - 50, 34 + i % 3 * 3, (i % 3 - 1) * 29);
-    return cloud;
-  });
   const positions = new Float32Array(500 * 3);
   const geometry = kit.track(new THREE.BufferGeometry());
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -21,10 +12,6 @@ export function createWeather(parent: THREE.Object3D, kit: SceneKit) {
   return { update(time: number, state: ReturnType<typeof cityWeather> | null) {
     root.visible = state !== null;
     if (!state) return;
-    clouds.forEach((cloud, i) => {
-      cloud.position.x = ((i * 17 + time * 0.5) % 140) - 70;
-      cloud.scale.setScalar(0.4 + state.cloud * 0.8);
-    });
     rain.visible = state.rain > 0.05;
     if (rain.visible) {
       material.opacity = state.rain * 0.65;

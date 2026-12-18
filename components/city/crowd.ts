@@ -1,3 +1,4 @@
+import { contactMaterial } from "./surfaces";
 import * as THREE from "three";
 import { projects, proofStats, experienceIntro } from "@/lib/data";
 import { cityBuildings, type CityPoint } from "@/lib/city-layout";
@@ -14,7 +15,8 @@ function crowdLines() {
     const building = cityBuildings.find((item) => item.id === project.id);
     return `${building?.name ?? project.name}? ${project.tagline}`;
   });
-  for (const stat of proofStats) lines.push(`Heard? ${stat.value} ${stat.label}.`);
+  for (const stat of proofStats)
+    lines.push(`Heard? ${stat.value} ${stat.label}.`);
   lines.push(experienceIntro.split(",")[0] + ".");
   lines.push("Read a floor's dossier to raise your Hire Level ★");
   return lines;
@@ -29,7 +31,8 @@ function bubble(kit: SceneKit, text: string) {
   const rows: string[] = [""];
   for (const word of words) {
     const next = `${rows[rows.length - 1]} ${word}`.trim();
-    if (context.measureText(next).width > 560 && rows.length < 3) rows.push(word);
+    if (context.measureText(next).width > 560 && rows.length < 3)
+      rows.push(word);
     else rows[rows.length - 1] = next;
   }
   context.fillStyle = "#fffdf5";
@@ -53,12 +56,23 @@ function bubble(kit: SceneKit, text: string) {
   sprite.visible = false;
   return sprite;
 }
-export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 16) {
+export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
   const lines = crowdLines();
+  const shadow = contactMaterial(kit);
   const people = Array.from({ length: count }, (_, i) => {
-    const lane = lanes[i % lanes.length];
+    const promenade = i >= 16;
+    const local = i === 0 || i === 1 || i === 9 || i === 10;
+    const lane = local
+      ? { axis: "x" as const, at: i % 2 ? 3.84 : 17.8 }
+      : promenade
+        ? {
+            axis: i % 2 ? ("z" as const) : ("x" as const),
+            at: (i % 4 < 2 ? -1 : 1) * 48,
+          }
+        : lanes[i % lanes.length];
     const character = createCharacter(kit, crowdLook(i + 3));
-    character.root.scale.setScalar(0.72 * (0.92 + (i % 4) * 0.04));
+    character.root.scale.setScalar(0.85 * (0.92 + (i % 4) * 0.04));
+    shadow(character.root, 1.14, 0.93, 0.034);
     const speech = bubble(kit, lines[i % lines.length]);
     speech.position.y = 2.35;
     character.root.add(speech);
@@ -67,8 +81,17 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 16) {
       lane,
       character,
       speech,
-      offset: ((i * 37) % 48) - 24,
-      direction: i % 2 ? 1 : -1,
+      offset: local
+        ? i < 2
+          ? -6
+          : 6
+        : promenade
+          ? i < 20
+            ? -24
+            : 24
+          : ((i * 37) % 48) - 24,
+      limit: local ? 10 : promenade ? 44 : 24,
+      direction: local ? (i < 2 ? 1 : -1) : i % 2 ? 1 : -1,
       speed: 1.1 + (i % 5) * 0.12,
     };
   });
@@ -85,10 +108,9 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 16) {
         const x = person.lane.axis === "z" ? person.lane.at : person.offset;
         const z = person.lane.axis === "z" ? person.offset : person.lane.at;
         // A speeding car sends pedestrians leaping out of the way.
-        const scared =
-          !!danger && Math.hypot(danger.x - x, danger.z - z) < 3.4;
+        const scared = !!danger && Math.hypot(danger.x - x, danger.z - z) < 3.4;
         const near = !scared && Math.hypot(player.x - x, player.z - z) < 2.8;
-        person.speech.visible = near;
+        person.speech.visible = near && !danger;
         if (scared) {
           root.rotation.y = Math.atan2(x - danger.x, z - danger.z);
           person.character.animate(delta, 0, true, time);
@@ -97,8 +119,8 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 16) {
           person.character.animate(delta, 0, false, time);
         } else if (running) {
           person.offset += person.direction * person.speed * delta;
-          if (Math.abs(person.offset) > 24) {
-            person.offset = Math.sign(person.offset) * 24;
+          if (Math.abs(person.offset) > person.limit) {
+            person.offset = Math.sign(person.offset) * person.limit;
             person.direction *= -1;
           }
           const dx = person.lane.axis === "x" ? person.direction : 0;

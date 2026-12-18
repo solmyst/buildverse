@@ -236,7 +236,18 @@ export const floorHeight = 3.2;
 export const islandEdge = 49;
 export const ringRoad = 44;
 // Solid landmarks outside the building grid, as footprint boxes.
+export const planterStops = [5.5, 8, 12];
+export const boulevardPalms = [-37,-28,-20,-10,4,11,20,28,37];
 export const cityProps = [
+  ...[-1,1].flatMap(side=>[
+    ...planterStops.map(z=>({id:`planter-${side}-${z}`,x:side*3.15,z,width:.6,depth:1})),
+    ...boulevardPalms.map(z=>({id:`palm-${side}-${z}`,x:side*3.35,z,width:.4,depth:.4})),
+  ]),
+  {id:"south-east-housing",x:7.5,z:34,width:6.5,depth:9},
+  {id:"south-west-housing",x:-7.5,z:34,width:6.5,depth:9},
+  {id:"north-east-housing",x:8,z:-34,width:9,depth:6.5},
+  {id:"north-west-housing",x:-8,z:-34,width:9,depth:6.5},
+  {id:"west-housing",x:-34,z:-8,width:6.5,depth:9},
   { id: "courtyard-guitar", x: -10.6, z: 6.5, width: 1.8, depth: 1.8 },
   { id: "courtyard-race-display", x: -5.5, z: 6.5, width: 2, depth: 1.7 },
   { id: "courtyard-arcade", x: -8, z: 5.2, width: 1.35, depth: 0.9 },
@@ -252,7 +263,7 @@ export function isBlocked(point: CityPoint, margin: number) {
       Math.abs(point.z - item.z) < item.depth / 2 + margin,
   );
 }
-export type CarState = { x: number; z: number; heading: number; speed: number };
+export type CarState = { x: number; z: number; heading: number; speed: number; steering?: number; slip?: number };
 export type CarInput = {
   throttle: number;
   steer: number;
@@ -262,6 +273,13 @@ export type CarInput = {
 // Arcade handling: heading is the yaw whose forward vector is (sin, cos).
 export function driveCar(car: CarState, input: CarInput, delta: number): CarState {
   const dt = Math.min(Math.max(delta, 0), 0.1);
+  // Resolve even a boosted frame in increments smaller than a tree trunk.
+  if (dt > 1/60) {
+    const steps = Math.ceil(dt*60);
+    let current=car;
+    for(let i=0;i<steps;i++)current=driveCar(current,input,dt/steps);
+    return current;
+  }
   const top = input.boost ? 30 : 20;
   let speed = car.speed;
   if (input.throttle) {
@@ -271,20 +289,28 @@ export function driveCar(car: CarState, input: CarInput, delta: number): CarStat
   if (input.brake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), 26 * dt);
   speed = Math.max(-8, Math.min(speed, Math.max(top, car.speed - 20 * dt)));
   const grip = Math.max(-1, Math.min(1, speed / 6));
-  const heading =
-    car.heading - input.steer * (input.brake ? 3.4 : 2.3) * grip * dt;
+  // Steering rack returns to centre faster than it winds up. The rear
+  // tyres lose lateral grip under handbrake, then progressively catch.
+  const rack = car.steering ?? 0;
+  const steering = rack + (input.steer - rack) * (1 - Math.exp(-(input.steer ? 10 : 16) * dt));
+  const yaw = steering * grip * (input.brake ? 3.8 : 2.75 / (1 + Math.abs(speed) * .022));
+  const heading = car.heading - yaw * dt;
+  const slip = ((car.slip ?? 0) + yaw * dt) * Math.exp(-(input.brake ? 2.2 : 12) * dt);
   const step = speed * dt;
-  const free = (x: number, z: number) =>
-    Math.abs(x) <= islandEdge - 1 &&
-    Math.abs(z) <= islandEdge - 1 &&
-    !isBlocked({ x, z }, 1.1);
-  const x = car.x + Math.sin(heading) * step,
-    z = car.z + Math.cos(heading) * step;
-  if (free(x, z)) return { x, z, heading, speed };
+  const motion = {heading, steering, slip};
+  // Three overlapping discs cover the centre and both ends of the coupe.
+  const free = (x: number, z: number) => [-1,0,1].every(offset=>{
+    const point={x:x+Math.sin(heading)*offset,z:z+Math.cos(heading)*offset};
+    return Math.max(Math.abs(point.x),Math.abs(point.z)) <= ringRoad+2 &&
+      !isBlocked(point,1.1);
+  });
+  const x = car.x + Math.sin(heading + slip) * step,
+    z = car.z + Math.cos(heading + slip) * step;
+  if (free(x, z)) return { x, z, ...motion, speed };
   // Scrape along a wall when one axis is still open, bounce off a head-on hit.
-  if (free(x, car.z)) return { x, z: car.z, heading, speed: speed * 0.7 };
-  if (free(car.x, z)) return { x: car.x, z, heading, speed: speed * 0.7 };
-  return { x: car.x, z: car.z, heading, speed: -speed * 0.25 };
+  if (free(x, car.z)) return { x, z: car.z, ...motion, speed: speed * 0.7 };
+  if (free(car.x, z)) return { x: car.x, z, ...motion, speed: speed * 0.7 };
+  return { x: car.x, z: car.z, ...motion, speed: -speed * 0.25 };
 }
 // Ambient traffic: a point and heading at distance s along a lane.
 export type TrafficLane =

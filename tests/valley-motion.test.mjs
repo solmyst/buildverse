@@ -13,3 +13,16 @@ test("coastal boats stay clear of the island and face their direction of travel"
   }
   assert.equal(new Set(valleyPlaces.map(place => place.id)).size, 3);
 });
+
+test("boats circle all four shores and clear the pier",()=>{
+ for(let i=0;i<3;i++){
+   const sides=new Set();
+   for(let time=0;time<200;time+=.1){
+     const {x,z}=boatPose(time,i);
+     sides.add(Math.abs(x)>Math.abs(z)?(x>0?"E":"W"):(z>0?"S":"N"));
+     assert.ok(Math.max(Math.abs(x),Math.abs(z))>57);
+     assert.ok(Math.abs(x-8)>4 || z<45 || z>66);
+   }
+   assert.equal(sides.size,4);
+ }
+});

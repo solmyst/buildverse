@@ -298,6 +298,8 @@ export function createSceneKit() {
     screenTexture,
     textSurface,
     setNight(night: boolean) {
+      for(const mat of Array.from(mats.values()))
+        if(mat.emissive.getHex()!==0) mat.emissiveIntensity=night?1.85:.45;
       textSurfaces.forEach((material) => (material as THREE.SpriteMaterial).color.setScalar(night ? 0.7 : 1));
     },
     dispose() {

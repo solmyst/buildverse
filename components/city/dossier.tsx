@@ -5,6 +5,7 @@ import { holdsProjects, type CityBuilding } from "@/lib/city-layout";
 import CityDialog from "./dialog";
 export default function Dossier({
   building,
+  fromStory,
   floor,
   open,
   onClose,
@@ -12,6 +13,7 @@ export default function Dossier({
   onNext,
 }: {
   building: CityBuilding | null;
+  fromStory?:boolean;
   floor: number;
   open: boolean;
   onClose: () => void;
@@ -31,6 +33,7 @@ export default function Dossier({
     >
       {building && content && (
         <>
+          {fromStory&&<button className="city-primary" onClick={onClose}><ArrowLeft size={16}/>Back to my story</button>}
           <div
             className="dossier-heading"
             style={

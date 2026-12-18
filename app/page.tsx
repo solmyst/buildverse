@@ -1,5 +1,291 @@
-import CityApp from "@/components/city/city-app";
+"use client";
+import dynamic from "next/dynamic";
+import { useEffect, useState, useRef } from "react";
+import {
+  UserRound,
+  BriefcaseBusiness,
+  Layers,
+  Mail,
+  Gamepad2,
+  Download,
+  MapPin,
+  ArrowUpRight,
+  ChevronRight,
+  ChevronLeft,
+  Volume2,
+  VolumeX,
+  FolderOpen,
+} from "lucide-react";
+import {
+  personal,
+  projects,
+  labProjects,
+  experiences,
+  skillGroups,
+  featuredProjectIds,
+  heroData,
+  proofAttribution,
+  currently,
+} from "@/lib/data";
 import "./city.css";
+import "./profile.css";
+const City = dynamic(() => import("@/components/city/city-app"), {
+  ssr: false,
+  loading: () => <div className="starting">Loading Buildverse…</div>,
+});
+const tabs = ["Profile", "Projects", "Career", "Skills", "Contact"];
+const icons = [UserRound, FolderOpen, BriefcaseBusiness, Layers, Mail];
+const builds = [
+  ...projects.filter((p) => featuredProjectIds.includes(p.id)),
+  ...projects.filter((p) => !featuredProjectIds.includes(p.id)),
+  ...labProjects,
+];
+
+function Records({ tab }: { tab: number }) {
+  if (tab === 1)
+    return (
+      <>
+        {builds.map((p, i) => (
+          <details key={p.id}>
+            <summary>
+              <span> {String(i + 1).padStart(2, "0")}</span>
+              <div>
+                {p.name}
+                <small>{p.tagline}</small>
+              </div>
+              <ChevronRight />
+            </summary>
+            <article>
+              <b>
+                {p.status} / {p.stack.join(" · ")}
+              </b>
+              <p>{"idea" in p ? p.idea : p.userProblem}</p>
+              <p>{p.whatIBuilt}</p>
+              <p>{p.outcome}</p>
+              {"limits" in p && <p>{p.limits}</p>}
+              {"decisions" in p &&
+                p.decisions.map((d) => (
+                  <div key={d.id}>
+                    <b>{d.statement}</b>
+                    <p>{d.because}</p>
+                  </div>
+                ))}
+              {p.links.live && <a href={p.links.live}>Visit project ↗</a>}{" "}
+              {p.links.github && <a href={p.links.github}>GitHub ↗</a>}
+            </article>
+          </details>
+        ))}
+      </>
+    );
+  if (tab === 2)
+    return (
+      <>
+        <p>{proofAttribution}</p>
+        {experiences.map((e) => (
+          <details key={e.id}>
+            <summary>
+              <div>
+                {e.role} · {e.company}
+                <small>
+                  {e.period} / {e.location}
+                </small>
+              </div>
+              <ChevronRight />
+            </summary>
+            <article>
+              <p>{e.description}</p>
+              {e.achievements.map((a) => (
+                <p key={a}>{a}</p>
+              ))}
+            </article>
+          </details>
+        ))}
+        <h3>Education</h3>
+        {personal.university}
+        <p>{personal.year}</p>
+      </>
+    );
+  if (tab === 3)
+    return (
+      <>
+        {skillGroups.map((g) => (
+          <div key={g.label}>
+            <h3>{g.label}</h3>
+            <p>{g.skills.map((s) => s.name).join("  ·  ")}</p>
+          </div>
+        ))}
+        <h3>Currently learning</h3>
+        <p>{currently.learning}</p>
+        <h3>Certifications</h3>
+        {personal.certifications.map((c) => (
+          <p key={c}>{c}</p>
+        ))}
+      </>
+    );
+  return (
+    <>
+      <p>Open to {personal.openTo}.</p>
+      {Object.entries({
+        [personal.email]: "mailto:" + personal.email,
+        LinkedIn: personal.linkedin,
+        GitHub: personal.github,
+        LeetCode: personal.leetcode,
+        X: personal.twitter,
+      }).map(([name, url]) => (
+        <a className="channel" key={name} href={url}>
+          {name}
+          <ArrowUpRight />
+        </a>
+      ))}
+      <h3>Off duty</h3>
+      <p>{personal.outsideCode}</p>
+    </>
+  );
+}
+
 export default function Home() {
-  return <CityApp />;
+  const [tab, setTab] = useState(0),
+    [sound, setSound] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  function ping() {
+    const ctx = (audio.current ??= new AudioContext());
+    const tone = ctx.createOscillator(),
+      gain = ctx.createGain();
+    tone.frequency.value = 440 + tab * 65;
+    gain.gain.setValueAtTime(0.07, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start();
+    tone.stop(ctx.currentTime + 0.2);
+  }
+  useEffect(() => {
+    function sync() {
+      const hash = location.hash.slice(1);
+      setTab(
+        /^city($|\/)/.test(hash)
+          ? -1
+          : Math.max(
+              0,
+              tabs.findIndex((t) => t.toLowerCase() === hash),
+            ),
+      );
+    }
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function move(n: number) {
+    location.hash = tabs[(tab + n + tabs.length) % tabs.length].toLowerCase();
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (tab < 0 || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        move(e.key === "ArrowLeft" ? -1 : 1);
+        if (sound) ping();
+      }
+      if (e.key === "Escape") location.hash = "profile";
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  if (tab < 0) return <City />;
+  return (
+    <main
+      id="main-content"
+      className={"lobby " + (tab ? "reading" : "")}
+      onClick={(e) => {
+        if (sound && (e.target as HTMLElement).closest("a,button,summary"))
+          ping();
+      }}
+    >
+      <header>
+        <a className="wordmark" href="#profile">
+          <i />
+          BUILDVERSE
+        </a>
+        <button
+          aria-label="Menu sounds"
+          aria-pressed={sound}
+          onClick={() => {
+            if (!sound) ping();
+            setSound(!sound);
+          }}
+        >
+          {sound ? <Volume2 /> : <VolumeX />}
+        </button>
+        <a href={personal.resume} target="_blank" rel="noreferrer">
+          <Download />
+          Resume
+        </a>
+      </header>
+      {tab === 0 ? (
+        <section className="player">
+          <div className="eyeline">
+            <span /> Player 01
+          </div>
+          <h1>
+            Anush
+            <br />
+            <em>Gupta</em>
+          </h1>
+          <h2>
+            {personal.terminalProfile.roles[0]} <strong>×</strong>{" "}
+            {personal.terminalProfile.roles[1]}
+          </h2>
+          <div className="actions">
+            <a href="#city">
+              <Gamepad2 />
+              Enter City
+            </a>
+            <a href="#city/story">
+              My Story · 60s <ChevronRight />
+            </a>
+          </div>
+        </section>
+      ) : (
+        <section
+          key={tab}
+          className="records"
+          tabIndex={0}
+          aria-label={tabs[tab]}
+        >
+          <h2>{tabs[tab]}</h2>
+          {tab === 2 && <p>{heroData.description}</p>}
+          <Records tab={tab} />
+        </section>
+      )}
+      {!tab && (
+        <aside>
+          <MapPin /> Jaipur, India
+        </aside>
+      )}
+      <footer>
+        <nav>
+          {tabs.map((t, i) => {
+            const Icon = icons[i];
+            return (
+              <a
+                key={t}
+                href={"#" + t.toLowerCase()}
+                aria-current={i === tab ? "page" : undefined}
+              >
+                <Icon />
+                {t}
+              </a>
+            );
+          })}
+        </nav>
+        <div>
+          <button aria-label="Previous section" onClick={() => move(-1)}>
+            <ChevronLeft />
+          </button>
+          0{tab + 1} / 05
+          <button aria-label="Next section" onClick={() => move(1)}>
+            <ChevronRight />
+          </button>
+        </div>
+      </footer>
+    </main>
+  );
 }
