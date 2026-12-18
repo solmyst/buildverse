@@ -228,7 +228,7 @@
 .records {
   flex: 1;
   overflow: auto;
-  width: min(650px, 55%);
+  width: min(880px, 62%);
   padding: 0 2vw 4vh 0;
   scrollbar-width: thin;
   scrollbar-color: #ff744a55 transparent;
@@ -703,3 +703,16 @@ html[data-city] .lobby { visibility: hidden; }
 .city-interact:has(>button + button){display:flex;gap:12px;align-items:center}
 .city-interact>button+button{color:#ffc18a}
 @media(min-width:900px){.film-cue{left:65%;bottom:15dvh}}
+/* Decisions sit side by side on wide screens instead of one long column. */
+@media (min-width: 950px) {
+  .records article {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2rem;
+    align-items: start;
+  }
+  .records article > b:first-child,
+  .records article > p {
+    grid-column: 1 / -1;
+  }
+}

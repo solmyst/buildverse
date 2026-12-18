@@ -10,6 +10,11 @@
   --hud-line: #b8d6d02c;
   --mint: #b9e5ce;
   --muted: #a8bfca;
+  /* Shared card tokens: new panels use these, not hand-picked values. */
+  --card: #102330;
+  --card-raised: #16303a;
+  --radius-sm: 0.5rem;
+  --radius-lg: 1rem;
   font-family: var(--font-inter), Arial, sans-serif;
 }
 .city-canvas {
@@ -590,13 +595,13 @@
   position: fixed;
   inset: 16px 16px 16px auto;
   margin: 0;
-  width: min(650px, calc(100% - 32px));
+  width: min(960px, calc(100% - 32px));
   height: calc(100dvh - 32px);
   max-height: none;
   max-width: none;
   border: 1px solid #9ec8b644;
-  border-radius: 1rem;
-  background: #102330;
+  border-radius: var(--radius-lg);
+  background: var(--card);
   color: #edf3ee;
   padding: 0;
   box-shadow: 0 20px 90px #0007;
@@ -808,9 +813,29 @@
   margin-bottom: 2rem;
   border: 1px solid var(--hud-line);
   border-left: 4px solid var(--mint);
-  border-radius: 0.5rem;
-  background: #16303a;
+  border-radius: var(--radius-sm);
+  background: var(--card-raised);
   padding: 0.25rem 1.25rem;
+}
+/* Wide screens: facts sit in two columns so the brief reads across, not down. */
+@media (min-width: 900px) {
+  .dossier-glance {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2rem;
+  }
+  .dossier-glance > div:nth-last-child(2):nth-child(odd) {
+    border-bottom: 0;
+  }
+  .dossier-copy {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+  .dossier-copy > :not(section) {
+    grid-column: 1 / -1;
+  }
 }
 .dossier-glance > div {
   display: grid;

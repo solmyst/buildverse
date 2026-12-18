@@ -705,7 +705,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. G plays the greeting. R resets the car. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
+            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. G plays the greeting. R resets the car. Press 1 to fly or 2 to swing: find the suit first, V takes it off. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
           </div>
         </aside>
       )}
