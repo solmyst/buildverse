@@ -48,9 +48,10 @@ function bubble(kit: SceneKit, text: string) {
   const texture = kit.track(new THREE.CanvasTexture(canvas));
   texture.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(
-    kit.track(new THREE.SpriteMaterial({ map: texture, depthTest: false })),
+    // A fixed size on screen and hidden by walls: up close it no longer fills the view.
+    kit.track(new THREE.SpriteMaterial({ map: texture, sizeAttenuation: false })),
   );
-  sprite.scale.set(3.6, 1.125, 1);
+  sprite.scale.set(0.3, 0.094, 1);
   sprite.center.set(0.5, 1 - (46 + rows.length * 40) / 200);
   sprite.renderOrder = 10;
   sprite.visible = false;

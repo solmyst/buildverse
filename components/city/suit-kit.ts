@@ -173,7 +173,7 @@ function armor(kit: SceneKit, hero: Character, id: Suit) {
   if (!jet)
     for (const x of [-0.12, 0.12])
       kit.box(helm, [0.08, 0.18, 0.1], [x, 0.57, 0], paint).rotation.z = x * 2;
-  return (progress: number, flying: boolean, t: number) => {
+  return (progress: number, flying: boolean, t: number, dt = 1 / 60) => {
     for (const part of parts) {
       const u = T.MathUtils.smoothstep(progress, part.delay, part.delay + 0.32);
       part.group.visible = u > 0;
@@ -185,7 +185,7 @@ function armor(kit: SceneKit, hero: Character, id: Suit) {
     for (const fin of fins) {
       const spread = flying ? 1.13 : 0.56;
       fin.rotation.z +=
-        (-Math.sign(fin.position.x) * spread - fin.rotation.z) * 0.18;
+        (-Math.sign(fin.position.x) * spread - fin.rotation.z) * (1 - Math.exp(-12 * dt));
     }
     for (const f of flares) {
       f.visible = flying;
@@ -243,15 +243,36 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       if (id === "loom" || id === "kestrel") unlocked.add(id);
   } catch {}
   const target = () => (hunt ? routes[hunt][step] : null);
-  let cue: HTMLAudioElement | undefined;
+  // Suit cues are synthesised here, so no third-party audio ships with the site.
+  let audio: AudioContext | undefined;
+  let cue: OscillatorNode | undefined;
   let muted = false;
   function stopCue() {
-    cue?.pause();
+    try {
+      cue?.stop();
+    } catch {}
     cue = undefined;
   }
+  function playCue(id: Suit) {
+    try {
+      audio ??= new AudioContext();
+      const now = audio.currentTime;
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      tone.type = id === "kestrel" ? "sawtooth" : "triangle";
+      tone.frequency.setValueAtTime(id === "kestrel" ? 110 : 520, now);
+      tone.frequency.exponentialRampToValueAtTime(id === "kestrel" ? 880 : 140, now + 1.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(now);
+      tone.stop(now + 1.25);
+      cue = tone;
+    } catch {}
+  }
   function pause(value: boolean) {
-    if (value) cue?.pause();
-    else if (cue && !cue.ended) void cue.play().catch(() => {});
+    if (value) stopCue();
   }
   const touches = new Set<Command>();
   function clear() {
@@ -271,11 +292,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
   function equip(id: Suit, p: CityPoint) {
     clear();
     rig = new Traversal(p, id);
-    if (!muted) {
-      cue = new Audio("/audio/" + id + ".mp3");
-      cue.volume = 0.52;
-      void cue.play().catch(() => {});
-    }
+    if (!muted) playCue(id);
     unlocked.add(id);
     try {
       localStorage.setItem(storageKey, JSON.stringify(Array.from(unlocked)));
@@ -371,7 +388,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
         keys.has("shift") || touches.has("down"),
       );
     for (const item of clothes) item.visible = progress < 0.85;
-    kits[body.suit](progress, body.suit === "kestrel" && body.y > 0.2, clock);
+    kits[body.suit](progress, body.suit === "kestrel" && body.y > 0.2, clock, dt);
     const speed = Math.hypot(body.vx, body.vz);
     hero.animate(
       reduced ? 0 : dt,

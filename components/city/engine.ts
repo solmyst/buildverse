@@ -416,8 +416,14 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   function stopGear(){
     if(!gear.rig&&!gear.hunting)return;
+    const body=gear.rig;
     const safe=gear.clear();
-    if(safe){
+    // Over open street, drop from where you are instead of snapping to the last ground spot.
+    if(body&&body.y>0.2&&!isBlocked(body,0.46)){
+      position={x:body.x,z:body.z};
+      jumpY=body.y; jumpSpeed=0;
+      velocity.set(0,0);
+    } else if(safe){
       position=safe;
       jumpY=jumpSpeed=0;
       player.position.set(position.x,groundY,position.z);
