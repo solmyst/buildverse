@@ -665,7 +665,7 @@ void main() {
     if (cinematic && filmPos && filmLook) {
       flight = null;
       controls.enabled = false;
-      filmT += (filmGoal - filmT) * (1 - Math.exp(-4 * delta));
+      filmT += (filmGoal - filmT) * (1 - Math.exp(-7 * delta));
       filmPos.getPoint(filmT, camera.position);
       filmLook.getPoint(filmT, controls.target);
       camera.lookAt(controls.target);
@@ -894,7 +894,8 @@ void main() {
     draw();
     frames++;
     busy += performance.now() - started;
-    if (time - lastEmit > 180) {
+    // The film hides the city UI, so skip the React snapshot that would re-render it.
+    if (!cinematic && time - lastEmit > 180) {
       lastEmit = time;
       update();
     }

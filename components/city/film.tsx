@@ -9,6 +9,7 @@ const { stops } = filmShots();
 // Viewports of scrolling between two neighbouring stops.
 const gap = 1.1;
 const span = (stops.length - 1) * gap;
+const labels = ["Start", ...cityTour.map((step) => step.name), "Play"];
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -18,26 +19,37 @@ const smooth = (a: number, b: number, x: number) => {
 export default function Film({ hero, ready }: { hero: ReactNode; ready: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLElement | null)[]>([]);
+  const cue = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const lobby = root.current?.closest<HTMLElement>(".lobby");
     let frame = 0;
     const apply = () => {
       frame = 0;
       const scroll = window.scrollY / window.innerHeight;
-      const t = Math.min(1, Math.max(0, scroll / span));
+      // Panels sit one gap apart; the camera eases between their stops along the path.
+      const at = Math.min(stops.length - 1, Math.max(0, scroll / gap));
+      const seg = Math.min(stops.length - 2, Math.floor(at));
+      const t = stops[seg] + (stops[seg + 1] - stops[seg]) * (at - seg);
       filmBus.set(t);
       // Distance from each panel's resting point, in viewports.
-      stops.forEach((stop, k) => {
+      stops.forEach((_, k) => {
         const el = panels.current[k];
         if (!el) return;
-        const d = scroll - stop * span;
-        const fade = 1 - smooth(0.3, 0.85, Math.abs(d));
+        const d = scroll - k * gap;
+        // Gone by the midpoint, so one chapter leaves before the next arrives.
+        const fade = 1 - smooth(0.15, 0.48, Math.abs(d));
         el.style.opacity = String(fade);
         el.style.transform = `translate3d(0, ${(-d * 46).toFixed(2)}vh, 0)`;
         el.style.pointerEvents = Math.abs(d) < 0.35 ? "auto" : "none";
         el.toggleAttribute("inert", Math.abs(d) >= 0.35);
       });
       lobby?.style.setProperty("--hero", String(1 - smooth(0.05, 0.75, scroll)));
+      if (cue.current) cue.current.style.opacity = String(1 - smooth(0.02, 0.3, scroll));
+      if (rail.current) {
+        rail.current.style.setProperty("--film", String(at / (stops.length - 1)));
+        rail.current.querySelectorAll("button").forEach((dot, n) => dot.toggleAttribute("data-on", n === Math.round(at)));
+      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(apply);
@@ -57,9 +69,6 @@ export default function Film({ hero, ready }: { hero: ReactNode; ready: boolean 
     <div ref={root} className="film-track" style={{ height: `${(span + 1) * 100}vh` }} data-ready={ready || undefined}>
       <section ref={(el) => void (panels.current[0] = el)} className="film-panel player">
         {hero}
-        <p className="film-cue">
-          Scroll <ChevronDown />
-        </p>
       </section>
       {cityTour.map((step, i) => (
         <section key={i} ref={(el) => void (panels.current[i + 1] = el)} className="film-panel" aria-label={step.name}>
@@ -88,6 +97,27 @@ export default function Film({ hero, ready }: { hero: ReactNode; ready: boolean 
           <a href="#city/story">My Story · 60s</a>
         </div>
       </section>
+      <div ref={cue} className="film-cue" aria-hidden>
+        <span className="film-mouse" />
+        <b>
+          <span className="wide">Scroll</span>
+          <span className="narrow">Swipe up</span> to fly through my story
+        </b>
+        <small>{cityTour.length} chapters · ends with you in the city</small>
+        <ChevronDown />
+      </div>
+      <div ref={rail} className="film-rail" role="navigation" aria-label="Story chapters">
+        {stops.map((_, k) => (
+          <button
+            key={k}
+            type="button"
+            aria-label={labels[k]}
+            onClick={() => window.scrollTo({ top: k * gap * window.innerHeight, behavior: "smooth" })}
+          >
+            <span>{labels[k]}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

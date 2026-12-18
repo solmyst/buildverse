@@ -12,9 +12,10 @@ const run = (governor, interval, seconds) => {
 test("quality holds on smooth devices and steps down one tier per slow window", () => {
   const smooth = createQualityGovernor("high");
   assert.deepEqual(run(smooth, 1000 / 60, 30), []);
-  assert.deepEqual(run(smooth, 1000 / 45, 30), [], "45 fps is fine");
+  assert.deepEqual(run(smooth, 1000 / 55, 30), [], "55 fps is fine");
+  assert.deepEqual(run(createQualityGovernor("high"), 1000 / 45, 2.1), ["medium"], "45 fps reads as lag");
   const slow = createQualityGovernor("high");
-  assert.deepEqual(run(slow, 1000 / 25, 3.1), ["medium"]);
+  assert.deepEqual(run(slow, 1000 / 25, 2.1), ["medium"]);
   assert.deepEqual(run(slow, 1000 / 25, 30), ["low"], "stops at low");
   assert.equal(slow.tier, "low");
 });
