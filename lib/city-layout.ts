@@ -298,19 +298,34 @@ export function driveCar(car: CarState, input: CarInput, delta: number): CarStat
   const slip = ((car.slip ?? 0) + yaw * dt) * Math.exp(-(input.brake ? 2.2 : 12) * dt);
   const step = speed * dt;
   const motion = {heading, steering, slip};
-  // Three overlapping discs cover the centre and both ends of the coupe.
-  const free = (x: number, z: number) => [-1,0,1].every(offset=>{
-    const point={x:x+Math.sin(heading)*offset,z:z+Math.cos(heading)*offset};
-    return Math.max(Math.abs(point.x),Math.abs(point.z)) <= ringRoad+2 &&
-      !isBlocked(point,1.1);
-  });
+  // Three discs cover the centre and both ends of the coupe. Penetration is how deep the
+  // worst disc sits inside a solid; 0 means clear. A pose is allowed if it is clear or
+  // no deeper than the current one, so a car that ends up embedded can always drive out.
+  const penetration = (x: number, z: number, yaw: number) => {
+    let worst = ringRoad + 2 < Math.max(Math.abs(x), Math.abs(z)) ? 1 : 0;
+    for (const offset of [-1.2, 0, 1.2]) {
+      const px = x + Math.sin(yaw) * offset, pz = z + Math.cos(yaw) * offset;
+      for (const item of [...cityBuildings, ...cityProps]) {
+        const inX = item.width / 2 + 1.1 - Math.abs(px - item.x),
+          inZ = item.depth / 2 + 1.1 - Math.abs(pz - item.z);
+        if (inX > 0 && inZ > 0) worst = Math.max(worst, Math.min(inX, inZ));
+      }
+      if (Math.max(Math.abs(px), Math.abs(pz)) > ringRoad + 2) worst = Math.max(worst, 1);
+    }
+    return worst;
+  };
+  const here = penetration(car.x, car.z, car.heading);
+  const ok = (x: number, z: number, yaw: number) => penetration(x, z, yaw) <= here;
   const x = car.x + Math.sin(heading + slip) * step,
     z = car.z + Math.cos(heading + slip) * step;
-  if (free(x, z)) return { x, z, ...motion, speed };
-  // Scrape along a wall when one axis is still open, bounce off a head-on hit.
-  if (free(x, car.z)) return { x, z: car.z, ...motion, speed: speed * 0.7 };
-  if (free(car.x, z)) return { x: car.x, z, ...motion, speed: speed * 0.7 };
-  return { x: car.x, z: car.z, ...motion, speed: -speed * 0.25 };
+  // Try the full move, then scrape along either axis; if turning into the wall is what
+  // blocks it, keep the old heading instead of spinning on the spot.
+  for (const [yaw, turned] of [[heading, motion], [car.heading, { ...motion, heading: car.heading }]] as const) {
+    if (ok(x, z, yaw)) return { x, z, ...turned, speed };
+    if (ok(x, car.z, yaw)) return { x, z: car.z, ...turned, speed: speed * 0.7 };
+    if (ok(car.x, z, yaw)) return { x: car.x, z, ...turned, speed: speed * 0.7 };
+  }
+  return { x: car.x, z: car.z, ...motion, heading: car.heading, speed: -speed * 0.25 };
 }
 // Ambient traffic: a point and heading at distance s along a lane.
 export type TrafficLane =

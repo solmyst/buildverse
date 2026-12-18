@@ -11,7 +11,9 @@ const tour = load("../lib/city-tour.ts")
   .replaceAll('"@/lib/data"', `"${data}"`)
   .replaceAll('"@/lib/city-layout"', `"${layout}"`)
   .replaceAll('"@/lib/city-content"', `"${content}"`);
-const { cityTour, tourStopSeconds } = await import(url(tour));
+const tourUrl = url(tour);
+const { cityTour, tourStopSeconds } = await import(tourUrl);
+const filmModule = url(load("../lib/city-film.ts").replaceAll('"@/lib/city-layout"', `"${layout}"`).replaceAll('"@/lib/city-tour"', `"${tourUrl}"`));
 test("the autopilot tour fits a minute and every stop has a caption", () => {
   assert.equal(cityTour.length * tourStopSeconds, 60);
   for (const stop of cityTour) assert.ok(stop.name && stop.line.length > 8, stop.id);
@@ -49,4 +51,15 @@ test("every journey chapter has an address, evidence, and a usable preview",()=>
     assert.ok(stop.proof && stop.detail);
     if(stop.image) assert.ok(readFileSync(new URL("../public"+stop.image,import.meta.url)).length>0);
   }
+});
+
+test("the scroll film is one finite camera path with a panel stop per chapter, ending on the player", async () => {
+  const { filmShots } = await import(filmModule);
+  const { shots, stops } = filmShots();
+  assert.equal(stops.length, cityTour.length + 2);
+  assert.equal(stops[0], 0);
+  assert.equal(stops.at(-1), 1);
+  assert.deepEqual([...stops].sort((a, b) => a - b), stops);
+  for (const shot of shots) for (const n of [...shot.pos, ...shot.look]) assert.ok(Number.isFinite(n));
+  assert.deepEqual(shots.at(-1).pos, [0, 2.18, 1.6]);
 });

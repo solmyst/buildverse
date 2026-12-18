@@ -105,7 +105,7 @@ export function createHeroCar(kit: SceneKit) {
         if (!(part instanceof THREE.Mesh)) return;
         const mat = part.material;
         if (mat.name === "Paint 1 Carmine") {
-          mat.color.set("#ff581c");
+          mat.color.set("#e8734a");
           mat.metalness = 0.38;
         }
         if (mat.name === "Brakelight") brakes = mat;

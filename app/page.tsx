@@ -30,6 +30,7 @@ import {
 import "./city.css";
 import "./profile.css";
 import GithubPulse from "@/components/city/github-pulse";
+import Film from "@/components/city/film";
 const City = dynamic(() => import("@/components/city/city-app"), {
   ssr: false,
   loading: () => <div className="starting">Loading Buildverse…</div>,
@@ -146,7 +147,9 @@ function Records({ tab }: { tab: number }) {
 
 export default function Home() {
   const [tab, setTab] = useState(0),
-    [sound, setSound] = useState(false);
+    [sound, setSound] = useState(false),
+    [calm, setCalm] = useState(false),
+    [ready, setReady] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   function ping() {
     const ctx = (audio.current ??= new AudioContext());
@@ -161,6 +164,7 @@ export default function Home() {
   }
   useEffect(() => {
     function sync() {
+      window.scrollTo(0, 0);
       delete document.documentElement.dataset.city;
       const hash = location.hash.slice(1);
       setTab(
@@ -172,6 +176,7 @@ export default function Home() {
             ),
       );
     }
+    setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
@@ -191,11 +196,42 @@ export default function Home() {
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, [tab, sound]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (tab < 0) return <City />;
+  // Reduced motion keeps the plain lobby; otherwise tab 0 is the scroll film over the live city.
+  const film = tab === 0 && !calm;
+  const hero = (
+    <>
+      <div className="eyeline">
+        <span /> Player 01
+      </div>
+      <h1>
+        Anush
+        <br />
+        <em>Gupta</em>
+      </h1>
+      <h2>
+        {personal.terminalProfile.roles[0]} <strong>×</strong>{" "}
+        {personal.terminalProfile.roles[1]}
+      </h2>
+      <div className="actions">
+        <a href="#city">
+          <Gamepad2 />
+          Enter City
+        </a>
+        <a href="#city/story">
+          My Story · 60s <ChevronRight />
+        </a>
+      </div>
+      <GithubPulse />
+    </>
+  );
   return (
+    <>
+      {(tab < 0 || film) && <City film={film} onReady={() => setReady(true)} />}
+      {tab >= 0 && (
     <main
       id="main-content"
-      className={"lobby " + (tab ? "reading" : "")}
+      className={"lobby " + (tab ? "reading" : "") + (film ? " film" : "")}
+      data-ready={ready || undefined}
       onClick={(e) => {
         if (sound && (e.target as HTMLElement).closest("a,button,summary"))
           ping();
@@ -221,31 +257,10 @@ export default function Home() {
           Resume
         </a>
       </header>
-      {tab === 0 ? (
-        <section className="player">
-          <div className="eyeline">
-            <span /> Player 01
-          </div>
-          <h1>
-            Anush
-            <br />
-            <em>Gupta</em>
-          </h1>
-          <h2>
-            {personal.terminalProfile.roles[0]} <strong>×</strong>{" "}
-            {personal.terminalProfile.roles[1]}
-          </h2>
-          <div className="actions">
-            <a href="#city">
-              <Gamepad2 />
-              Enter City
-            </a>
-            <a href="#city/story">
-              My Story · 60s <ChevronRight />
-            </a>
-          </div>
-          <GithubPulse />
-        </section>
+      {film ? (
+        <Film hero={hero} ready={ready} />
+      ) : tab === 0 ? (
+        <section className="player">{hero}</section>
       ) : (
         <section
           key={tab}
@@ -258,7 +273,7 @@ export default function Home() {
           <Records tab={tab} />
         </section>
       )}
-      {!tab && (
+      {!tab && !film && (
         <aside>
           <MapPin /> Jaipur, India
         </aside>
@@ -290,5 +305,7 @@ export default function Home() {
         </div>
       </footer>
     </main>
+      )}
+    </>
   );
 }

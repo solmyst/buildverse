@@ -449,3 +449,122 @@
 }
 
 html[data-city] .lobby { visibility: hidden; }
+
+/* Scroll film: the lobby scrolls over a fixed live city, one continuous camera move. */
+.lobby.film {
+  height: auto;
+  overflow: visible;
+  display: block;
+  background: transparent;
+  padding: 0;
+}
+.lobby.film:before,
+.lobby.film:after {
+  position: fixed;
+}
+.lobby.film:before {
+  opacity: var(--hero, 1);
+}
+.lobby.film:not([data-ready]):before {
+  opacity: 1;
+}
+.lobby.film:after {
+  background:
+    linear-gradient(90deg, #06090ed9, #06090e66 45%, transparent 70%),
+    linear-gradient(#08091299, transparent 20%, transparent 70%, #070a10cc);
+}
+.lobby.film header,
+.lobby.film footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  padding: 0 5vw;
+  z-index: 5;
+}
+.lobby.film header {
+  top: 0;
+}
+.lobby.film footer {
+  bottom: 0;
+  background: linear-gradient(transparent, #06090ecc);
+}
+.film-track {
+  position: relative;
+}
+.film-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  width: min(760px, 100%);
+  padding: 14dvh 5vw 14dvh calc(5vw + 1vw);
+  margin: 0;
+  animation: none;
+  will-change: transform, opacity;
+}
+.film-panel:not(.player) {
+  gap: 0.2rem;
+}
+.film-title {
+  font: clamp(46px, 7.4vw, 124px) / 0.94 Anton;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  margin: 0.18em 0 0.28em;
+  text-shadow: 0 4px 30px #0009;
+}
+.film-line {
+  max-width: 36ch;
+  font-size: clamp(16px, 1.45vw, 24px);
+  line-height: 1.5;
+  color: #f4ecdc;
+  text-shadow: 0 2px 14px #000b;
+}
+.film-proof {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.4rem;
+  padding-left: 16px;
+  border-left: 3px solid var(--hot);
+}
+.film-proof b {
+  font: clamp(38px, 4.6vw, 78px) / 1 Anton;
+  color: var(--hot);
+}
+.film-proof small {
+  font: 600 12px var(--font-jetbrains-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6dccb;
+  margin-top: 6px;
+}
+.film-cue {
+  position: absolute;
+  left: calc(5vw + 1vw);
+  bottom: 15dvh;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 12px var(--font-jetbrains-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #fff9;
+  animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes cue {
+  50% {
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 700px) {
+  .film-panel {
+    width: 100%;
+    padding: 12dvh 6vw 18dvh;
+    justify-content: flex-end;
+  }
+  .film-cue {
+    display: none;
+  }
+}

@@ -264,3 +264,15 @@ test("the coupe stops before the seafront footpath on all four approaches",()=>{
   }
  }
 });
+
+test("the coupe never gets stuck: driving into a wall hard, it can always reverse out", () => {
+  for (const building of cityBuildings.slice(0, 6)) {
+    // Start just south of the building's face, pointing at it, full throttle and full lock.
+    let car = { x: building.x, z: building.z + building.depth / 2 + 3, heading: Math.PI, speed: 0 };
+    for (let i = 0; i < 240; i++) car = driveCar(car, { throttle: 1, steer: 1, boost: true, brake: false }, 1 / 60);
+    const stuck = { x: car.x, z: car.z };
+    for (let i = 0; i < 240; i++) car = driveCar(car, { throttle: -1, steer: 0, boost: false, brake: false }, 1 / 60);
+    assert.ok(Math.hypot(car.x - stuck.x, car.z - stuck.z) > 1.5, building.id + " traps the car");
+    assert.ok(!isBlocked({ x: car.x, z: car.z }, 0.5), building.id + " leaves the car inside a solid");
+  }
+});

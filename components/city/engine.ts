@@ -262,7 +262,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
   const batched = kit.batch(city);
-  const clearSightline=loadCityModels(scene,kit);
+  const clearSightline=loadCityModels(scene,kit,heroCar);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
   const gpu = String(gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
@@ -309,6 +309,10 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let pad: CityPoint = { x: 0, z: 0 };
   const keys = new Set<string>();
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
+  let cinematic = false, filmT = 0, filmGoal = 0;
+  let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
+  const still = () => blocked && !cinematic;
   let flight: { position: THREE.Vector3; target: THREE.Vector3; startPosition: THREE.Vector3; startTarget: THREE.Vector3; elapsed: number; duration: number; lift: number } | null = null;
   const raycaster = new THREE.Raycaster();
   let press = { x: 0, y: 0 },
@@ -658,6 +662,14 @@ void main() {
     }
     lastTime = time;
     const started = performance.now();
+    if (cinematic && filmPos && filmLook) {
+      flight = null;
+      controls.enabled = false;
+      filmT += (filmGoal - filmT) * (1 - Math.exp(-4 * delta));
+      filmPos.getPoint(filmT, camera.position);
+      filmLook.getPoint(filmT, controls.target);
+      camera.lookAt(controls.target);
+    }
     if (flight) {
       flight.elapsed += delta;
       const progress = flightProgress(flight.elapsed, flight.duration);
@@ -820,7 +832,7 @@ void main() {
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-6 * delta));
       camera.updateProjectionMatrix();
     }
-    if (living && !paused && !blocked && !preference.matches) {
+    if (living && !paused && !still() && !preference.matches) {
       worldSeconds += delta;
       const weather = cityWeather(worldSeconds);
       timeTarget = weather.darkness;
@@ -840,7 +852,7 @@ void main() {
       checkpoint.scale.set(1 + Math.sin(time * 0.004) * 0.08, 1, 1 + Math.sin(time * 0.004) * 0.08);
       checkpoint.rotation.y = time * 0.001;
     }
-    if (!paused && !preference.matches && !blocked) {
+    if (!paused && !preference.matches && !still()) {
       elapsed += delta;
       // Traffic yields to whatever the visitor is controlling.
       traffic.update(
@@ -859,7 +871,7 @@ void main() {
         true,
         driving && Math.abs(carState.speed) > 4 ? carState : null,
       );
-    } else if (!blocked) {
+    } else if (!still()) {
       crowd.update(0, elapsed, position, false);
     }
     if (activity) {
@@ -877,8 +889,8 @@ void main() {
       }
     }
     controls.autoRotate = preview && !preference.matches;
-    if (!flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
-    if (mode === "street" && !flight && !activity) avoidWalls();
+    if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
+    if (mode === "street" && !flight && !activity && !cinematic) avoidWalls();
     draw();
     frames++;
     busy += performance.now() - started;
@@ -1150,6 +1162,28 @@ void main() {
       draw();
     },
     overview,
+    // Start (shots) or end (null) the scroll film. Ending glides to the walking camera.
+    film(shots: { pos: number[]; look: number[] }[] | null) {
+      if (!shots) {
+        if (!cinematic) return;
+        cinematic = false;
+        filmPos = filmLook = null;
+        controls.minDistance = 5; controls.maxDistance = 32;
+        setFlight(new THREE.Vector3(0, 2.18, 1.6), new THREE.Vector3(0, 1.4, 7));
+        return;
+      }
+      stopActivity();
+      position = { x: 0, z: 7 };
+      player.rotation.y = 0;
+      walk();
+      flight = null;
+      const curve = (key: "pos" | "look") =>
+        new THREE.CatmullRomCurve3(shots.map((s) => new THREE.Vector3(...(s[key] as [number, number, number]))), false, "centripetal");
+      filmPos = curve("pos"); filmLook = curve("look");
+      filmT = filmGoal = 0;
+      cinematic = true;
+    },
+    filmAt(t: number) { filmGoal = Math.min(1, Math.max(0, t)); },
     exitStory(){
       active=null;
       position={x:0,z:7};

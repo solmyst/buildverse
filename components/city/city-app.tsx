@@ -46,6 +46,8 @@ import HireCard from "./hire-card";
 import Story from "./story";
 import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
+import { filmShots } from "@/lib/city-film";
+import { filmBus } from "@/lib/film-bus";
 const initialSnapshot: CitySnapshot = {
   mode: "overview",
   position: { x: 0, z: 7 },
@@ -63,7 +65,7 @@ const buildingName = (id: string) =>
   cityBuildings.find((building) => building.id === id)?.name ?? id;
 const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
-export default function CityApp() {
+export default function CityApp({ film = false, onReady }: { film?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof createCity>>();
   const actions = useRef<{
@@ -377,8 +379,25 @@ export default function CityApp() {
   }, [ready, route?.id, route?.floor, travel, enterVersion, place]);
   const titleScreen = help && !route;
   useEffect(() => {
-    engine.current?.setBlocked(tour!==null || guide || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
-  }, [tour, guide, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
+    engine.current?.setBlocked(film || tour!==null || guide || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
+  }, [film, tour, guide, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
+  // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
+  const wasFilm = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    onReady?.();
+    if (film) {
+      engine.current?.film(filmShots().shots);
+      wasFilm.current = true;
+      return filmBus.subscribe((t) => engine.current?.filmAt(t));
+    }
+    if (wasFilm.current) {
+      wasFilm.current = false;
+      engine.current?.film(null);
+      setTravel("walk");
+      setMission({ index: 0, stop: 0 });
+    }
+  }, [ready, film]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (ready && activityRequest) engine.current?.startActivity(activityRequest.id);
   }, [ready, activityRequest]);
@@ -457,7 +476,7 @@ export default function CityApp() {
   return (
     <main
       id="main-content"
-      className={`city-app ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
+      className={`city-app ${film ? "city-film" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
       tabIndex={-1}
     >
       <h1 className="sr-only">
@@ -684,7 +703,7 @@ export default function CityApp() {
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. Press / for the terminal.</p>
+            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
           </div>
         </aside>
       )}

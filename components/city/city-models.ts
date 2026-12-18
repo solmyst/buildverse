@@ -1,8 +1,27 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { SceneKit } from "./scene-kit";
+import type { createHeroCar } from "./vehicles";
 
 // Everything here is procedural: one matte clay language, no downloaded models.
-export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
+export function loadCityModels(scene: THREE.Scene, kit: SceneKit, car: ReturnType<typeof createHeroCar>) {
+  // The one downloaded model: the player's car. The procedural coupe shows until it arrives.
+  let disposed = false;
+  const assets = new Set<{ dispose: () => void }>();
+  kit.track({ dispose() { disposed = true; assets.forEach((a) => a.dispose()); assets.clear(); } });
+  new GLTFLoader().load("/models/car.glb", ({ scene: model }) => {
+    model.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      assets.add(obj.geometry);
+      for (const mat of [obj.material].flat()) {
+        assets.add(mat);
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) assets.add(v);
+      }
+      obj.castShadow = obj.receiveShadow = true;
+    });
+    if (disposed) { assets.forEach((a) => a.dispose()); assets.clear(); return; }
+    car.install(model);
+  }, undefined, () => console.warn("Using the procedural coupe"));
   const house = (x: number, z: number, yaw: number, row: THREE.Group) => {
     const group = new THREE.Group();
     group.position.set(x, 0.1, z);

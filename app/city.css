@@ -2236,3 +2236,7 @@ button.city-recruiter-link {
 @media (max-height: 700px) { .city-title-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0.5rem 0; font-size: 0.8125rem; } .city-title-hint, .city-pulse { margin-top: 0.4rem; } }
 .city-title { padding-top: 88px; padding-bottom: 32px; overflow-y: auto; }
 .city-pulse { display: block; } .city-pulse i { display: inline-block; margin-right: 8px; }
+
+/* Lobby film: only the 3D canvas shows; the lobby supplies all the text. */
+.city-film > :not(canvas):not(.city-loading) { display: none !important; }
+.city-film .city-loading { display: none; }

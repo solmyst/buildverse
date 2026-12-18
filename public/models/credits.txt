@@ -1,0 +1,6 @@
+Car Concept by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Modified for Buildverse with mesh decimation, material and texture changes,
+removal of paint variants and steering and wheel animation.
+Khronos and 3D Commerce marks belong to Khronos Group. No endorsement is implied.
