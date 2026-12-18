@@ -52,36 +52,29 @@ const paints = [
   "#a7a0b0",
   "#e8734a",
 ];
-function makeCar(kit: SceneKit, color: string, van: boolean) {
-  const car = new THREE.Group();
-  car.userData.batch = "live";
-  car.scale.setScalar(0.9);
-  coachwork(car, kit, color);
-  if (van) car.scale.y = 1.12;
-  for (const x of [-0.64, 0.64]) {
-    kit.box(car, [0.4, 0.1, 0.07], [x, 0.53, 1.98], "#fff4d6", true);
-    kit.box(car, [0.4, 0.1, 0.07], [x, 0.56, -1.99], "#ff4d5a", true);
-  }
-  for (const x of [-0.94, 0.94])
-    for (const z of [-1.26, 1.26]) {
-      const wheel = kit.cylinder(car, 0.375, 0.28, [x, 0.38, z], "#162f3b", 10);
-      wheel.rotation.z = Math.PI / 2;
-    }
-  return car;
-}
 // Ambient traffic that follows lanes, keeps its distance and stops for the visitor.
 export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
   const shadow = contactMaterial(kit);
   let n = 0;
   const cars = lanes.flatMap(({ lane, cars: count, speed }, laneIndex) =>
     Array.from({ length: count }, (_, i) => {
-      const root = makeCar(kit, paints[n % paints.length], n++ % 5 === 4);
+      const root = new THREE.Group();
+      root.userData.batch = "live";
+      const hatch = n % 3 === 1;
+      root.scale.set(0.89, 0.91, hatch ? 0.867 : 0.954);
+      const { brake } = coachwork(
+        root,
+        kit,
+        paints[n++ % paints.length],
+        hatch ? "hatch" : "sedan",
+      );
       shadow(root, 3, 5.4, 0.033);
       parent.add(root);
       return {
         lane,
         laneIndex,
         root,
+        brake,
         cruise: speed * (0.9 + (i % 3) * 0.08),
         speed: speed,
         s: (laneLength(lane) / count) * i + laneIndex * 7,
@@ -126,6 +119,8 @@ export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
         });
         const target =
           yielding || gap < 4.5 ? 0 : gap < 8 ? car.cruise * 0.5 : car.cruise;
+        car.brake.emissiveIntensity =
+          target < car.speed - 0.1 || target === 0 ? 2.4 : 0.42;
         car.speed +=
           (target - car.speed) *
           Math.min(1, delta * (target < car.speed ? 6 : 2));

@@ -50,6 +50,13 @@ export default function SuitHud({
       data-ready={g.progress === 1}
       style={{ borderColor: jet ? "#53f9da" : "#c9a7ff" }}
     >
+      <button
+        className="suit-exit"
+        aria-pressed={g.muted}
+        onClick={() => action("mute")}
+      >
+        {g.muted ? "Unmute" : "Mute"}
+      </button>
       <button className="suit-exit" onClick={() => action("exit")}>
         Exit · V
       </button>

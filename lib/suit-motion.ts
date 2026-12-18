@@ -7,7 +7,7 @@ import {
 } from "./city-layout";
 
 export type Suit = "kestrel" | "loom";
-export type Command = Suit | "exit" | "wall" | "primary" | "down";
+export type Command = "mute" | Suit | "exit" | "wall" | "primary" | "down";
 export const routes: Record<Suit, CityPoint[]> = {
   kestrel: [
     { x: 0, z: 14 },
@@ -21,6 +21,7 @@ export const routes: Record<Suit, CityPoint[]> = {
   ],
 };
 export type SuitStatus = {
+  muted: boolean;
   target: CityPoint | null;
   hunt: Suit | null;
   unlocked: Suit[];

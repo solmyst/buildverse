@@ -243,8 +243,19 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       if (id === "loom" || id === "kestrel") unlocked.add(id);
   } catch {}
   const target = () => (hunt ? routes[hunt][step] : null);
+  let cue: HTMLAudioElement | undefined;
+  let muted = false;
+  function stopCue() {
+    cue?.pause();
+    cue = undefined;
+  }
+  function pause(value: boolean) {
+    if (value) cue?.pause();
+    else if (cue && !cue.ended) void cue.play().catch(() => {});
+  }
   const touches = new Set<Command>();
   function clear() {
+    stopCue();
     const safe = rig?.safe;
     hunt = null;
     rig = null;
@@ -260,12 +271,22 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
   function equip(id: Suit, p: CityPoint) {
     clear();
     rig = new Traversal(p, id);
+    if (!muted) {
+      cue = new Audio("/audio/" + id + ".mp3");
+      cue.volume = 0.52;
+      void cue.play().catch(() => {});
+    }
     unlocked.add(id);
     try {
       localStorage.setItem(storageKey, JSON.stringify(Array.from(unlocked)));
     } catch {}
   }
   function command(cmd: Command, p: CityPoint, pressed = true) {
+    if (cmd === "mute") {
+      muted = !muted;
+      if (muted) stopCue();
+      return;
+    }
     if (!pressed) {
       touches.delete(cmd);
       return;
@@ -316,6 +337,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       target: target(),
       hunt,
       step,
+      muted,
       unlocked: Array.from(unlocked),
       suit: rig?.suit ?? null,
       altitude: Math.round(rig?.y ?? 0),
@@ -422,6 +444,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
     scan,
     status,
     advance,
+    pause,
     drawCable,
     blur: () => touches.clear(),
   };

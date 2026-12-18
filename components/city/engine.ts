@@ -192,7 +192,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   scene.add(checkpoint);
   const shadow=contactMaterial(kit);
   const footShadow=shadow(scene,1.25,1.03,.12);
-  shadow(heroCar.root,3.45,5.8,.024);
+  shadow(heroCar.root,3.85,6.5,.024);
+  for (const x of [-.85,.85]) for (const z of [-1.21,1.21])
+    shadow(heroCar.root,.85,1.1,.014).position.set(x,.014,z);
   for(const block of cityBuildings){
     const base=shadow(city,block.width*1.97,block.depth*1.97,.112);
     base.position.set(block.x,.112,block.z);
@@ -284,7 +286,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
   const batched = kit.batch(city);
-  const clearSightline=loadCityModels(scene,kit,heroCar);
+  const clearSightline=loadCityModels(scene,kit);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
   const gpu = String(gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
@@ -1348,6 +1350,7 @@ void main() {
       blur();
     },
     setPaused(value: boolean) {
+      gear.pause(value);
       paused = value;
       if (value && flight) {
         camera.position.copy(flight.position);
@@ -1387,6 +1390,7 @@ void main() {
       document.removeEventListener("visibilitychange", sync);
       preference.removeEventListener("change", sync);
       room?.kit.dispose();
+      gear.clear();
       kit.dispose();
       environment.dispose();
       composer?.passes.forEach(pass => pass.dispose());
