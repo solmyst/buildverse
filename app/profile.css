@@ -677,6 +677,9 @@ html[data-city] .lobby { visibility: hidden; }
     padding: 12dvh 6vw 18dvh;
     justify-content: flex-end;
   }
+  .film-panel.player {
+    padding-bottom: calc(2dvh + 150px);
+  }
   .film-cue {
     bottom: calc(2dvh + 64px);
     width: 90vw;
