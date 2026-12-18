@@ -211,7 +211,7 @@ export const cityBuildings: CityBuilding[] = [
     width: 6,
     depth: 6,
     color: "#b7e08a",
-    floors: ["Daykit", "TruthGraph AI", "Context OS", "Synapse Company Brain"],
+    floors: ["Daykit", "Meetingport", "AI Chat Analyzer", "TruthGraph AI", "Context OS", "Synapse Company Brain"],
     style: "studio",
   },
   {

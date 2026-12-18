@@ -18,7 +18,7 @@ test("ls lists every project and each line is clickable", () => {
 });
 test("cd flies to a project by id or fuzzy name", () => {
   assert.deepEqual(runCommand("cd krate").actions, [{ type: "visit", id: "krate", floor: 0 }]);
-  assert.deepEqual(runCommand("cd truthgraph").actions, [{ type: "visit", id: "lab", floor: 1 }], "a lab build opens its own floor");
+  assert.deepEqual(runCommand("cd truthgraph").actions, [{ type: "visit", id: "lab", floor: 3 }], "a lab build opens its own floor");
   assert.equal(findBuilding("relay").id, "relay-voice");
   assert.match(text(runCommand("cd nope")), /no such address/);
 });

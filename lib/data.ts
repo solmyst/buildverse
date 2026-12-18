@@ -76,14 +76,38 @@ export const labProjects: LabProject[] = [
   {
     id: "daykit",
     name: "Daykit",
-    tagline: "29 private browser tools. No uploads, no sign-up.",
+    tagline: "56 private browser tools. No uploads, no sign-up.",
     status: "live",
     idea: "Everyday jobs like merging a PDF or compressing an image should not need an account or a server that sees your files.",
-    outcome: "29 working tools across PDF, image, text, developer, calculators, productivity and media. It installs as an offline-capable web app, and the main bundle is about 81 KB gzipped.",
+    outcome: "56 working tools, including a full PDF editor with signing, across PDF, image, text, developer, calculators, productivity and media. It installs as an offline-capable web app, and the main bundle is about 81 KB gzipped.",
     whatIBuilt: "Files stay in browser memory, PDF work runs in a Web Worker, and the text, encoding and audio engines are pure and tested. Tests, a dependency audit and a deploy run on every push to main.",
     limits: "File tasks are capped at 50 MB. Numeric tools use JavaScript floating point, so they are everyday utilities, not accounting software.",
     stack: ["React", "Vite", "Web Workers", "Web Crypto", "PWA", "GitHub Actions"],
-    links: { live: "https://solmyst.github.io/Daykit/", github: "https://github.com/solmyst/Daykit" },
+    links: { live: "https://daykit.anush.tech/", github: "https://github.com/solmyst/Daykit" },
+  },
+  {
+    id: "meetingport",
+    name: "Meetingport",
+    tagline: "Do an anime hand sign on camera and vanish from the call.",
+    status: "open source",
+    idea: "Video calls show whatever the webcam sees. Meetingport sits between the webcam and the call: make a hand sign, an effect plays, and the meeting sees your empty room instead.",
+    outcome: "A working local app for Google Meet, Zoom and Teams through a virtual camera. Seven gestures, including Instant Transmission, Shadow Clone and a snap that also mutes the mic. 130 automated tests run in CI.",
+    whatIBuilt: "MediaPipe segmentation and hand landmarks feed a plain-Python gesture classifier and state machine that tests drive without a camera. The empty room is learned only from frames where you do not cover a pixel. Effects are a function of time, so reappearing plays them backwards.",
+    limits: "Needs OBS Virtual Camera (or v4l2loopback on Linux) and Python 3.10–3.12. Gesture reliability depends on lighting and framing.",
+    stack: ["Python", "MediaPipe", "OpenCV", "NumPy", "pyvirtualcam", "pytest", "GitHub Actions"],
+    links: { github: "https://github.com/solmyst/Meetingport" },
+  },
+  {
+    id: "chat-analyzer",
+    name: "AI Chat Analyzer",
+    tagline: "Your WhatsApp chat, analysed and Wrapped. Locally.",
+    status: "open source",
+    idea: "Local-first conversation intelligence with no accounts and no cloud. Upload a WhatsApp export and see who talks to whom, about what, and how that changed.",
+    outcome: "Parser, analytics, relationship graph, topics and timeline, 12 AI report modes, Ask AI and a Spotify-Wrapped style story. 133 backend tests.",
+    whatIBuilt: "A FastAPI and SQLite backend with a WhatsApp parser, a networkx relationship graph and VADER sentiment. The Wrapped story is computed from real numbers, not invented by the model. AI runs on the Gemini free tier or a copy-paste prompt.",
+    limits: "WhatsApp exports have no reply metadata, so replies are inferred from message order. Local only, with no hosted demo.",
+    stack: ["Python", "FastAPI", "SQLite", "networkx", "VADER", "Gemini", "Next.js", "Recharts"],
+    links: { github: "https://github.com/solmyst/ai_chat" },
   },
   {
     id: "truthgraph",
@@ -101,7 +125,7 @@ export const labProjects: LabProject[] = [
     id: "context-os",
     name: "Context OS",
     tagline: "A private memory for your work and career.",
-    status: "private",
+    status: "open source",
     idea: "Work context gets lost, so Context OS keeps original sources, structured memory and curated context packs distinct. Nothing is invented: verified claims need an outcome and a source.",
     outcome: "Projects with tasks, decisions, risks, meetings and evidence; a memory inbox with accept, correct and supersede; context packs exported as Markdown or JSON; verified career evidence for resumes.",
     whatIBuilt: "Every record belongs to one project, and ownership is checked on every read and write. Updates use version-checked atomic writes with an activity trail. Tokens are random 256-bit secrets stored only as digests.",
@@ -129,11 +153,11 @@ export const projects: Project[] = [
   {
     id: "krate",
     number: "001",
-    status: "live",
+    status: "shipped",
     name: "krate",
     tagline: "A container runtime built from scratch in Go.",
     userProblem: "Docker abstracts everything, but understanding containerization requires diving into Linux primitives. Developers need a clear, minimal implementation of namespaces, cgroups, and overlay FS to understand container runtimes without the bloat.",
-    outcome: "Successfully implemented process isolation (UTS/PID/NS/NET), resource limiting (cgroups v2), and copy-on-write filesystem (OverlayFS) with a Web Dashboard running at 60 FPS under a custom Go HTTP daemon.",
+    outcome: "Successfully implemented process isolation (UTS/PID/NS/NET), resource limiting (cgroups v2), and copy-on-write filesystem (OverlayFS) with a web dashboard served by a custom Go HTTP daemon.",
     whatIBuilt: "Written in Go, utilizing raw system calls (clone, pivot_root, mount, unshare). Built a CLI with Cobra, a REST API with Gin, and a minimal Web UI dashboard for monitoring container memory and CPU usage in real-time.",
     decisions: [
       {
@@ -180,7 +204,7 @@ export const projects: Project[] = [
     stack: ["React", "TypeScript", "Express", "SQLite", "NVIDIA", "AssemblyAI", "Sarvam", "MediaPipe"],
     links: {
       github: "https://github.com/solmyst/AI-Powered-Interview-Coaching",
-      live: "https://interviewace-anush.indiasouthcentral.cloudapp.azure.com",
+      live: "https://anvaya.indiasouthcentral.cloudapp.azure.com/interviewace/",
     },
     featured: true,
   },
@@ -370,8 +394,8 @@ export const projects: Project[] = [
     name: "Relay Voice",
     tagline: "Better conversations. Clearer next steps.",
     userProblem: "Teams exploring AI calling need to test a real conversation and inspect what happened afterward, before connecting phone lines or automating customer actions.",
-    outcome: "A single-workspace browser voice demo with English, Hindi, and Hinglish conversations, automatic interruption, session memory, saved transcripts, and operator-reviewed local follow-up tasks. Telephone dialing and external CRM or calendar actions remain disabled.",
-    whatIBuilt: "An API-backed workspace with Python, SQLite persistence, agent and contact management, a call studio, and history. Gnani Prisma/Timbre provides streaming speech, Bifrost powers conversation, and Silero detects interruptions. Structured request review ties extracted preferences to customer transcript evidence.",
+    outcome: "A single-workspace browser voice demo with English, Hindi, and Hinglish conversations, automatic interruption, session memory, saved transcripts, operator-reviewed follow-up tasks, four demo flows and time-limited trial workspaces. An optional telephone bridge exists but has not yet carried a real call; CRM and calendar actions stay disabled.",
+    whatIBuilt: "A FastAPI workspace with SQLite persistence, agent and contact management, a call studio, and history. Gnani provides streaming speech with a distinct voice per agent, Groq Qwen drives conversation with a Gemini fallback behind a circuit breaker, and Silero detects interruptions. Structured request review ties extracted preferences to customer transcript evidence.",
     decisions: [
       {
         id: "relay-review-before-action",
@@ -385,9 +409,9 @@ export const projects: Project[] = [
         wouldDoDifferently: "Validate one pilot workflow and its measurable outcome before expanding into multi-tenant SaaS or telephony."
       }
     ],
-    stack: ["Python", "SQLite", "JavaScript", "Gnani", "Bifrost", "Silero VAD"],
+    stack: ["Python", "FastAPI", "SQLite", "JavaScript", "Gnani", "Groq", "Gemini", "Silero VAD"],
     image: "/projects/relay-voice.png",
-    links: { github: "https://github.com/solmyst/calling-sas" },
+    links: { github: "https://github.com/solmyst/calling-sas", live: "https://solmyst.github.io/calling-sas/" },
     featured: true,
   },
 ];
@@ -546,7 +570,7 @@ export const proofAttribution = "Motor Insurance results achieved as part of the
 // ─── CURRENTLY BLOCK ─────────────────────────────────────────────────────────
 
 export const currently = {
-  building: "InterviewAce coaching loops and Relay Voice browser conversations",
+  building: "InterviewAce, Relay Voice and Meetingport",
   learning: "System design at scale, Advanced Go patterns, LLM Agents",
   reading: "Inspired by Marty Cagan and Clean Architecture",
   listening: "Lofi Beats for deep work",
