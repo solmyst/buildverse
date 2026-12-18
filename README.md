@@ -94,6 +94,25 @@ More detail: [`docs/BUILDVERSE_CITY.md`](docs/BUILDVERSE_CITY.md).
 
 Touch devices get an on-screen direction pad.
 
+### Suit hunts
+
+Choose **Explore freely** and start a hunt on foot. Walk through two glowing
+signals and the final cache to assemble the suit. The minimap tracks the
+active signal. Unlocks are saved in this browser when storage is available.
+
+| Key | Action |
+| --- | --- |
+| 1 | Hunt for Kestrel or equip it again |
+| 2 | Hunt for Loom or equip it again |
+| V | Cancel a hunt or return to street level |
+| Space / Shift in Kestrel | Rise / descend. Release both to hover |
+| Space in Loom | Hold to tether to a rooftop in range. Release to coast |
+| Q in Loom | Attach to a nearby building or jump off |
+| WASD on a wall | W/S climb or descend and A/D move sideways |
+
+Drag to look around. While suited, use the on-screen action buttons on touch
+devices. Exit the suit to resume the portfolio trail or drive.
+
 ## Run locally
 
 Requires Node 20.

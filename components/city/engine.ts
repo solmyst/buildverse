@@ -1,3 +1,5 @@
+import {suitKit} from "./suit-kit";
+import type {Command,SuitStatus} from "@/lib/suit-motion";
 import {loadCityModels} from "./city-models";
 import { contactMaterial,glaze } from "./surfaces";
 import { buildWaterfront } from "./waterfront";
@@ -42,6 +44,7 @@ import { buildIsland } from "./island";
 import { createTraffic } from "./traffic";
 import { createSky } from "./sky";
 export type CitySnapshot = {
+  gear?: SuitStatus;
   mode: "overview" | "street" | "room" | "building";
   position: CityPoint;
   nearby: string | null;
@@ -160,6 +163,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const hero = createCharacter(kit, heroLook);
   const player = hero.root;
   scene.add(player);
+  const gear = suitKit(scene,kit,hero);
   createArrivalStreet(city, kit);
   buildBoulevard(city, kit);
   const crowd = createCrowd(city, kit);
@@ -224,6 +228,20 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     for (const box of blockers)
       if (cameraRay.intersectBox(box, cameraHit))
         nearest = Math.min(nearest, cameraHit.distanceTo(controls.target) - 0.4);
+    // Swing around a corner instead of pushing the camera into the backpack.
+    if (gear.rig && gear.rig.y > 0 && nearest < 4) {
+      const axis = new THREE.Vector3(0, 1, 0);
+      for (const angle of [.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2,Math.PI]) {
+        const direction = offset.clone().normalize().applyAxisAngle(axis, angle);
+        cameraRay.set(controls.target, direction);
+        if (blockers.some(box => !box.containsPoint(controls.target) &&
+          cameraRay.intersectBox(box, cameraHit) && cameraHit.distanceTo(controls.target) < 5.4)) continue;
+        camera.position.copy(controls.target).addScaledVector(direction,5);
+        camera.lookAt(controls.target);
+        cameraPulled=false;
+        return;
+      }
+    }
     const current = offset.length();
     const next =
       nearest < preferredDistance
@@ -335,6 +353,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   function update() {
     syncNames();
     options.onUpdate({
+      gear: gear.status(),
       mode,
       activity,
       nearbyActivity: mode === "street" && !activity ? nearestActivity(position.x, position.z) : null,
@@ -393,7 +412,34 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     camera.position.set(spot.x-Math.sin(spot.heading)*6.8,2.65,spot.z-Math.cos(spot.heading)*6.8);
     controls.update(); update();
   }
+  function stopGear(){
+    if(!gear.rig&&!gear.hunting)return;
+    const safe=gear.clear();
+    if(safe){
+      position=safe;
+      jumpY=jumpSpeed=0;
+      player.position.set(position.x,groundY,position.z);
+      velocity.set(0,0);
+    }
+  }
+  function suitAction(cmd:Command,pressed=true){
+    if(!pressed){gear.command(cmd,position,false);return}
+    if(blocked||cinematic||mode!=="street"||activity||driving||paused)return;
+    if(cmd==="exit"){walk();return}
+    gear.command(cmd,position);
+    if(cmd==="kestrel"||cmd==="loom"){
+      jumpY=jumpSpeed=0;
+      velocity.set(0,0);
+      const goal=gear.status().target;
+      if(goal){
+        const dir=new THREE.Vector3(position.x-goal.x,0,position.z-goal.z).normalize();
+        setFlight(dir.multiplyScalar(5.6).add(new THREE.Vector3(position.x,2.7,position.z)),new THREE.Vector3(position.x,1.3,position.z));
+      }
+    }
+    update();
+  }
   function toggleCar() {
+    if(gear.rig||gear.hunting)return;
     if (activity) return;
     if (blocked || mode === "room" || (flight && mode !== "street")) return;
     if (flight && (driving || carDistance()<3.4)) {
@@ -484,6 +530,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function overview() {
+    stopGear();
     stopActivity();
     parkHero();
     if (active && room)
@@ -498,6 +545,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function walk() {
+    stopGear();
     stopActivity();
     parkHero();
     // Leaving a door: face the street and frame the hero from the front-side.
@@ -525,6 +573,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function inspect(id: string,chapter?:number) {
+    stopGear();
     stopActivity();
     parkHero();
     const building = cityBuildings.find((item) => item.id === id);
@@ -549,6 +598,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function enter(id: string, floor: number) {
+    stopGear();
     stopActivity();
     parkHero();
     const building = cityBuildings.find((item) => item.id === id);
@@ -738,7 +788,37 @@ void main() {
     const previous = { ...position };
     let facing = player.rotation.y,
       moved = false;
-    if (driving) {
+    gear.scan(position,canMove?delta:0,mode==="street"&&!driving&&!activity&&!cinematic);
+    if(gear.rig){
+      gear.advance(canMove?delta:0,canMove?raw:{x:0,z:0},azimuth,keys,preference.matches);
+      const body=gear.rig;
+      position={x:body.x,z:body.z};
+      sprinting=false;
+      jumpY=jumpSpeed=0;
+      velocity.set(0,0);
+      if(!flight){
+        const shift=new THREE.Vector3(body.x-previous.x,body.y+(body.wall ? 1:1.35)-controls.target.y,body.z-previous.z);
+        controls.target.add(shift);
+        camera.position.add(shift);
+        if(!body.wall && time-lastDrag>1600 && !cameraPulled){
+          // Pitch down with altitude while keeping the orbit under manual control.
+          const lift=Math.min(1,body.y/12);
+          const offset=camera.position.clone().sub(controls.target);
+          const pitch=.22+.54*lift;
+          const radius=5.6+2.4*lift;
+          offset.y=0;
+          offset.setLength(radius*Math.cos(pitch));
+          offset.y=radius*Math.sin(pitch);
+          camera.position.lerp(offset.add(controls.target),1-Math.exp(-4*delta));
+        }
+        if(body.wall){
+          camera.position.copy(controls.target);
+          camera.position[body.wall.axis]+=body.wall.sign*5;
+          camera.position.y+=1;
+        }
+        controls.update();
+      }
+    } else if (driving) {
       gestureStart=-10;
       const before=carState;
       const steer = THREE.MathUtils.clamp(raw.x, -1, 1);
@@ -843,7 +923,7 @@ void main() {
       // Swing the camera behind the hero (or car) unless the visitor is steering it.
       const behind = wrapAngle(facing + Math.PI - azimuth);
       const reversing = driving && carState.speed < 0;
-      if (time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
+      if (!gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
         const offset = camera.position.clone().sub(controls.target);
         offset.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
@@ -855,10 +935,11 @@ void main() {
     }
     player.position.set(
       position.x,
-      (room ? room.floorY + 0.18 : groundY) + jumpY,
+      (room ? room.floorY + 0.18 : groundY) + jumpY + (gear.rig?.y??0),
       position.z,
     );
-    footShadow.visible=player.visible && !activity && !room;
+    gear.drawCable();
+    footShadow.visible=!gear.rig?.y && player.visible && !activity && !room;
     footShadow.position.set(position.x,.122,position.z);
     const fov = preference.matches
       ? 48
@@ -988,6 +1069,12 @@ void main() {
     )
       return;
     const key = event.key.toLowerCase();
+    if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.repeat){
+      if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
+      if(key==="v"&&(gear.rig||gear.hunting)){suitAction("exit");return}
+      if(key==="q"&&gear.rig){suitAction("wall");return}
+    }
+    if((gear.rig||gear.hunting)&&["c","g","f","e"].includes(key))return;
     if (activity) {
       if (key === "escape") { stopActivity(); walk(); update(); }
       if (key === "e" && !event.repeat) rides.board();
@@ -1009,7 +1096,7 @@ void main() {
       if (nearby) { options.onActivity(nearby); return; }
     }
     // Space still activates a focused button.
-    if (key === " " && (event.target as HTMLElement)?.closest("button,a")) return;
+    if (!gear.rig && key === " " && (event.target as HTMLElement)?.closest("button,a")) return;
     if (
       [
         "w",
@@ -1040,6 +1127,7 @@ void main() {
     keys.delete(event.key.toLowerCase());
   }
   function blur() {
+    gear.blur();
     keys.clear();
     pad = { x: 0, z: 0 };
   }
@@ -1182,6 +1270,7 @@ void main() {
     },
     celebrateDiscovery() { courtyard.celebrate(); },
     visitPlace(id: string) {
+    stopGear();
       stopActivity();
       const place = valleyPlaces.find(item => item.id === id);
       if (!place) return;
@@ -1244,6 +1333,7 @@ void main() {
     enter,
     leave,
     recoverCar,
+    suitAction,
     toggleCar,
     setCheckpoint(point: CityPoint | null) {
       checkpoint.visible = !!point;

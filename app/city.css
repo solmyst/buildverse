@@ -2240,3 +2240,14 @@ button.city-recruiter-link {
 /* Lobby film: only the 3D canvas shows; the lobby supplies all the text. */
 .city-film > :not(canvas):not(.city-loading) { display: none !important; }
 .city-film .city-loading { display: none; }
+.suit-select{position:absolute;z-index:4;top:210px;left:24px;display:flex;gap:6px}
+.suit-select button,.suit-panel button{border:1px solid var(--hud-line);border-radius:8px;background:var(--hud);color:white;font:bold 12px system-ui;padding:9px 13px;touch-action:none;cursor:pointer}
+.suit-select button{width:127px;text-align:left;color:#65ffdf}
+.suit-select button+button{color:#d6b9ff}
+.suit-select small{display:block;color:white;margin-top:3px;font-weight:400}
+.suit-panel div{display:flex;gap:6px;margin-top:8px}
+.suit-panel div button{flex:1}
+.suit-panel .suit-exit{float:right;padding:5px 8px}
+.suit-select button:hover,.suit-panel button:active{border-color:currentColor}
+@media(max-width:760px){.suit-select{left:12px;top:207px}.suit-select button{width:auto;padding:7px}}
+@media(max-height:500px){.suit-select{top:65px;left:40%}.suit-panel.city-objective{top:58px}}

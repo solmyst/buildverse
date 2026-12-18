@@ -1,0 +1,428 @@
+import * as T from "three";
+import {
+  routes,
+  Traversal,
+  nearestFace,
+  type Suit,
+  type Command,
+  type SuitStatus,
+} from "@/lib/suit-motion";
+import type { CityPoint } from "@/lib/city-layout";
+import type { SceneKit } from "./scene-kit";
+import type { Character } from "./characters";
+
+const colors = {
+  kestrel: ["#f5f0df", "#153345", "#39ffdc"],
+  loom: ["#6637bf", "#151329", "#ffb746"],
+};
+const storageKey = "buildverse-flight-locker-v1";
+function armor(kit: SceneKit, hero: Character, id: Suit) {
+  const jet = id === "kestrel";
+  const [paint, dark, light] = colors[id];
+  const parts: { group: T.Group; start: T.Vector3; delay: number }[] = [];
+  const fins: T.Group[] = [];
+  const flares: T.Mesh[] = [];
+  const bone = (name: string) => hero.root.getObjectByName(name)!;
+  const create = (name: string, delay: number) => {
+    const group = new T.Group();
+    bone(name).add(group);
+    const a = parts.length * 2.4;
+    parts.push({
+      group,
+      delay,
+      start: new T.Vector3(
+        Math.sin(a) * 5,
+        1 + Math.cos(a) * 1.8,
+        Math.cos(a) * 4,
+      ),
+    });
+    group.visible = false;
+    return group;
+  };
+  function shell(
+    parent: T.Group,
+    y: number,
+    h: number,
+    r: number,
+    top: number,
+    tint: string,
+    depth = 1,
+  ) {
+    const m = kit.cylinder(parent, r, h, [0, y, 0], tint, 10, top);
+    m.material = kit.finish(tint, "metal");
+    m.scale.z = depth;
+    return m;
+  }
+  const core = create("Spine", 0.29);
+  shell(core, 0.14, 0.39, 0.236, 0.22, dark, 0.72);
+  shell(core, 0.44, 0.36, 0.237, 0.32, paint, 0.72);
+  shell(core, 0.64, 0.12, 0.31, 0.119, dark, 0.72);
+  for (const side of [-1, 1]) {
+    for (const face of [-1, 1]) {
+      kit.box(
+        core,
+        [0.055, 0.29, 0.038],
+        [side * 0.092, 0.45, face * 0.19],
+        light,
+        true,
+      ).rotation.z = -side * 0.64;
+    }
+    const suffix = side > 0 ? ".L" : ".R";
+    const thigh = create("Thigh" + suffix, 0.12);
+    shell(thigh, -0.226, 0.46, 0.09, 0.115, dark);
+    shell(thigh, -0.29, 0.19, 0.104, 0.117, paint);
+    const boot = create("Shin" + suffix, side > 0 ? 0.02 : 0.07);
+    shell(boot, -0.19, 0.45, 0.082, 0.107, paint);
+    shell(boot, -0.09, 0.075, 0.117, 0.12, dark);
+    kit.box(boot, [0.17, 0.13, 0.3], [0, -0.424, 0.056], dark);
+    kit.box(boot, [0.17, 0.026, 0.31], [0, -0.48, 0.056], light, true);
+    const arm = create("UpperArm" + suffix, 0.39);
+    shell(arm, -0.14, 0.39, 0.079, 0.104, dark);
+    shell(arm, -0.026, 0.177, 0.126, 0.108, paint);
+    const glove = create("Forearm" + suffix, 0.5);
+    shell(glove, -0.139, 0.33, 0.077, 0.098, paint);
+    shell(glove, -0.229, 0.056, 0.09, 0.093, dark);
+    kit.sphere(glove, 0.078, [0, -0.338, 0], dark).scale.y = 1.35;
+    kit.box(
+      glove,
+      [0.024, 0.18, 0.056],
+      [side * 0.082, -0.119, 0],
+      light,
+      true,
+    );
+    const pack = create("Spine", 0.57);
+    if (jet) {
+      const fin = new T.Group();
+      pack.add(fin);
+      fins.push(fin);
+      fin.position.set(side * 0.19, 0.41, -0.245);
+      fin.rotation.z = -side * 0.67;
+      for (let i = 0; i < 3; i++) {
+        const h = 0.77 - i * 0.145;
+        const blade = kit.box(
+          fin,
+          [0.096, h, 0.104],
+          [side * i * 0.115, h / 2 - 0.15 - i * 0.11, 0],
+          i === 1 ? dark : paint,
+        );
+        blade.rotation.z = side * 0.09;
+        kit.box(
+          fin,
+          [0.034, h * 0.8, 0.012],
+          [side * i * 0.115, h / 2 - 0.15 - i * 0.11, -0.055],
+          light,
+          true,
+        ).rotation.z = side * 0.09;
+      }
+      kit.cylinder(
+        pack,
+        0.099,
+        0.34,
+        [side * 0.17, 0.28, -0.22],
+        dark,
+        10,
+        0.079,
+      );
+      for (const [parent, x, y, z] of [
+        [pack, side * 0.17, 0.1, -0.22],
+        [boot, 0, -0.5, 0],
+      ] as const) {
+        const flame = kit.cylinder(
+          parent,
+          0.002,
+          0.65,
+          [x, y - 0.32, z],
+          light,
+          10,
+          0.073,
+        );
+        flame.material = kit.material(light, true);
+        flares.push(flame);
+      }
+    } else {
+      const reel = kit.cylinder(
+        pack,
+        0.125,
+        0.09,
+        [side * 0.138, 0.39, -0.213],
+        dark,
+        18,
+      );
+      reel.rotation.x = Math.PI / 2;
+      const rim = new T.Mesh(
+        kit.track(new T.TorusGeometry(0.086, 0.015, 6, 24)),
+        kit.material(light, true),
+      );
+      rim.position.set(side * 0.138, 0.39, -0.266);
+      pack.add(rim);
+      for (let i = 0; i < 3; i++)
+        kit.box(
+          thigh,
+          [0.026, 0.02, 0.145],
+          [side * 0.088, -0.17 - i * 0.055, 0],
+          light,
+          true,
+        ).rotation.x = 0.48;
+    }
+  }
+  const helm = create("Head", 0.68);
+  kit.sphere(helm, 0.26, [0, 0.315, 0], dark).scale.set(0.93, 1.1, 1);
+  shell(helm, 0.47, 0.196, 0.255, 0.198, paint);
+  shell(helm, 0.149, 0.18, 0.145, 0.235, paint);
+  kit.sphere(helm, 0.235, [0, 0.333, 0.062], light).scale.set(1.03, 0.32, 0.98);
+  if (!jet)
+    for (const x of [-0.12, 0.12])
+      kit.box(helm, [0.08, 0.18, 0.1], [x, 0.57, 0], paint).rotation.z = x * 2;
+  return (progress: number, flying: boolean, t: number) => {
+    for (const part of parts) {
+      const u = T.MathUtils.smoothstep(progress, part.delay, part.delay + 0.32);
+      part.group.visible = u > 0;
+      if (u <= 0) continue;
+      part.group.position.copy(part.start).multiplyScalar(1 - u);
+      part.group.rotation.y = (1 - u) * Math.PI;
+      part.group.scale.setScalar(0.35 + 0.65 * u);
+    }
+    for (const fin of fins) {
+      const spread = flying ? 1.13 : 0.56;
+      fin.rotation.z +=
+        (-Math.sign(fin.position.x) * spread - fin.rotation.z) * 0.18;
+    }
+    for (const f of flares) {
+      f.visible = flying;
+      f.scale.y = 0.92 + 0.15 * Math.sin(t * 28);
+    }
+  };
+}
+
+export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
+  const clothes: T.Mesh[] = [];
+  hero.root.traverse((o) => {
+    if (o instanceof T.Mesh) clothes.push(o);
+  });
+  const kits = {
+    kestrel: armor(kit, hero, "kestrel"),
+    loom: armor(kit, hero, "loom"),
+  };
+  const marker = new T.Group();
+  scene.add(marker);
+  const pulse = kit.track(new T.MeshBasicMaterial({ color: 0xffffff }));
+  const ring = new T.Mesh(
+    kit.track(new T.TorusGeometry(1, 0.044, 8, 40)),
+    pulse,
+  );
+  ring.rotation.x = Math.PI / 2;
+  marker.add(ring);
+  const shard = new T.Mesh(kit.track(new T.OctahedronGeometry(0.39)), pulse);
+  marker.add(shard);
+  marker.visible = false;
+  const cable = new T.Mesh(
+    kit.track(new T.CylinderGeometry(0.022, 0.022, 1, 6)),
+    kit.material("#ffcf59", true),
+  );
+  scene.add(cable);
+  cable.visible = false;
+  const up = new T.Vector3(0, 1, 0),
+    hand = new T.Vector3(),
+    line = new T.Vector3();
+  const arm = hero.root.getObjectByName("UpperArm.R")!;
+  const elbow = hero.root.getObjectByName("Forearm.R")!;
+  const grips = [".R", ".L"].map((suffix) => ({
+    shoulder: hero.root.getObjectByName("UpperArm" + suffix)!,
+    forearm: hero.root.getObjectByName("Forearm" + suffix)!,
+  }));
+  let climbPhase = 0;
+  const spine = hero.root.getObjectByName("Spine")!;
+  let hunt: Suit | null = null,
+    step = 0,
+    rig: Traversal | null = null,
+    progress = 0,
+    clock = 0;
+  const unlocked = new Set<Suit>();
+  try {
+    for (const id of JSON.parse(localStorage.getItem(storageKey) ?? "[]"))
+      if (id === "loom" || id === "kestrel") unlocked.add(id);
+  } catch {}
+  const target = () => (hunt ? routes[hunt][step] : null);
+  const touches = new Set<Command>();
+  function clear() {
+    const safe = rig?.safe;
+    hunt = null;
+    rig = null;
+    step = 0;
+    progress = 0;
+    touches.clear();
+    marker.visible = cable.visible = false;
+    for (const item of clothes) item.visible = true;
+    for (const render of Object.values(kits)) render(0, false, 0);
+    hero.root.rotation.x = hero.root.rotation.z = 0;
+    return safe;
+  }
+  function equip(id: Suit, p: CityPoint) {
+    clear();
+    rig = new Traversal(p, id);
+    unlocked.add(id);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(Array.from(unlocked)));
+    } catch {}
+  }
+  function command(cmd: Command, p: CityPoint, pressed = true) {
+    if (!pressed) {
+      touches.delete(cmd);
+      return;
+    }
+    if (cmd === "kestrel" || cmd === "loom") {
+      if (rig) return;
+      if (unlocked.has(cmd)) equip(cmd, p);
+      else {
+        hunt = cmd;
+        step = 0;
+        pulse.color.set(colors[cmd][2]);
+      }
+    } else if (cmd === "wall" && rig && progress === 1) rig.toggleWall();
+    else if (cmd === "primary" || cmd === "down") touches.add(cmd);
+  }
+  function scan(p: CityPoint, dt: number, enabled: boolean) {
+    clock += dt;
+    marker.visible = !!hunt && enabled;
+    if (!hunt || !enabled) return;
+    const goal = routes[hunt][step];
+    marker.position.set(goal.x, 0.16, goal.z);
+    shard.position.y = 1.3 + 0.22 * Math.sin(clock * 3);
+    shard.rotation.y = clock * 2;
+    shard.scale.y = step === 2 ? 2 : 1.4;
+    ring.scale.setScalar(1.18 + 0.13 * Math.sin(clock * 4));
+    if (dt && Math.hypot(goal.x - p.x, goal.z - p.z) < 1.75) {
+      if (step === 2) equip(hunt, p);
+      else step++;
+    }
+  }
+  function status(): SuitStatus {
+    const state = !rig
+      ? ""
+      : progress < 1
+        ? "Assembling"
+        : rig.wall
+          ? "Climbing"
+          : rig.anchor
+            ? "Swinging"
+            : rig.suit === "loom"
+              ? nearestFace(rig, rig.y)
+                ? "Wall in reach"
+                : "Find a wall"
+              : rig.y > 0
+                ? "Cruising"
+                : "Ready";
+    return {
+      target: target(),
+      hunt,
+      step,
+      unlocked: Array.from(unlocked),
+      suit: rig?.suit ?? null,
+      altitude: Math.round(rig?.y ?? 0),
+      state,
+      progress,
+    };
+  }
+  function advance(
+    dt: number,
+    raw: CityPoint,
+    angle: number,
+    keys: Set<string>,
+    reduced: boolean,
+  ) {
+    const body = rig!;
+    progress = reduced ? 1 : Math.min(1, progress + dt / 2.1);
+    const dir = { x: -Math.sin(angle), z: -Math.cos(angle) };
+    const norm = Math.max(1, Math.hypot(raw.x, raw.z));
+    const input = body.wall
+      ? raw
+      : {
+          x: (-dir.z * raw.x - dir.x * raw.z) / norm,
+          z: (dir.x * raw.x - dir.z * raw.z) / norm,
+        };
+    if (progress === 1 && dt)
+      body.advance(
+        dt,
+        input,
+        dir,
+        keys.has(" ") || touches.has("primary"),
+        keys.has("shift") || touches.has("down"),
+      );
+    for (const item of clothes) item.visible = progress < 0.85;
+    kits[body.suit](progress, body.suit === "kestrel" && body.y > 0.2, clock);
+    const speed = Math.hypot(body.vx, body.vz);
+    hero.animate(
+      reduced ? 0 : dt,
+      reduced
+        ? 0
+        : body.wall
+          ? Math.min(norm, Math.hypot(raw.x, raw.z))
+          : body.y > 0.05
+            ? 0
+            : Math.min(1, speed / 6),
+      false,
+      reduced ? 0 : clock,
+    );
+    hero.root.rotation.order = "YXZ";
+    hero.root.rotation.x = body.wall ? 0.065 : 0;
+    if (body.wall)
+      hero.root.rotation.y =
+        body.wall.axis === "x"
+          ? (-body.wall.sign * Math.PI) / 2
+          : body.wall.sign > 0
+            ? Math.PI
+            : 0;
+    else if (speed > 0.25) {
+      const turn = Math.atan2(body.vx, body.vz) - hero.root.rotation.y;
+      hero.root.rotation.y +=
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 10));
+    }
+    if (body.y > 0.1 && !body.wall) {
+      spine.rotation.x =
+        body.suit === "kestrel" ? Math.min(0.74, speed * 0.05) : -0.15;
+      hero.legs[0].knee.rotation.x = 0.46;
+      hero.legs[1].knee.rotation.x = 0.23;
+    }
+    if (body.wall) {
+      if (!reduced)
+        climbPhase += dt * 9 * Math.min(1, Math.hypot(raw.x, raw.z));
+      grips.forEach(({ shoulder, forearm }, i) => {
+        const reach = Math.sin(climbPhase) * (i ? 1 : -1);
+        shoulder.rotation.x = -1.66 - 0.65 * reach;
+        forearm.rotation.x = -1.45 + 0.64 * reach;
+        const leg = hero.legs[i];
+        leg.hip.rotation.x = -1.01 + 0.44 * reach;
+        leg.knee.rotation.x = 1.15 - 0.61 * reach;
+      });
+    }
+    cable.visible = !!body.anchor;
+    if (body.anchor) {
+      arm.rotation.x = -2.7;
+      elbow.rotation.x = -0.3;
+    }
+  }
+  function drawCable() {
+    if (!rig?.anchor) return;
+    hand.set(0, -0.34, 0);
+    elbow.localToWorld(hand);
+    line.copy(rig.anchor).sub(hand);
+    cable.position.copy(hand).addScaledVector(line, 0.5);
+    cable.scale.y = line.length();
+    cable.quaternion.setFromUnitVectors(up, line.normalize());
+  }
+  return {
+    get rig() {
+      return rig;
+    },
+    get hunting() {
+      return !!hunt;
+    },
+    clear,
+    command,
+    scan,
+    status,
+    advance,
+    drawCable,
+    blur: () => touches.clear(),
+  };
+}

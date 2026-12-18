@@ -37,6 +37,7 @@ import CityDirectory from "./directory";
 import CityDialog from "./dialog";
 import { activities, type ActivityId } from "@/lib/city-activities";
 import Dossier from "./dossier";
+import SuitHud from "./suit-hud";
 import CityMinimap from "./minimap";
 import PerfHud from "./perf-hud";
 import Terminal from "./terminal";
@@ -433,12 +434,13 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
       : null;
   const waypoint =
     currentMission && mission ? doorPoint(currentMission.stops[mission.stop]) : null;
-  const waypointDistance = waypoint
+  const suited=!!(snapshot.gear?.hunt||snapshot.gear?.suit);
+  const waypointDistance = !suited && waypoint
     ? Math.hypot(snapshot.position.x - waypoint.x, snapshot.position.z - waypoint.z)
     : Infinity;
   useEffect(() => {
-    engine.current?.setCheckpoint(route ? null : waypoint);
-  }, [ready, route, waypoint?.x, waypoint?.z]); // eslint-disable-line react-hooks/exhaustive-deps
+    engine.current?.setCheckpoint(route || suited ? null : waypoint);
+  }, [ready, route, suited, waypoint?.x, waypoint?.z]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fires once each time the visitor arrives at the current waypoint.
   useEffect(() => {
     if (tour!==null || snapshot.mode!=="street" || snapshot.activity || !currentMission || !mission || waypointDistance > 3.4) return;
@@ -797,10 +799,12 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         active={active?.id ?? null}
         car={snapshot.car}
         driving={snapshot.driving}
-        waypoint={route ? null : waypoint}
+        waypoint={snapshot.gear?.target ?? (route || suited ? null : waypoint)}
         onOpen={() => setDirectory(true)}
       />
-      {currentMission && mission && !snapshot.activity && !titleScreen && !route && (
+      {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
+        <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
+      {!suited && currentMission && mission && !snapshot.activity && !titleScreen && !route && (
         <div className="city-objective" role="status">
           <small>
             MISSION {mission.index + 1}/{cityMissions.length}
@@ -873,7 +877,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             <span>Activities</span>
           </button>
         </div>
-        <div className="city-interact">
+        <div className="city-interact" style={suited?{display:"none"}:undefined}>
           {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "SEATED" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
             <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
