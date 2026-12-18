@@ -1,90 +1,33 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { SceneKit } from "./scene-kit";
-import type { createHeroCar } from "./vehicles";
 
-export function loadCityModels(
-  scene: THREE.Scene,
-  kit: SceneKit,
-  car: ReturnType<typeof createHeroCar>,
-) {
-  const loader = new GLTFLoader();
-  let disposed = false;
-  const assets = new Set<{ dispose: () => void }>();
-  kit.track({
-    dispose() {
-      disposed = true;
-      assets.forEach((a) => a.dispose());
-      assets.clear();
-    },
-  });
-  function load(name: string, place: (model: THREE.Group) => void) {
-    loader.load(
-      "/models/" + name + ".glb",
-      ({ scene: model }) => {
-        model.traverse((obj) => {
-          if (!(obj instanceof THREE.Mesh)) return;
-          assets.add(obj.geometry);
-          for (const mat of [obj.material].flat()) {
-            assets.add(mat);
-            for (const v of Object.values(mat))
-              if (v instanceof THREE.Texture) assets.add(v);
-          }
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        });
-        if (disposed) {
-          assets.forEach((a) => a.dispose());
-          assets.clear();
-          return;
-        }
-        place(model);
-      },
-      undefined,
-      () => console.warn("Using base city without", name),
-    );
-  }
-  load("car", car.install);
-  load("apartments", (model) => {
-    // Assemble 3m storefront and upper-storey modules around solid cores.
-    const row = new THREE.Group();
-    for (const [x, z, yaw] of [
-      [8, -34, 0],
-      [-8, -34, 0],
-      [-34, -8, Math.PI / 2],
-      [7.5, 34, -Math.PI / 2],
-      [-7.5, 34, Math.PI / 2],
-    ]) {
-      const house = new THREE.Group();
-      house.position.set(x, 0.1, z);
-      house.rotation.y = yaw;
-      row.add(house);
-      kit.box(house, [9, 9, 5.8], [0, 4.5, 0], "#a88772");
-      for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 3; i++) {
-          const entrance = j === 0 && i === 1;
-          const bay = new THREE.Group();
-          bay.position.set((i - 1) * 3, j * 3, 2.97);
-          house.add(bay);
-          for (const node of model.children) {
-            const door = node.name.includes("door");
-            if (node.name.startsWith("crown")) {
-              if (j === 2) {
-                const piece = node.clone();
-                piece.position.add(new THREE.Vector3(1.5, -1, 0));
-                bay.add(piece);
-              }
-            } else if (door === entrance) {
-              const piece = node.clone();
-              piece.position.add(new THREE.Vector3(-9.5, entrance ? 0 : -4, 0));
-              bay.add(piece);
-            }
-          }
-        }
-    }
-    scene.add(row);
-    kit.batch(row);
-  });
+// Everything here is procedural: one matte clay language, no downloaded models.
+export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
+  const house = (x: number, z: number, yaw: number, row: THREE.Group) => {
+    const group = new THREE.Group();
+    group.position.set(x, 0.1, z);
+    group.rotation.y = yaw;
+    row.add(group);
+    kit.box(group, [9, 9, 5.8], [0, 4.5, 0], "#c9bfae");
+    // Window bands and a door: dark slots on the street face.
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < 3; i++) {
+        const door = j === 0 && i === 1;
+        kit.box(group, [1.5, door ? 2.2 : 1.4, 0.12], [(i - 1) * 3, j * 3 + (door ? 1.1 : 1.6), 2.95], door ? "#e8734a" : "#4d5a63");
+      }
+    kit.box(group, [9.4, 0.4, 6.2], [0, 9.2, 0], "#b3a893");
+  };
+  const row = new THREE.Group();
+  for (const [x, z, yaw] of [
+    [8, -34, 0],
+    [-8, -34, 0],
+    [-34, -8, Math.PI / 2],
+    [7.5, 34, -Math.PI / 2],
+    [-7.5, 34, Math.PI / 2],
+  ])
+    house(x, z, yaw, row);
+  scene.add(row);
+  kit.batch(row);
   const trees: {
     mesh: THREE.InstancedMesh;
     index: number;
@@ -130,19 +73,27 @@ export function loadCityModels(
       scene.add(group);
     });
   }
-  load("shrub", (model) =>
-    greenery(
-      model,
+  // Two clay greens: a rounded shrub and a trunk with two stacked crowns.
+  const shrub = new THREE.Group();
+  shrub.add(new THREE.Mesh(kit.track(new THREE.SphereGeometry(0.9, 10, 7)), kit.material("#8a9a7b")));
+  shrub.children[0].scale.y = 0.75;
+  shrub.children[0].position.y = 0.7;
+  greenery(shrub,
       [-1, 1].flatMap((side) =>
         [4, 5, 6, 9, 10, 11, 12, 18, 19, 20, 23, 24, 25, 26, 27, 28].map(
           (z) => [side * 3.65, z, 0.48],
         ),
       ),
-    ),
   );
-  load("tree", (model) =>
-    greenery(
-      model,
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(kit.track(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 7)), kit.material("#8c7b6a"));
+  trunk.position.y = 1.1;
+  const crownA = new THREE.Mesh(kit.track(new THREE.IcosahedronGeometry(1.5, 1)), kit.material("#7d9071"));
+  crownA.position.y = 3.1;
+  const crownB = new THREE.Mesh(kit.track(new THREE.IcosahedronGeometry(1.05, 1)), kit.material("#93a585"));
+  crownB.position.set(0.3, 4.3, 0.1);
+  tree.add(trunk, crownA, crownB);
+  greenery(tree,
       [
         [4.1, 10, 0.86],
         [-4.2, 12, 0.95],
@@ -157,7 +108,6 @@ export function loadCityModels(
         ])),
       ],
       true,
-    ),
   );
   // Move only the tree between the follow camera and its subject out of view.
   const line = new THREE.Line3(),

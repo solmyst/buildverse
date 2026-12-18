@@ -29,6 +29,7 @@ import {
 } from "@/lib/data";
 import "./city.css";
 import "./profile.css";
+import GithubPulse from "@/components/city/github-pulse";
 const City = dynamic(() => import("@/components/city/city-app"), {
   ssr: false,
   loading: () => <div className="starting">Loading Buildverse…</div>,
@@ -160,6 +161,7 @@ export default function Home() {
   }
   useEffect(() => {
     function sync() {
+      delete document.documentElement.dataset.city;
       const hash = location.hash.slice(1);
       setTab(
         /^city($|\/)/.test(hash)
@@ -188,7 +190,7 @@ export default function Home() {
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  });
+  }, [tab, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   if (tab < 0) return <City />;
   return (
     <main
@@ -242,6 +244,7 @@ export default function Home() {
               My Story · 60s <ChevronRight />
             </a>
           </div>
+          <GithubPulse />
         </section>
       ) : (
         <section

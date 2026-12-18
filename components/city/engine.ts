@@ -1,5 +1,5 @@
 import {loadCityModels} from "./city-models";
-import { contactMaterial,streetLighting,glaze } from "./surfaces";
+import { contactMaterial,glaze } from "./surfaces";
 import { buildWaterfront } from "./waterfront";
 import { createActivities } from "./activities";
 import { nearestActivity, type ActivityId } from "@/lib/city-activities";
@@ -129,7 +129,6 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const island = buildIsland(city, scene, kit);
   const district = buildDistrict(city, kit);
   for(const tint of ["#254b47","#286471"]) glaze(kit.finish(tint,"glass"));
-  const lamps=streetLighting(kit,city);
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
@@ -263,7 +262,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
   const batched = kit.batch(city);
-  const clearSightline=loadCityModels(scene,kit,heroCar);
+  const clearSightline=loadCityModels(scene,kit);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
   const gpu = String(gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
@@ -282,7 +281,6 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   function applyTime(t: number) {
     timeOfDay = t;
 
-    lamps(t);
     sky.apply(t, { ambient, sun });
     const dark = t > 0.6;
     stars.visible = dark;
@@ -508,14 +506,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     const height = building.floors.length * floorHeight;
     const distance = chapter===undefined?Math.max(24,height*1.8):Math.max(11,height*1.33);
     const offset=chapter===undefined?0:Math.min(camera.aspect*.19,.39)*distance;
-    const side=.38;
+    const side=chapter===2?-.38:.38; // two chapters share a building: show it from both sides
     controls.minDistance = 8;
     controls.maxDistance = 80;
-    if(chapter===1||chapter===2){
-      setFlight(new THREE.Vector3(-1,chapter===1?6:12,chapter===1?1:-1.1),new THREE.Vector3(-10,6,-7));
-      update();
-      return;
-    }
     setFlight(
       new THREE.Vector3(building.x + distance * (chapter===undefined?.66:side)-offset, height * .45 + distance * (chapter===undefined?.45:.18), building.z + distance * .85),
       new THREE.Vector3(building.x-offset, height * .45, building.z),

@@ -447,3 +447,5 @@
   background: #fff3db;
   color: #10141a;
 }
+
+html[data-city] .lobby { visibility: hidden; }

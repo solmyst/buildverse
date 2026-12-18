@@ -17,7 +17,7 @@ const lanes: Array<{ lane: TrafficLane; cars: number; speed: number }> = [
   { lane: { kind: "street", axis: "x", at: 1.5, direction: 1 }, cars: 2, speed: 6 },
   { lane: { kind: "street", axis: "x", at: -1.5, direction: -1 }, cars: 2, speed: 6 },
 ];
-const paints = ["#91bdbb", "#e7b58a", "#cab4e8", "#f4f1e8", "#d1495b", "#3d7ea6", "#f2cc8f", "#2f4858"];
+const paints = ["#c9c2b4", "#9aa5a8", "#b8a99a", "#8f9b8a", "#d9d3c6", "#5b6470", "#a7a0b0", "#e8734a"];
 function makeCar(kit: SceneKit, color: string, van: boolean) {
   const car = new THREE.Group();
   car.userData.batch = "live";

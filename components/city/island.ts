@@ -126,13 +126,6 @@ export function buildIsland(
       metalness: 0.08,
     }),
   );
-  const ripples = kit.track(
-    new THREE.TextureLoader().load("/asphalt-normal.jpg"),
-  );
-  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping;
-  ripples.repeat.set(47, 97);
-  oceanMaterial.normalMap = ripples;
-  oceanMaterial.normalScale.set(0.17, 0.24);
   oceanMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.uWaves = waves;
     shader.vertexShader = shader.vertexShader
@@ -251,7 +244,7 @@ export function buildIsland(
       new THREE.MeshBasicMaterial({
         color: 0xfff1c2,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.05,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
@@ -269,7 +262,6 @@ export function buildIsland(
   return {
     update(elapsed: number) {
       waves.value = elapsed * 1.2;
-      ripples.offset.set(elapsed * 0.009, elapsed * 0.016);
       wheel.rotation.z = elapsed * 0.12;
       for (const gondola of gondolas) gondola.rotation.z = -wheel.rotation.z;
       beamPivot.rotation.y = elapsed * 0.8;

@@ -22,10 +22,20 @@ export function createSceneKit() {
   roughness.wrapS = roughness.wrapT = THREE.RepeatWrapping;
   roughness.magFilter = THREE.LinearFilter;
   roughness.needsUpdate = true;
+  // House palette: cap saturation so nothing reads as a toy primary. The accent stays loud.
+  const accents = new Set(["#e8734a", "#ff8a5b"]);
+  const hsl = { h: 0, s: 0, l: 0 };
+  function mute(color: string) {
+    if (accents.has(color)) return new THREE.Color(color);
+    const c = new THREE.Color(color);
+    c.getHSL(hsl);
+    if (hsl.s > 0.4) c.setHSL(hsl.h, 0.4 + (hsl.s - 0.4) * 0.3, hsl.l);
+    return c;
+  }
   function finish(color: string, kind: "stone" | "metal" | "glass" | "wood" = "stone") {
     const key = kind + color;
     if (!finishes.has(key)) finishes.set(key, track(new THREE.MeshStandardMaterial({
-      color,
+      color: kind === "glass" ? color : mute(color),
       roughness: kind === "glass" ? 0.17 : kind === "metal" ? 0.29 : 0.78,
       metalness: kind === "glass" ? 0.58 : kind === "metal" ? 0.75 : 0.05,
       ...(kind === "stone" || kind === "wood" ? { roughnessMap: roughness } : {}),
@@ -40,8 +50,8 @@ export function createSceneKit() {
         key,
         track(
           new THREE.MeshStandardMaterial({
-            color,
-            roughness: 0.72,
+            color: emissive ? color : mute(color),
+            roughness: 0.82,
             metalness: 0.08,
             ...(emissive ? { emissive: color, emissiveIntensity: 0.45 } : {}),
           }),

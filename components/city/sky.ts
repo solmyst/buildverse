@@ -2,16 +2,13 @@ import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
 // Day (0) → sunset (0.5) → night (1) keyframes for the sky and the lighting.
 const keys = [
-  { top: "#6fa8c4", horizon: "#d3e4df", sun: "#fff1d6", elevation: 0.85, ambient: 1.68, light: 3.6, env: 0.42 },
-  { top: "#622b72", horizon: "#f6ad81", sun: "#ffc893", elevation: 0.133, ambient: 1.32, light: 3.25, env: .33 },
+  { top: "#9ab6c6", horizon: "#e9e5da", sun: "#fff1d6", elevation: 0.85, ambient: 1.68, light: 3.6, env: 0.42 },
+  { top: "#6b6080", horizon: "#e9bd9a", sun: "#ffc893", elevation: 0.133, ambient: 1.32, light: 3.25, env: .33 },
   { top: "#040b14", horizon: "#12314a", sun: "#9fb8ff", elevation: 0.6, ambient: .82, light: .84, env: .2 },
 ];
 export function createSky(scene: THREE.Scene, kit: SceneKit) {
-  const cloudMap=kit.track(new THREE.TextureLoader().load("/clouds.jpg"));
-  cloudMap.colorSpace=THREE.SRGBColorSpace;
-  cloudMap.wrapS=THREE.RepeatWrapping;
   const uniforms = {
-    clouds:{ value:cloudMap }, daylight:{value:1},
+    daylight:{value:1},
     top: { value: new THREE.Color() },
     horizon: { value: new THREE.Color() },
     sunColor: { value: new THREE.Color() },
@@ -31,7 +28,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   gl_Position.z = gl_Position.w;
 }`,
-        fragmentShader: `uniform sampler2D clouds; uniform float daylight; uniform vec3 top; uniform vec3 horizon; uniform vec3 sunColor; uniform vec3 sunDirection; uniform float glow;
+        fragmentShader: `uniform float daylight; uniform vec3 top; uniform vec3 horizon; uniform vec3 sunColor; uniform vec3 sunDirection; uniform float glow;
 varying vec3 vDir;
 void main() {
   float h = clamp(vDir.y, 0.0, 1.0);
@@ -39,10 +36,7 @@ void main() {
   vec3 dir = normalize(vDir);
   float sun = max(dot(dir, sunDirection), 0.0);
   float dusk = (glow - 1.) / 2.5;
-  color = mix(color, vec3(1.,.09,.19), dusk * .46 * exp(-abs(h-.32)*8.));
-  vec2 uv=vec2(atan(dir.z,dir.x)*.159155+.5, asin(clamp(dir.y,-1.,1.))*.31831+.5);
-  vec3 cloud=texture2D(clouds,uv).rgb;
-  color=mix(color,cloud*mix(vec3(1.35),vec3(1.8,1.14,.97),dusk),.87*daylight*smoothstep(-.06,.12,h));
+  color = mix(color, vec3(1.,.09,.19), dusk * .22 * exp(-abs(h-.32)*8.));
   color += vec3(1.,.78,.5)*smoothstep(.9993,.9995,sun)*dusk*4.;
   color += sunColor * (pow(sun, 900.0) * 2.0 + pow(sun, 26.0) * 0.16 * glow);
   gl_FragColor = vec4(color, 1.0);

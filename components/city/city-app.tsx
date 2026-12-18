@@ -684,7 +684,7 @@ export default function CityApp() {
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Model credits</a></p>
+            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. Press / for the terminal.</p>
           </div>
         </aside>
       )}

@@ -58,6 +58,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+      <head>
+        {/* Deep links to the city must not flash the lobby first. */}
+        <script dangerouslySetInnerHTML={{ __html: "if(/^#city(\\/|$)/.test(location.hash))document.documentElement.dataset.city=1" }} />
+      </head>
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} ${fragmentMono.variable} antialiased text-text-primary bg-bg-base overflow-x-hidden transition-colors duration-300`}
       >

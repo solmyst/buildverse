@@ -8,7 +8,7 @@ export function createHeroCar(kit: SceneKit) {
   root.scale.setScalar(0.96);
   const body = new THREE.Group();
   root.add(body);
-  coachwork(body, kit, "#ff4d19");
+  coachwork(body, kit, "#e8734a");
   kit.box(body, [1.8, 0.11, 3.93], [0, 0.317, 0], "#1d2430");
   kit.box(body, [1.7, 0.08, 0.35], [0, 1.05, -1.85], "#1d2b33");
   for (const x of [-0.7, 0.7]) {
@@ -17,14 +17,14 @@ export function createHeroCar(kit: SceneKit) {
     kit.box(body, [0.42, 0.12, 0.06], [x, 0.6, -1.96], "#ff4d5a", true);
   }
   for (const side of [-1, 1]) {
-    kit.box(body, [0.2, 0.12, 0.28], [side * 1.01, 0.88, 0.47], "#ff4d19");
+    kit.box(body, [0.2, 0.12, 0.28], [side * 1.01, 0.88, 0.47], "#e8734a");
     kit.box(body, [0.09, 0.14, 2.05], [side * 0.96, 0.33, 0], "#121522");
     kit.box(body, [0.32, 0.1, 0.1], [side * 0.63, 0.32, -2], "#848794");
     kit.box(
       body,
       [0.085, 0.5, 0.07],
       [side * 0.77, 0.97, 0.4],
-      "#ff4d19",
+      "#e8734a",
     ).rotation.x = -0.15;
   }
   kit.box(body, [1.84, 0.25, 0.07], [0, 0.58, -1.96], "#160f1e");
