@@ -24,7 +24,7 @@ import {
   cityBuildings, cityProps,islandEdge,
   moveCitizen,
   nearestDoor,
-  driveCar,
+  driveCar, blocksDrive, carFits, vehicleGap,
   isBlocked,
   type CarState,
   floorHeight,
@@ -207,6 +207,10 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   for(const lot of cityProps.filter(prop=>prop.id.endsWith("-housing"))){
     blockers.push(new THREE.Box3(new THREE.Vector3(lot.x-lot.width/2,0,lot.z-lot.depth/2),new THREE.Vector3(lot.x+lot.width/2,10,lot.z+lot.depth/2)));
   }
+  // Keep boulevard palms out of the follow camera sightline.
+  const trunks:THREE.Object3D[]=[];
+  city.traverse(obj=>{if(obj.userData.palm)trunks.push(obj)});
+  const viewLine=new THREE.Line3(), closest=new THREE.Vector3();
   const cameraRay = new THREE.Ray();
   const cameraHit = new THREE.Vector3();
   let preferredDistance = 10,
@@ -310,7 +314,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const keys = new Set<string>();
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
-  let cinematic = false, filmT = 0, filmGoal = 0;
+  let cinematic=false,filmT=0,gestureStart=-10;
   let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
   const still = () => blocked && !cinematic;
   let flight: { position: THREE.Vector3; target: THREE.Vector3; startPosition: THREE.Vector3; startTarget: THREE.Vector3; elapsed: number; duration: number; lift: number } | null = null;
@@ -368,9 +372,34 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     position = spot ?? { x: carState.x, z: carState.z };
     player.rotation.y = carState.heading;
   }
+  function recoverCar(){
+    if(!driving||blocked||activity)return;
+    const cars=traffic.positions();
+    const candidates:CarState[]=[];
+    for(const lane of [-1.5,1.5]) for(let along=-37;along<=37;along+=3){
+      candidates.push({x:lane,z:along,heading:lane<0?0:Math.PI,speed:0},
+        {x:along,z:lane,heading:lane<0?-Math.PI/2:Math.PI/2,speed:0});
+    }
+    const distance=(a:CityPoint)=>Math.hypot(a.x-carState.x,a.z-carState.z);
+    const spot=candidates.sort((a,b)=>distance(a)-distance(b)).find(c=>
+      carFits(c.x,c.z,c.heading)&&cars.every(other=>vehicleGap(c,other)>3));
+    if(!spot)return;
+    keys.clear(); pad={x:0,z:0};
+    flight=null;controls.enabled=true;cameraPulled=false;
+    carState=spot; position={x:spot.x,z:spot.z};
+    heroCar.root.position.set(spot.x,.1,spot.z);
+    heroCar.root.rotation.y=spot.heading;
+    controls.target.set(spot.x,1.3,spot.z);
+    camera.position.set(spot.x-Math.sin(spot.heading)*6.8,2.65,spot.z-Math.cos(spot.heading)*6.8);
+    controls.update(); update();
+  }
   function toggleCar() {
     if (activity) return;
-    if (blocked || flight || mode === "room") return;
+    if (blocked || mode === "room" || (flight && mode !== "street")) return;
+    if (flight && (driving || carDistance()<3.4)) {
+      flight=null;
+      controls.enabled=true;
+    }
     if (driving) {
       parkHero();
       const shift=new THREE.Vector3(position.x-controls.target.x,1.35-controls.target.y,position.z-controls.target.z);
@@ -641,6 +670,11 @@ void main() {
   }
   function draw() {
     if (lost) return;
+    viewLine.set(camera.position,controls.target);
+    for(const trunk of trunks){
+      viewLine.closestPointToPoint(trunk.position,true,closest);
+      trunk.visible=mode!=="street" || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
+    }
     clearSightline(camera.position,controls.target,mode==="street"&&!activity);
     const fog=scene.fog as THREE.Fog;
     const lift=Math.max(0,camera.position.y-5);
@@ -665,7 +699,7 @@ void main() {
     if (cinematic && filmPos && filmLook) {
       flight = null;
       controls.enabled = false;
-      filmT += (filmGoal - filmT) * (1 - Math.exp(-7 * delta));
+
       filmPos.getPoint(filmT, camera.position);
       filmLook.getPoint(filmT, controls.target);
       camera.lookAt(controls.target);
@@ -705,6 +739,8 @@ void main() {
     let facing = player.rotation.y,
       moved = false;
     if (driving) {
+      gestureStart=-10;
+      const before=carState;
       const steer = THREE.MathUtils.clamp(raw.x, -1, 1);
       if (canMove)
         carState = driveCar(
@@ -718,8 +754,8 @@ void main() {
           delta,
         );
       for (const other of traffic.positions())
-        if (Math.hypot(other.x - carState.x, other.z - carState.z) < 2.3) {
-          carState = { ...carState, x: previous.x, z: previous.z, speed: -carState.speed * 0.3 };
+        if (blocksDrive(before,carState,other)) {
+          carState = { ...before, speed: 0, steering:0, slip:0 };
           break;
         }
       heroCar.animate(preference.matches ? 0 : delta, carState.speed, carState.steering ?? steer, keys.has(" ") || raw.z * carState.speed > 0);
@@ -755,7 +791,10 @@ void main() {
         if (jumpY === 0) jumpSpeed = 0;
       }
       const pace = velocity.length() * (sprinting ? 1.8 : 1);
-      hero.animate(preference.matches ? 0 : delta, preference.matches ? 0 : pace, jumpY > 0, preference.matches ? 0 : elapsed, jumpSpeed);
+      if (pace > .1 || jumpY > 0) gestureStart=-10;
+      const gesture = cinematic ? (filmT-.925)*62 : elapsed-gestureStart;
+      hero.animate(preference.matches ? 0 : delta, preference.matches ? 0 : pace,
+        jumpY > 0, preference.matches ? 0 : elapsed, jumpSpeed, preference.matches ? -1 : gesture);
       if (velocity.length() && canMove) {
         if (mode === "overview" || mode === "building") {
           mode = "street";
@@ -954,6 +993,8 @@ void main() {
       if (key === "e" && !event.repeat) rides.board();
       return;
     }
+    if(key==="r"&&driving&&!event.repeat&&!event.metaKey&&!event.ctrlKey){recoverCar();return}
+    if(key==="g" && mode==="street" && !driving && !event.repeat && !event.metaKey && !event.ctrlKey)gestureStart=elapsed;
     if (key === "c" && !event.repeat && !event.metaKey && !event.ctrlKey && mode === "street" && !driving && !flight) {
       if (controls.minDistance < 2) walk();
       else {
@@ -1181,10 +1222,10 @@ void main() {
       const curve = (key: "pos" | "look") =>
         new THREE.CatmullRomCurve3(shots.map((s) => new THREE.Vector3(...(s[key] as [number, number, number]))), false, "centripetal");
       filmPos = curve("pos"); filmLook = curve("look");
-      filmT = filmGoal = 0;
+      filmT = 0;
       cinematic = true;
     },
-    filmAt(t: number) { filmGoal = Math.min(1, Math.max(0, t)); },
+    filmAt(t: number) { filmT = Math.min(1, Math.max(0, t)); },
     exitStory(){
       active=null;
       position={x:0,z:7};
@@ -1202,6 +1243,7 @@ void main() {
     inspect,
     enter,
     leave,
+    recoverCar,
     toggleCar,
     setCheckpoint(point: CityPoint | null) {
       checkpoint.visible = !!point;

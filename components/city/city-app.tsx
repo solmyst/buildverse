@@ -703,7 +703,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
+            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. G plays the greeting. R resets the car. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
           </div>
         </aside>
       )}
@@ -875,12 +875,12 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         </div>
         <div className="city-interact">
           {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "SEATED" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
-            <button type="button" onClick={() => engine.current?.toggleCar()}>
+            <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
                 SHIFT BOOST · SPACE HANDBRAKE
               </span>
-            </button>
+            </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> Reset car</button></>
           ) : snapshot.nearCar && snapshot.mode === "street" ? (
             <button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Get in the car

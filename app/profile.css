@@ -697,3 +697,6 @@ html[data-city] .lobby { visibility: hidden; }
     display: none;
   }
 }
+.city-interact:has(>button + button){display:flex;gap:12px;align-items:center}
+.city-interact>button+button{color:#ffc18a}
+@media(min-width:900px){.film-cue{left:65%;bottom:15dvh}}

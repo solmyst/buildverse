@@ -1,10 +1,7 @@
-# World look
+# World assets
 
-The city reads as an architectural scale model: matte clay materials, a muted palette, soft shadows and faceless figures. Nothing is downloaded. Every mesh is generated in code, so the whole `public/` folder stays small.
+The city, trees and traffic use procedurally generated meshes in a muted palette. The playable coupe uses [Car Concept](../public/models/credits.txt), with a procedural fallback while it loads.
 
-- **Palette:** clay whites and greys per district, muted greens for planting, one accent (`#e8734a`) for the player, doors and interactive things.
-- **Ground:** flat matte materials from `surfaces.ts`. No photo textures.
-- **People:** `characters.ts` builds a clay figure (tapered limbs, sphere head, no face). The hero adds an accent scarf.
-- **Vehicles:** one procedural coupe body (`coachwork.ts`) for the player and traffic, in muted paints.
-- **Planting:** instanced shrubs and trees from `city-models.ts`.
-- **Light:** warm key light, cool fill, windows and lamp heads glow at night. No ground light discs.
+The player has a weighted clothing rig and a stylized head. The greeting, pose and idle movement use hand-authored animation based on movement reference. No reference footage or photographic avatar textures are shipped.
+
+Press G on foot to greet, C to inspect the character, F to drive or exit, and R to return a vehicle to an open lane.

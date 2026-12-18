@@ -5,7 +5,7 @@ import type { SceneKit } from "./scene-kit";
 export function createHeroCar(kit: SceneKit) {
   const root = new THREE.Group();
   root.userData.batch = "skip";
-  root.scale.setScalar(0.96);
+  root.scale.setScalar(0.91);
   const body = new THREE.Group();
   root.add(body);
   coachwork(body, kit, "#e8734a");
@@ -105,7 +105,7 @@ export function createHeroCar(kit: SceneKit) {
         if (!(part instanceof THREE.Mesh)) return;
         const mat = part.material;
         if (mat.name === "Paint 1 Carmine") {
-          mat.color.set("#e8734a");
+          mat.color.set("#ff581c");
           mat.metalness = 0.38;
         }
         if (mat.name === "Brakelight") brakes = mat;
@@ -124,7 +124,7 @@ export function createHeroCar(kit: SceneKit) {
     },
     animate(delta: number, speed: number, steer: number, braking = false) {
       for (const axle of axles) {
-        axle.spin.rotation.x += (speed * delta) / (0.384 * 0.65);
+        axle.spin.rotation.x += (speed * delta) / (0.384 * root.scale.x);
         if (axle.front) axle.pivot.rotation.y = -steer * 0.45;
       }
       if (brakes) {
@@ -138,17 +138,17 @@ export function createHeroCar(kit: SceneKit) {
       previous = speed;
       for (const wheel of wheels) {
         for (const part of wheel.spin)
-          part.rotation.x += (speed * delta) / (0.38 * 0.65);
+          part.rotation.x += (speed * delta) / (0.38 * root.scale.x);
         if (wheel.front) wheel.pivot.rotation.y = -steer * 0.45;
       }
       // Body leans out of corners and squats under speed for weight.
       roll +=
-        (steer * Math.min(Math.abs(speed), 20) * 0.006 - roll) *
+        (steer * Math.min(Math.abs(speed), 20) * 0.0025 - roll) *
         Math.min(1, delta * 8);
       body.rotation.z = roll;
       body.rotation.x = THREE.MathUtils.damp(
         body.rotation.x,
-        -acceleration * 0.002,
+        -acceleration * 0.001,
         9,
         delta,
       );

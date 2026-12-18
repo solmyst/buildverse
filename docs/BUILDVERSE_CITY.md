@@ -1,6 +1,6 @@
 # Buildverse City
 
-The whole portfolio becomes one spatial experience. There is no scrolling landing page, project grid, or professional section beneath the canvas. Sixteen destinations house all nine case studies, The Lab (six more builds from GitHub), experience, skills, biography, decisions, and contact. Each project has three physical floors: problem/outcome, engineering, and decisions. Public buildings use content-driven floor counts.
+The whole portfolio becomes one spatial experience. The opening film scrolls through six portfolio chapters and ends at the player. Sixteen destinations house all nine case studies, The Lab (six more builds from GitHub), experience, skills, biography, decisions, and contact. Each project has three physical floors: problem/outcome, engineering, and decisions. Public buildings use content-driven floor counts.
 
 ## Interaction contract
 
@@ -9,7 +9,7 @@ The whole portfolio becomes one spatial experience. There is no scrolling landin
 - WASD/arrow keys move the hero relative to the camera, bounded by the district and blocked by building footprints. Shift sprints, Space jumps, E enters a nearby doorway. A touch direction pad provides the same movement.
 - In the street the camera chases the hero, swings behind it while walking unless the visitor is dragging, and pulls in front of any building between it and the hero.
 - A title screen (Enter or Play) opens over a slowly orbiting city. A Hire Level of five stars fills as addresses are discovered (1, 3, 6, 9, 12) with a level-up banner.
-- A parked coupe near the plaza: F gets in or out (or the on-screen prompt). W/S throttle and brake/reverse, A/D steer, Shift boosts, Space handbrakes. Arcade physics (`driveCar`) scrape along walls and bounce off head-on hits; the camera chases the car and widens with speed. Pedestrians leap clear of a fast car.
+- A parked coupe near the plaza: F gets in or out (or the on-screen prompt). G plays the greeting on foot. R or Reset car returns the coupe to an open lane. W/S throttle and brake/reverse, A/D steer, Shift boosts, Space handbrakes. Arcade physics (`driveCar`) scrape along walls and bounce off head-on hits; the camera chases the car and widens with speed. Pedestrians leap clear of a fast car.
 - Missions (`cityMissions`) chain real addresses: a glowing checkpoint column marks the next door, a tracker shows the stop and distance, and arriving triggers Checkpoint / Mission passed banners.
 - The minimap is a circular radar centred on the visitor, rotated to the camera, with building blips, the parked car, and the mission waypoint clamped to the rim.
 - The district is an island: a ring highway (`ringRoad`) circles it inside a palm-lined beach, the grid streets run out to meet it, and an animated ocean surrounds it. A ferris wheel, a lighthouse with a sweeping night beam, and a pier sit on the waterfront; the wheel and lighthouse are solid (`cityProps`). Walking and driving reach the beach (`islandEdge`).

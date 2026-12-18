@@ -20,7 +20,7 @@ const {
   nearestDoor,
   parseCityRoute,
   cityRoute,
-  driveCar,
+  driveCar, blocksDrive, carFits,
   cityMissions,
   doorPoint,
   isBlocked,
@@ -160,8 +160,13 @@ test("project floors separate the problem, implementation, and decisions", () =>
 test("the car accelerates, steers, respects top speed and never enters a building", () => {
   const go = { throttle: 1, steer: 0, boost: false, brake: false };
   let car = { x: 0, z: 0, heading: 0, speed: 0 };
-  for (let i = 0; i < 400; i++) car = driveCar(car, go, 1 / 60);
-  assert.ok(car.speed > 0 && car.speed <= 20.01);
+  // Check acceleration on the open boulevard, then keep holding gas at the seawall.
+  for (let i = 0; i < 400; i++) {
+    car = driveCar(car, go, 1 / 60);
+    assert.ok(Math.abs(car.speed)<=20.01);
+    if(i===120)assert.ok(car.speed>=19.9);
+  }
+  assert.ok(car.z<=45 && Math.abs(car.speed)<1);
   const turned = driveCar({ x: 0, z: 0, heading: 0, speed: 10 }, { ...go, steer: 1 }, 0.1);
   assert.ok(turned.heading < 0);
   const parked = driveCar({ x: 0, z: 0, heading: 0, speed: 0 }, { ...go, throttle: 0, steer: 1 }, 0.1);
@@ -275,4 +280,21 @@ test("the coupe never gets stuck: driving into a wall hard, it can always revers
     assert.ok(Math.hypot(car.x - stuck.x, car.z - stuck.z) > 1.5, building.id + " traps the car");
     assert.ok(!isBlocked({ x: car.x, z: car.z }, 0.5), building.id + " leaves the car inside a solid");
   }
+});
+test("nearby traffic cannot block an escape away from contact",()=>{
+  const car={x:0,z:0,heading:0,speed:0};
+  const other={x:0,z:3.6,heading:Math.PI};
+  assert.ok(blocksDrive(car,{...car,z:.12},other));
+  assert.ok(!blocksDrive(car,{...car,z:-.12},other));
+});
+test("corner contacts leave a valid heading and allow reversing",()=>{
+  const input={throttle:1,steer:0,brake:false,boost:false};
+  let car={x:-1.56,z:8.8,heading:0,speed:0};
+  for(let i=0;i<200;i++){
+    car=driveCar(car,{...input,steer:1},1/60);
+    assert.ok(carFits(car.x,car.z,car.heading));
+  }
+  const start=car;
+  for(let i=0;i<55;i++)car=driveCar(car,{...input,throttle:-1},1/60);
+  assert.ok(Math.hypot(car.x-start.x,car.z-start.z)>1);
 });

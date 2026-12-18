@@ -63,3 +63,22 @@ test("the scroll film is one finite camera path with a panel stop per chapter, e
   for (const shot of shots) for (const n of [...shot.pos, ...shot.look]) assert.ok(Number.isFinite(n));
   assert.deepEqual(shots.at(-1).pos, [0, 2.18, 1.6]);
 });
+
+test("film spline clears the towers and never looks straight down during a turn", async () => {
+  const { CatmullRomCurve3, Vector3 } = await import("three");
+  const { filmShots } = await import(filmModule);
+  const { shots } = filmShots();
+  const { cityProps, floorHeight } = await import(layout);
+  const curve = key => new CatmullRomCurve3(shots.map(shot=>new Vector3(...shot[key])));
+  const eyes=curve("pos"), targets=curve("look");
+  const lots=[...cityBuildings,...cityProps.filter(p=>p.id.endsWith("-housing"))];
+  for(let i=0;i<=1000;i++){
+    const eye=eyes.getPoint(i/1000),look=targets.getPoint(i/1000);
+    assert.ok(Math.hypot(eye.x-look.x,eye.z-look.z)>2,"vertical flip at "+i);
+    for(const lot of lots){
+      const height=lot.floors?lot.floors.length*floorHeight+4:10;
+      assert.ok(eye.y>height||Math.abs(eye.x-lot.x)>lot.width/2+.35||Math.abs(eye.z-lot.z)>lot.depth/2+.35,
+        lot.id+" at "+i+" "+eye.toArray().join(","));
+    }
+  }
+});
