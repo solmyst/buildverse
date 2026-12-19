@@ -8,7 +8,7 @@ export function createHeroCar(kit: SceneKit) {
   root.scale.setScalar(0.91);
   const body = new THREE.Group();
   root.add(body);
-  const { wheels, brake } = coachwork(body, kit, "#db4016", "sport");
+  const { wheels, brake } = coachwork(body, kit, "#ff9fc7", "sport");
   // Hidden by day so every material isn't shading an extra light for nothing.
   const headlight = new THREE.SpotLight(0xfff1cc, 60, 34, 0.55, 0.6, 1.2);
   headlight.visible = false;

@@ -39,18 +39,11 @@ from the renderer, so you can check every claim below yourself.
 | Terminal | A command parser in plain TypeScript (`lib/terminal.ts`, unit-tested) drives the city: it flies the camera, opens stories, lights up buildings by technology and reads live repos and commits from GitHub, with an offline fallback. | [`terminal.tsx`](components/city/terminal.tsx) |
 | Build-time share image | The Open Graph image draws the real skyline from the building data, one bar per building scaled by floor count. | [`app/og.png/route.tsx`](app/og.png/route.tsx) |
 
-### Measured
+### Rendering
 
-Measured in the engine panel, 800 px wide viewport, medium tier:
-
-| | Draw calls per frame |
-| --- | --- |
-| Static batching off | 3,127 |
-| Static batching on | 1,200 (−62%) |
-
-The high tier, which adds the sun's shadow pass, draws 2,324 calls with
-batching on. Frame rates depend on the device, so the panel shows yours live
-instead of a number in this file.
+The engine panel reports draw calls and frame time for the current view.
+The sun shadow map refreshes every frame at high quality, every 100 ms at
+medium and every 300 ms at low. Contact shadows follow moving characters and cars.
 
 ## Architecture
 
@@ -72,7 +65,7 @@ flowchart LR
 - **Pure logic lives in `lib/`** with no Three.js imports: car physics,
   collision, camera flights, routes, weather, the tour and the quality governor.
   That is what the tests cover.
-- **Everything is generated.** No downloaded models or textures. Each of the 15
+- **Procedural architecture.** Streets and stucco use [CC0 Poly Haven textures](public/textures/credits.txt). Each of the 15
   addresses has its own massing, built from primitives in
   [`landmarks.ts`](components/city/landmarks.ts) and
   [`architecture.ts`](components/city/architecture.ts).

@@ -1,9 +1,9 @@
 export type QualityTier = "high" | "medium" | "low";
 export type QualityMode = QualityTier | "auto";
-export const qualityTiers: Record<QualityTier, { pixelRatio: number; shadows: boolean; ink: boolean }> = {
-  high: { pixelRatio: 1.5, shadows: true, ink: true },
-  medium: { pixelRatio: 1.25, shadows: false, ink: true },
-  low: { pixelRatio: 1, shadows: false, ink: false },
+export const qualityTiers: Record<QualityTier, { pixelRatio: number; shadowInterval: number; ink: boolean }> = {
+  high: { pixelRatio: 1.5, shadowInterval: 0, ink: true },
+  medium: { pixelRatio: 1.25, shadowInterval: 100, ink: true },
+  low: { pixelRatio: 1, shadowInterval: 300, ink: false },
 };
 const order: QualityTier[] = ["high", "medium", "low"];
 // Drops one tier when a 2 s window of rendered frames averages under 50 fps.

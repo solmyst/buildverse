@@ -1,3 +1,4 @@
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bindSuit } from "./rig";
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
@@ -66,41 +67,122 @@ export function createCharacter(kit: SceneKit, look: Look) {
     kit.cylinder(parent, bottom, length, [0, -length / 2, 0], color, 12, top);
     kit.sphere(parent, bottom * 1.05, [0, -length, 0], end);
   };
+  function form(
+    parent: THREE.Object3D,
+    color: string,
+    depth: number,
+    profile: number[][],
+  ) {
+    const mesh = new THREE.Mesh(
+      kit.track(
+        new THREE.LatheGeometry(
+          profile.map(([y, r]) => new THREE.Vector2(r, y)),
+          16,
+        ),
+      ),
+      kit.material(color),
+    );
+    mesh.scale.z = depth;
+    parent.add(mesh);
+    return mesh;
+  }
   const body = pivot(root, 0, 0.93);
   const legs = [-0.095, 0.095].map((x) => {
     const hip = pivot(body, x, 0);
     limb(hip, 0.1, 0.075, 0.45, look.bottom);
     const knee = pivot(hip, 0, -0.45);
     limb(knee, 0.075, 0.06, 0.4, look.bottom);
-    kit.box(knee, [0.12, 0.075, 0.27], [0, -0.43, 0.06], look.shoes);
+    kit
+      .sphere(knee, 0.078, [0, -0.419, 0.063], look.shoes)
+      .scale.set(0.93, 0.76, 1.89);
+    kit
+      .sphere(knee, 0.075, [0, -0.461, 0.062], "#ddd5c7")
+      .scale.set(0.98, 0.235, 1.99);
     return { hip, knee };
   });
   const torso = pivot(body, 0, 0);
-  // Hips, waist and chest as three overlapping rounded volumes.
-  kit.sphere(torso, 0.19, [0, 0.04, 0], look.bottom).scale.set(1.05, 0.7, 0.8);
-  kit.cylinder(torso, 0.21, 0.5, [0, 0.3, 0], look.top, 16, 0.18).scale.z =
-    0.72;
-  kit.sphere(torso, 0.25, [0, 0.55, 0], look.top).scale.set(1.08, 0.55, 0.78);
-  if (look.backpack)
-    kit.box(torso, [0.3, 0.4, 0.15], [0, 0.36, -0.21], look.backpack);
+  form(torso, look.bottom, 0.76, [
+    [-0.079, 0.13],
+    [0, 0.185],
+    [0.126, 0.163],
+  ]);
+  form(torso, look.top, 0.647, [
+    [0.025, 0.203],
+    [0.05, 0.214],
+    [0.12, 0.204],
+    [0.25, 0.188],
+    [0.442, 0.229],
+    [0.54, 0.241],
+    [0.588, 0.22],
+    [0.635, 0.113],
+    [0.65, 0.065],
+  ]);
+  form(torso, look.accent, 0.79, [
+    [0.627, 0.118],
+    [0.652, 0.088],
+    [0.66, 0.063],
+  ]);
+  if (look.backpack) {
+    kit
+      .sphere(torso, 0.205, [0, 0.334, -0.169], look.backpack)
+      .scale.set(0.833, 1.2, 0.57);
+    for (const side of [-1, 1])
+      kit.box(
+        torso,
+        [0.046, 0.412, 0.036],
+        [side * 0.128, 0.413, 0.104],
+        "#30303a",
+      ).rotation.z = -side * 0.12;
+  } else {
+    for (const y of [0.36, 0.408])
+      kit.box(torso, [0.116, 0.019, 0.016], [0.082, y, 0.135], look.accent);
+  }
   const arms = [-1, 1].map((side) => {
-    const shoulder = pivot(torso, side * 0.29, 0.56);
+    const shoulder = pivot(torso, side * 0.221, 0.54);
     shoulder.rotation.z = side * 0.08;
     kit.sphere(shoulder, 0.075, [0, 0, 0], look.top);
-    limb(shoulder, 0.07, 0.058, 0.3, look.top);
+    limb(shoulder, 0.068, 0.05, 0.3, look.skin);
+    form(shoulder, look.top, 1, [
+      [-0.19, 0.078],
+      [-0.166, 0.082],
+      [0.018, 0.084],
+      [0.061, 0.051],
+    ]);
 
     const elbow = pivot(shoulder, 0, -0.3);
-    limb(elbow, 0.058, 0.045, 0.27, look.top, look.skin);
+    limb(elbow, 0.058, 0.045, 0.27, look.skin, look.skin);
     return { shoulder, elbow };
   });
   const head = pivot(torso, 0, 0.66);
   kit.cylinder(head, 0.06, 0.07, [0, 0.06, 0], look.skin, 10);
-  const skull = kit.sphere(head, 0.14, [0, 0.22, 0], look.skin);
-  skull.scale.set(0.95, 1.08, 1);
-  for (const x of [-0.052, 0.052])
-    kit.sphere(head, 0.013, [x, 0.23, 0.132], "#1b1618");
+  form(head, look.skin, 1.08, [
+    [0.052, 0.041],
+    [0.085, 0.078],
+    [0.146, 0.102],
+    [0.188, 0.114],
+    [0.254, 0.118],
+    [0.31, 0.089],
+    [0.35, 0.002],
+  ]);
+  for (const side of [-1, 1]) {
+    kit
+      .sphere(head, 0.026, [side * 0.111, 0.166, 0], look.skin)
+      .scale.set(0.735, 1.43, 0.74);
+    kit
+      .sphere(head, 0.011, [side * 0.045, 0.196, 0.114], "#271e20")
+      .scale.set(1.42, 0.78, 0.62);
+    kit
+      .sphere(head, 0.014, [side * 0.046, 0.218, 0.112], look.hair)
+      .scale.set(1.82, 0.35, 0.57);
+  }
+  kit
+    .sphere(head, 0.018, [0, 0.166, 0.117], look.skin)
+    .scale.set(0.84, 1.56, 1.1);
+  kit
+    .sphere(head, 0.014, [0, 0.127, 0.106], "#8c5649")
+    .scale.set(1.98, 0.39, 0.484);
   const hairBall = (r: number, x: number, y: number, z: number) =>
-    kit.sphere(head, r, [x, y, z], look.hair);
+    kit.sphere(head, r * 0.893, [x, y + 0.021, z - 0.013], look.hair);
   if (look.hairStyle === "curly") {
     // Dark curls swept up and back.
     for (const [r, x, y, z] of [
@@ -116,13 +198,69 @@ export function createCharacter(kit: SceneKit, look: Look) {
     ])
       hairBall(r, x, y, z);
   } else {
-    const cap = hairBall(0.15, 0, 0.245, -0.015);
-    cap.scale.set(1, 0.88, 1.02);
+    const cap = hairBall(0.15, 0, 0.263, -0.015);
+    cap.scale.set(1, 0.72, 1.04);
     if (look.hairStyle === "long")
       hairBall(0.13, 0, 0.14, -0.08).scale.set(1.05, 1.5, 0.7);
     if (look.hairStyle === "bun") hairBall(0.07, 0, 0.4, -0.06);
+    for (let i = 0; i < 5; i++)
+      hairBall(
+        0.047,
+        (i - 2) * 0.041,
+        0.262 + 0.015 * Math.sin(i),
+        0.084 - Math.abs(i - 2) * 0.014,
+      );
     if (look.hairStyle === "cap")
-      kit.sphere(head, 0.155, [0, 0.27, 0], look.accent).scale.y = 0.62;
+      kit.sphere(head, 0.148, [0, 0.306, 0], look.accent).scale.y = 0.62;
+  }
+  if (look.hairStyle === "cap")
+    kit
+      .sphere(head, 0.124, [0, 0.276, 0.106], look.accent)
+      .scale.set(1, 0.088, 0.776);
+  // Bake clothing and face detail per joint, keeping the articulated skeleton mobile.
+  const cloth = kit.track(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 }),
+  );
+  const joints: THREE.Group[] = [];
+  root.traverse((o) => {
+    if (o instanceof THREE.Group) joints.push(o);
+  });
+  for (const joint of joints) {
+    const pieces: THREE.BufferGeometry[] = [];
+    for (const part of [...joint.children]) {
+      if (!(part instanceof THREE.Mesh)) continue;
+      const base =
+        part.geometry.type === "SphereGeometry"
+          ? new THREE.SphereGeometry(part.geometry.parameters.radius, 12, 8)
+          : part.geometry;
+      const g = base.index ? base.toNonIndexed() : base.clone();
+      if (base !== part.geometry) base.dispose();
+      part.updateMatrix();
+      g.applyMatrix4(part.matrix);
+      const attr = new THREE.Float32BufferAttribute(
+        new Float32Array(g.attributes.position.count * 3),
+        3,
+      );
+      for (let i = 0; i < attr.count; i++)
+        attr.setXYZ(
+          i,
+          part.material.color.r,
+          part.material.color.g,
+          part.material.color.b,
+        );
+      g.setAttribute("color", attr);
+      pieces.push(g);
+      joint.remove(part);
+    }
+    if (pieces.length) {
+      const combined = new THREE.Mesh(
+        kit.track(mergeGeometries(pieces)),
+        cloth,
+      );
+      combined.castShadow = combined.receiveShadow = true;
+      joint.add(combined);
+      pieces.forEach((g) => g.dispose());
+    }
   }
   let phase = 0,
     landing = 0,
@@ -142,7 +280,7 @@ export function createCharacter(kit: SceneKit, look: Look) {
       if (wasAirborne && !airborne) landing = 0.14;
       wasAirborne = airborne;
       landing *= Math.exp(-delta * 13);
-      if (!airborne) phase += delta * (5 + speed * 6);
+      if (!airborne) phase += delta * (3.2 + speed * 3.8);
       const idle = 1 - Math.min(1, speed);
       const breath = Math.sin(time * 2.45) * idle;
       torso.scale.y = 1 + 0.009 * breath;
@@ -150,7 +288,7 @@ export function createCharacter(kit: SceneKit, look: Look) {
       body.rotation.y = -Math.sin(phase) * speed * 0.085;
       body.position.x = 0.027 * Math.cos(phase) * Math.min(speed, 1);
       const tuck = THREE.MathUtils.clamp(0.68 + vertical * 0.055, 0.25, 1);
-      const amount = Math.min(speed, 1.6) * 0.55;
+      const amount = Math.min(speed, 1.6) * 0.43;
       const swing = Math.sin(phase) * amount;
       legs.forEach(({ hip, knee }, i) => {
         const s = i ? -swing : swing;
@@ -169,9 +307,9 @@ export function createCharacter(kit: SceneKit, look: Look) {
       torso.rotation.y = swing * 0.23;
       torso.rotation.z = Math.cos(phase) * amount * 0.055;
       body.position.y =
-        0.95 -
+        0.928 -
         landing +
-        Math.abs(Math.sin(phase)) * 0.06 * Math.min(speed, 1.6) +
+        Math.abs(Math.sin(phase)) * 0.031 * Math.min(speed, 1.6) +
         (speed ? 0 : breath * 0.008);
       head.rotation.y = speed ? -swing * 0.2 : Math.sin(time * 0.6) * 0.25;
     },

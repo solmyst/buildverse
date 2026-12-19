@@ -1,0 +1,4 @@
+CC0 textures from Poly Haven, 1K diffuse maps
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/concrete_pavement
+https://polyhaven.com/a/rough_plaster_03

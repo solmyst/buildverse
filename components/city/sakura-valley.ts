@@ -1,3 +1,4 @@
+import {canopy} from "./foliage";
 import { boatPose } from "@/lib/valley-motion";
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
@@ -11,7 +12,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     kit.cylinder(park, 0.16, 2.7, [x, 1.4, z], "#785954", 12);
     for (let j = 0; j < 5; j++) {
       const angle = j * Math.PI * 0.4;
-      const crown = kit.sphere(park, 1.2, [x + Math.cos(angle) * 0.8, 3.1 + j % 2 * 0.5, z + Math.sin(angle) * 0.8], j % 2 ? "#e9a9bc" : "#f5c9d4");
+      const crown=canopy(kit,1.2,430,"#ffdcd5","#b45273");crown.position.set(x+Math.cos(angle)*.8,3.1+j%2*.5,z+Math.sin(angle)*.8);park.add(crown);
       crown.scale.y = 0.75;
     }
   }

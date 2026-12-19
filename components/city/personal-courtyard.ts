@@ -1,3 +1,4 @@
+import {canopy} from "./foliage";
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
 export function createPersonalCourtyard(city: THREE.Group, kit: SceneKit) {
@@ -15,7 +16,7 @@ export function createPersonalCourtyard(city: THREE.Group, kit: SceneKit) {
   kit.label(root, "GUITAR · RACING · LATE-NIGHT CODE", [0, 3.35, -3.9], "#bce0c9", 7);
   for (const x of [-3.5, 3.5]) {
     kit.box(root, [0.9, 0.4, 1.6], [x, 0.4, 3.4], "#8d9a85");
-    for (const z of [3, 3.8]) kit.sphere(root, 0.45, [x, 0.85, z], "#6c916e");
+    for (const z of [3, 3.8]) {const leaves=canopy(kit,.45,300,"#acca76","#19523f");leaves.position.set(x,.85,z);root.add(leaves);}
   }
   for (const x of [-2.7, 2.7]) {
     kit.box(root, [2, 0.15, 0.7], [x, 0.7, 3.1], "#aa8869");

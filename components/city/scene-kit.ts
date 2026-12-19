@@ -8,7 +8,11 @@ export function createSceneKit() {
     resources.push(resource);
     return resource;
   };
-  const cube = track(new RoundedBoxGeometry(1, 1, 1, 2, 0.045));
+  const cube=track(new THREE.BoxGeometry());
+  const softCube=track(new RoundedBoxGeometry(1,1,1,1,.032));
+  const stucco=track(typeof Image==="undefined"?new THREE.Texture():new THREE.TextureLoader().load("/textures/rough_plaster_03.jpg"));
+  stucco.wrapS=stucco.wrapT=THREE.RepeatWrapping;
+  stucco.colorSpace=THREE.SRGBColorSpace;
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const labels = new Map<string, THREE.Texture>();
   const finishes = new Map<string, THREE.MeshStandardMaterial>();
@@ -41,7 +45,19 @@ export function createSceneKit() {
       ...(kind === "stone" || kind === "wood" ? { roughnessMap: roughness } : {}),
       ...(kind === "glass" ? { emissive: color, emissiveIntensity: 0.12 } : {}),
     })));
-    return finishes.get(key)!;
+    const m=finishes.get(key)!;
+    if(kind==="stone"&&!m.map){
+      m.map=stucco;
+      m.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>
+          vec3 p=(modelMatrix*vec4(position,1.)).xyz;
+          vec3 axis=abs(normalize(mat3(modelMatrix)*normal));
+          vMapUv=(axis.y>.7?p.xz:vec2(axis.x>axis.z?p.z:p.x,p.y))*.33;`);
+        shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",
+          "diffuseColor.rgb*=.8+.78*texture2D(map,vMapUv).rgb;");
+      };
+    }
+    return m;
   }
   function material(color: string, emissive = false) {
     const key = color + emissive;
@@ -66,7 +82,7 @@ export function createSceneKit() {
     color: string,
     emissive = false,
   ) {
-    const mesh = new THREE.Mesh(cube, material(color, emissive));
+    const mesh = new THREE.Mesh(Math.max(...size)<.55?softCube:cube, material(color, emissive));
     mesh.scale.set(...size);
     mesh.position.set(...position);
     mesh.castShadow = true;

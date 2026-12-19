@@ -71,7 +71,7 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
           }
         : lanes[i % lanes.length];
     const character = createCharacter(kit, crowdLook(i + 3));
-    character.root.scale.setScalar(0.85 * (0.92 + (i % 4) * 0.04));
+    character.root.scale.setScalar(0.9 * (0.94 + (i % 4) * 0.035));
     shadow(character.root, 1.14, 0.93, 0.034);
     const speech = bubble(kit, lines[i % lines.length]);
     speech.position.y = 2.35;
@@ -91,11 +91,21 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
             : 24
           : ((i * 37) % 48) - 24,
       limit: local ? 10 : promenade ? 44 : 24,
+      gait: i * 1.82,
       direction: local ? (i < 2 ? 1 : -1) : i % 2 ? 1 : -1,
       speed: 1.1 + (i % 5) * 0.12,
     };
   });
+  const center=new THREE.Vector3(),closest=new THREE.Vector3();
   return {
+    clearView(line:THREE.Line3,street:boolean){
+      for(const {character:{root}} of people){
+        center.copy(root.position);
+        center.y+=1.32;
+        line.closestPointToPoint(center,true,closest);
+        root.visible=!street || closest.distanceToSquared(center)>.52 || center.distanceToSquared(line.end)<.49;
+      }
+    },
     update(
       delta: number,
       time: number,
@@ -111,12 +121,18 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
         const scared = !!danger && Math.hypot(danger.x - x, danger.z - z) < 3.4;
         const near = !scared && Math.hypot(player.x - x, player.z - z) < 2.8;
         person.speech.visible = near && !danger;
+        const turn = (heading: number) => {
+          const d = heading - root.rotation.y;
+          root.rotation.y +=
+            Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-delta * 9));
+        };
+        const clock = time + person.gait;
         if (scared) {
-          root.rotation.y = Math.atan2(x - danger.x, z - danger.z);
-          person.character.animate(delta, 0, true, time);
+          turn(Math.atan2(x - danger.x, z - danger.z));
+          person.character.animate(delta, 0, true, clock);
         } else if (near) {
-          root.rotation.y = Math.atan2(player.x - x, player.z - z);
-          person.character.animate(delta, 0, false, time);
+          turn(Math.atan2(player.x - x, player.z - z));
+          person.character.animate(delta, 0, false, clock);
         } else if (running) {
           person.offset += person.direction * person.speed * delta;
           if (Math.abs(person.offset) > person.limit) {
@@ -125,8 +141,8 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
           }
           const dx = person.lane.axis === "x" ? person.direction : 0;
           const dz = person.lane.axis === "z" ? person.direction : 0;
-          root.rotation.y = Math.atan2(dx, dz);
-          person.character.animate(delta, person.speed * 0.75, false, time);
+          turn(Math.atan2(dx, dz));
+          person.character.animate(delta, person.speed * 0.75, false, clock);
         }
         root.position.set(x, scared ? 0.7 : 0.1, z);
       }

@@ -74,7 +74,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     antialias: true,
     powerPreference: "high-performance",
   });
-  // Small screens start without shadows; slow devices step down further while playing.
+  // Small screens start with a smaller, less frequently refreshed shadow map.
   const governor = createQualityGovernor(innerWidth >= 900 ? "high" : "medium");
   let quality: QualityMode = "auto",
     tier = governor.tier;
@@ -82,7 +82,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Post-processing renders several passes per frame; count them all for the engineer HUD.
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
@@ -107,12 +107,14 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   controls.minDistance = 8;
   controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
   controls.update();
-  const ambient = new THREE.HemisphereLight(0xd7e4ff, 0xb29a86, 2.7);
+  const ambient = new THREE.HemisphereLight(0xd5e8ff, 0xa58c81, 2.7);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffe3bf, 3.5);
   sun.position.set(-25, 60, 25);
-  sun.castShadow = qualityTiers[tier].shadows;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true;
+  sun.shadow.autoUpdate=false;
+  let shadowTime=-Infinity;
+  sun.shadow.mapSize.setScalar(innerWidth < 900 ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {
     left: -58,
     right: 58,
@@ -121,7 +123,8 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     near: 0.1,
     far: 170,
   });
-  sun.shadow.bias = -0.0005;
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00023;
   sun.shadow.normalBias = 0.035;
   sun.shadow.radius = 3;
   scene.add(sun);
@@ -131,7 +134,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   buildWaterfront(scene,kit);
   const island = buildIsland(city, scene, kit);
   const district = buildDistrict(city, kit);
-  for(const tint of ["#254b47","#286471"]) glaze(kit.finish(tint,"glass"));
+  for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"));
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
@@ -717,12 +720,12 @@ void main() {
     tier = next;
     renderer.setPixelRatio(Math.min(devicePixelRatio, qualityTiers[tier].pixelRatio));
     composer?.setPixelRatio(renderer.getPixelRatio());
-    // Fewer shadow-casting lights recompiles the lit materials once, then skips the shadow pass.
-    sun.castShadow = qualityTiers[tier].shadows;
+    shadowTime=-Infinity;
   }
   function draw() {
     if (lost) return;
     viewLine.set(camera.position,controls.target);
+    crowd.clearView(viewLine,mode==="street"&&!activity);
     for(const trunk of trunks){
       viewLine.closestPointToPoint(trunk.position,true,closest);
       trunk.visible=mode!=="street" || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
@@ -732,6 +735,11 @@ void main() {
     const lift=Math.max(0,camera.position.y-5);
     fog.near=39+lift*1.55;
     fog.far=224+lift*1.95;
+    const now=performance.now();
+    if(now-shadowTime>=qualityTiers[tier].shadowInterval){
+      sun.shadow.needsUpdate=true;
+      shadowTime=now;
+    }
     renderer.info.reset();
     if (xray) {
       applyXray();
