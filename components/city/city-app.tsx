@@ -489,7 +489,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         className="city-canvas"
         tabIndex={0}
         role="application"
-        aria-label="Buildverse City. Drag to look around, scroll to zoom, use W A S D or arrow keys to walk, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
+        aria-label="Buildverse City. Click to capture the mouse, move to look around, Escape to release, scroll to zoom, use W A S D or arrow keys to walk, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
       />
       {!ready && !unavailable && (
         <div className="city-loading" role="status">
@@ -705,7 +705,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">Select a building to open it. Choose a floor for a different topic. Move with WASD or the arrows, drag to look around and press F near the pink car to drive.</p>
+            <p className="city-guide-touch">Walk with WASD or the arrows. Click to look around with the mouse, or drag on touchscreens. Esc releases the cursor. Press E at a door or tap Enter. Press F near the pink car to drive.</p>
           </div>
         </aside>
       )}
@@ -868,6 +868,9 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             <Footprints size={17} />
             <span>Walk</span>
           </button>
+          {snapshot.mode==="street"&&!snapshot.activity&&<button type="button" className="city-camera-mode" aria-pressed={!!snapshot.mouseLook} onClick={()=>engine.current?.toggleLook()}>
+            <span>{snapshot.mouseLook?"Esc · Cursor":"M · Look"}</span>
+          </button>}
           <button type="button" onClick={() => setDirectory(true)}>
             <Map size={17} />
             <span>Projects</span>
@@ -885,7 +888,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
                 SHIFT BOOST · SPACE HANDBRAKE
               </span>
             </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> Reset car</button></>
-          ) : snapshot.nearCar && snapshot.mode === "street" ? (
+          ) : snapshot.nearCar && !nearby && snapshot.mode === "street" ? (
             <button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Get in the car
               <CarFront size={14} />
@@ -903,7 +906,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           ) : (
             <span>
               {snapshot.mode === "street"
-                ? "WASD MOVE · SHIFT SPRINT · SPACE JUMP · F DRIVE"
+                ? "WASD MOVE · E ENTER · F DRIVE"
                 : "SELECT A BUILDING TO EXPLORE ITS FLOORS"}
             </span>
           )}

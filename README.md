@@ -42,7 +42,7 @@ from the renderer, so you can check every claim below yourself.
 ### Rendering
 
 The engine panel reports draw calls and frame time for the current view.
-The sun shadow map refreshes every frame at high quality, every 100 ms at
+The sun shadow map refreshes every 33 ms at high quality, every 100 ms at
 medium and every 300 ms at low. Contact shadows follow moving characters and cars.
 
 ## Architecture
@@ -103,7 +103,7 @@ active signal. Unlocks are saved in this browser when storage is available.
 | Q in Loom | Attach to a nearby building or jump off |
 | WASD on a wall | W/S climb or descend and A/D move sideways |
 
-Drag to look around. While suited, use the on-screen action buttons on touch
+Click the street or press **M** for mouse look. Press **Esc** or **M** to release the pointer. Drag to look around on a touchscreen. Use **E** or the Enter button at a door. The overview still supports direct selection. While suited, use the on-screen action buttons on touch
 devices. Exit the suit to resume the portfolio trail or drive.
 
 ## Run locally

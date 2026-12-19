@@ -48,7 +48,7 @@ export default function SuitHud({
       className="city-objective suit-panel"
       data-suit={g.suit}
       data-ready={g.progress === 1}
-      style={{ borderColor: jet ? "#53f9da" : "#c9a7ff" }}
+      style={{ borderColor: jet ? "#53f9da" : "#ff8793" }}
     >
       <button
         className="suit-exit"

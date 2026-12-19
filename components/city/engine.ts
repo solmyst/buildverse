@@ -45,6 +45,7 @@ import { createTraffic } from "./traffic";
 import { createSky } from "./sky";
 export type CitySnapshot = {
   gear?: SuitStatus;
+  mouseLook?: boolean;
   mode: "overview" | "street" | "room" | "building";
   position: CityPoint;
   nearby: string | null;
@@ -342,6 +343,45 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const still = () => blocked && !cinematic;
   let flight: { position: THREE.Vector3; target: THREE.Vector3; startPosition: THREE.Vector3; startTarget: THREE.Vector3; elapsed: number; duration: number; lift: number } | null = null;
   const raycaster = new THREE.Raycaster();
+  const actions: THREE.Object3D[]=[];
+  city.traverse(obj=>{if(obj.userData.action)actions.push(obj)});
+  const directoryTargets=[...actions,...Array.from(district.blocks.values(),block=>block.root)];
+  const looking=()=>document.pointerLockElement===canvas;
+  let dx=0,dy=0,lastPick=-Infinity;
+  let mousePress=false;
+  function releaseLook(){
+    dx=dy=0;
+    if(looking())document.exitPointerLock();
+  }
+  function lockChanged(){
+    dx=dy=0;
+    if(looking()&&(blocked||paused||mode!=="street"||cinematic||activity)){releaseLook();return}
+    controls.enableRotate=!looking();
+    controls.enablePan=!looking();
+    if(!looking())keys.clear();
+    pointerLeave();
+    update();
+  }
+  function toggleLook(){
+    if(looking()){releaseLook();return}
+    if(blocked||paused||cinematic||activity||mode!=="street"||!canvas.requestPointerLock)return;
+    canvas.focus({preventScroll:true});
+    canvas.requestPointerLock()?.catch(()=>options.onHover("Mouse capture unavailable · Drag to look around"));
+  }
+  function mouseMotion(event:MouseEvent){
+    if(!looking()||flight||blocked||paused)return;
+    dx+=event.movementX;dy+=event.movementY;
+    lastDrag=performance.now();
+  }
+  const orbit=new THREE.Spherical(),offsetLook=new THREE.Vector3();
+  function applyLook(){
+    if(!dx&&!dy)return;
+    orbit.setFromVector3(offsetLook.copy(camera.position).sub(controls.target));
+    orbit.theta-=dx*.0026;
+    orbit.phi=THREE.MathUtils.clamp(orbit.phi-dy*.0026,controls.minPolarAngle,controls.maxPolarAngle);
+    camera.position.copy(controls.target).add(offsetLook.setFromSpherical(orbit));
+    dx=dy=0;
+  }
   let press = { x: 0, y: 0 },
     dragged = false,
     lastHover = "";
@@ -359,6 +399,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     syncNames();
     options.onUpdate({
       gear: gear.status(),
+      mouseLook: looking(),
       mode,
       activity,
       nearbyActivity: mode === "street" && !activity ? nearestActivity(position.x, position.z) : null,
@@ -526,6 +567,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     keys.clear(); pad = { x: 0, z: 0 };
   }
   function startActivity(id: ActivityId) {
+    releaseLook();
     stopActivity();
     walk();
     returnPosition = { ...position };
@@ -535,6 +577,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function overview() {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -578,6 +621,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function inspect(id: string,chapter?:number) {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -603,6 +647,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function enter(id: string, floor: number) {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -744,13 +789,13 @@ void main() {
     if (xray) {
       applyXray();
       renderer.render(scene, camera);
-    } else if (inked() || night) effects().render();
+    } else if (inked() || (night && tier!=="low")) effects().render();
     else renderer.render(scene, camera);
   }
   function frame(time: number) {
     if (time - lastTime < 1000 / 60 - 1) return;
     const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
-    if (lastTime && quality === "auto") {
+    if (lastTime && quality === "auto" && !blocked) {
       const next = governor.sample(time - lastTime);
       if (next) applyQuality(next);
     }
@@ -791,6 +836,7 @@ void main() {
         (keys.has("s") || keys.has("arrowdown") ? 1 : 0) -
         (keys.has("w") || keys.has("arrowup") ? 1 : 0),
     };
+    applyLook();
     const azimuth = Math.atan2(
       camera.position.x - controls.target.x,
       camera.position.z - controls.target.z,
@@ -810,7 +856,7 @@ void main() {
         const shift=new THREE.Vector3(body.x-previous.x,body.y+(body.wall ? 1:1.35)-controls.target.y,body.z-previous.z);
         controls.target.add(shift);
         camera.position.add(shift);
-        if(!body.wall && time-lastDrag>1600 && !cameraPulled){
+        if(!looking() && !body.wall && time-lastDrag>1600 && !cameraPulled){
           // Pitch down with altitude while keeping the orbit under manual control.
           const lift=Math.min(1,body.y/12);
           const offset=camera.position.clone().sub(controls.target);
@@ -933,7 +979,7 @@ void main() {
       // Swing the camera behind the hero (or car) unless the visitor is steering it.
       const behind = wrapAngle(facing + Math.PI - azimuth);
       const reversing = driving && carState.speed < 0;
-      if (!gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
+      if (!looking() && !gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
         const offset = camera.position.clone().sub(controls.target);
         offset.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
@@ -1080,6 +1126,8 @@ void main() {
       return;
     const key = event.key.toLowerCase();
     if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.repeat){
+      if(key==="m"){toggleLook();return}
+      if(key==="escape"&&looking()){releaseLook();return}
       if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
       if(key==="v"&&(gear.rig||gear.hunting)){suitAction("exit");return}
       if(key==="q"&&gear.rig){suitAction("wall");return}
@@ -1103,7 +1151,7 @@ void main() {
     }
     if (key === "e" && !event.repeat && mode === "street" && !driving) {
       const nearby = nearestActivity(position.x, position.z);
-      if (nearby) { options.onActivity(nearby); return; }
+      if (nearby && !nearestDoor(position)) { options.onActivity(nearby); return; }
     }
     // Space still activates a focused button.
     if (!gear.rig && key === " " && (event.target as HTMLElement)?.closest("button,a")) return;
@@ -1137,6 +1185,7 @@ void main() {
     keys.delete(event.key.toLowerCase());
   }
   function blur() {
+    releaseLook();
     gear.blur();
     keys.clear();
     pad = { x: 0, z: 0 };
@@ -1145,16 +1194,21 @@ void main() {
     hoveredBuilding = null; lastHover = ""; options.onHover(""); syncNames();
   }
   function pointerDown(event: PointerEvent) {
+    if(looking())return;
+    mousePress=event.pointerType==="mouse"&&event.button===0;
     press = { x: event.clientX, y: event.clientY };
     lastDrag = performance.now();
     dragged = false;
     canvas.focus({ preventScroll: true });
   }
   function pointerMove(event: PointerEvent) {
+    if(looking())return;
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5)
       dragged = true;
     if (event.buttons) lastDrag = performance.now();
-    if (event.buttons || blocked || flight) return;
+    if (event.buttons || blocked || flight || mode==="street") return;
+    if (event.timeStamp-lastPick<65) return;
+    lastPick=event.timeStamp;
     const hit = pick(event);
     const object = hit?.object;
     let target: THREE.Object3D | null = object ?? null;
@@ -1190,7 +1244,7 @@ void main() {
       ),
       camera,
     );
-    const targets = room ? [room.root, ...city.children] : city.children;
+    const targets = room ? [room.root] : mode==="street" ? actions : directoryTargets;
     return raycaster.intersectObjects(targets, true).find((hit) => {
       let ancestor: THREE.Object3D | null = hit.object;
       while (ancestor) {
@@ -1204,9 +1258,10 @@ void main() {
     });
   }
   function click(event: MouseEvent) {
-    if (dragged || blocked || flight) return;
+    if (dragged || blocked || flight || looking()) return;
+    if(mode==="street" && mousePress && (driving||gear.rig||gear.hunting)){toggleLook();return}
     const hit = pick(event);
-    if (!hit) return;
+    if (!hit) {if(mode==="street"&&mousePress)toggleLook();return}
     let object: THREE.Object3D | null = hit.object;
     while (object && !object.userData.buildingId && !object.userData.action)
       object = object.parent;
@@ -1229,6 +1284,8 @@ void main() {
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerleave", pointerLeave);
   canvas.addEventListener("click", click);
+  document.addEventListener("pointerlockchange",lockChanged);
+  document.addEventListener("mousemove",mouseMotion);
   canvas.addEventListener("webglcontextlost", contextLost);
   window.addEventListener("keydown", keyDown);
   window.addEventListener("keyup", keyUp);
@@ -1238,6 +1295,7 @@ void main() {
   sync();
   update();
   return {
+    toggleLook,
     startActivity,
     toggleActivityView() { rides.toggleView(); update(); },
     boardActivity() { rides.board(); update(); },
@@ -1358,6 +1416,7 @@ void main() {
       blur();
     },
     setPaused(value: boolean) {
+      if(value)releaseLook();
       gear.pause(value);
       paused = value;
       if (value && flight) {
@@ -1382,6 +1441,7 @@ void main() {
       draw();
     },
     dispose() {
+    releaseLook();
       renderer.setAnimationLoop(null);
       resize.disconnect();
       intersection.disconnect();
@@ -1391,6 +1451,8 @@ void main() {
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("pointerleave", pointerLeave);
       canvas.removeEventListener("click", click);
+      document.removeEventListener("pointerlockchange",lockChanged);
+      document.removeEventListener("mousemove",mouseMotion);
       canvas.removeEventListener("webglcontextlost", contextLost);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);

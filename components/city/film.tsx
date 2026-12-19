@@ -142,7 +142,7 @@ export default function Film({
         </p>
         <h2 className="film-title">Explore the island</h2>
         <p className="film-line">
-          Walk or drive to a building and select it to read about my work. Each floor covers a different topic.
+          Walk up to a door and press E or tap Enter. Choose a floor to read about my work, or open Projects to browse directly.
         </p>
         <div className="actions">
           <a href="#city">

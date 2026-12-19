@@ -13,12 +13,43 @@ import type { Character } from "./characters";
 
 const colors = {
   kestrel: ["#f5f0df", "#153345", "#39ffdc"],
-  loom: ["#6637bf", "#151329", "#ffb746"],
+  loom: ["#d51532", "#201820", "#ffbb71"],
 };
 const storageKey = "buildverse-flight-locker-v1";
 function armor(kit: SceneKit, hero: Character, id: Suit) {
   const jet = id === "kestrel";
   const [paint, dark, light] = colors[id];
+  // A fine alternating twill is visible up close and mipmaps away at a distance.
+  function fabric() {
+    const data = new Uint8Array(64 * 64 * 4);
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++) {
+        const rib = (x + 2 * y) % 8 < 4;
+        const v = (rib ? 251 : 192) - ((x - y + 64) % 4) * 9;
+        data.set([v, v, v, 255], 4 * (x + 64 * y));
+      }
+    const weave = kit.track(new T.DataTexture(data, 64, 64));
+    weave.wrapS = weave.wrapT = T.RepeatWrapping;
+    weave.repeat.set(7, 3);
+    weave.generateMipmaps = true;
+    weave.minFilter = T.LinearMipmapLinearFilter;
+    weave.magFilter = T.LinearFilter;
+    weave.needsUpdate = true;
+    const cloth = (color: string) =>
+      kit.track(
+        new T.MeshPhysicalMaterial({
+          color,
+          map: weave,
+          bumpMap: weave,
+          bumpScale: 0.002,
+          roughness: 0.62,
+          sheen: 0.35,
+          sheenColor: new T.Color("#d79b98"),
+        }),
+      );
+    return { red: cloth(paint), black: cloth(dark) };
+  }
+  const cloth = jet ? null : fabric();
   const parts: { group: T.Group; start: T.Vector3; delay: number }[] = [];
   const fins: T.Group[] = [];
   const flares: T.Mesh[] = [];
@@ -48,8 +79,12 @@ function armor(kit: SceneKit, hero: Character, id: Suit) {
     tint: string,
     depth = 1,
   ) {
-    const m = kit.cylinder(parent, r, h, [0, y, 0], tint, 10, top);
-    m.material = kit.finish(tint, "metal");
+    const m = kit.cylinder(parent, r, h, [0, y, 0], tint, jet ? 10 : 24, top);
+    m.material = cloth
+      ? tint === paint
+        ? cloth.red
+        : cloth.black
+      : kit.finish(tint, "metal");
     m.scale.z = depth;
     return m;
   }
@@ -166,13 +201,37 @@ function armor(kit: SceneKit, hero: Character, id: Suit) {
     }
   }
   const helm = create("Head", 0.68);
-  kit.sphere(helm, 0.26, [0, 0.315, 0], dark).scale.set(0.93, 1.1, 1);
-  shell(helm, 0.47, 0.196, 0.255, 0.198, paint);
-  shell(helm, 0.149, 0.18, 0.145, 0.235, paint);
-  kit.sphere(helm, 0.235, [0, 0.333, 0.062], light).scale.set(1.03, 0.32, 0.98);
-  if (!jet)
-    for (const x of [-0.12, 0.12])
-      kit.box(helm, [0.08, 0.18, 0.1], [x, 0.57, 0], paint).rotation.z = x * 2;
+  if (cloth) {
+    const hood = kit.sphere(helm, 0.251, [0, 0.303, 0], paint);
+    hood.scale.set(0.87, 1.17, 0.956);
+    hood.material = cloth.red;
+    const visor = kit.sphere(helm, 0.217, [0, 0.326, 0.082], dark);
+    visor.scale.set(0.961, 0.399, 0.824);
+    visor.material = kit.finish("#231b21", "glass");
+    for (const side of [-1, 1]) {
+      const band = kit.box(
+        helm,
+        [0.028, 0.165, 0.083],
+        [side * 0.21, 0.303, 0.006],
+        dark,
+      );
+      band.material = cloth.black;
+      kit.box(
+        helm,
+        [0.016, 0.086, 0.032],
+        [side * 0.225, 0.31, 0.008],
+        light,
+        true,
+      );
+    }
+  } else {
+    kit.sphere(helm, 0.26, [0, 0.315, 0], dark).scale.set(0.93, 1.1, 1);
+    shell(helm, 0.47, 0.196, 0.255, 0.198, paint);
+    shell(helm, 0.149, 0.18, 0.145, 0.235, paint);
+    kit
+      .sphere(helm, 0.235, [0, 0.333, 0.062], light)
+      .scale.set(1.03, 0.32, 0.98);
+  }
   return (progress: number, flying: boolean, t: number) => {
     for (const part of parts) {
       const u = T.MathUtils.smoothstep(progress, part.delay, part.delay + 0.32);
@@ -217,7 +276,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
   marker.visible = false;
   const cable = new T.Mesh(
     kit.track(new T.CylinderGeometry(0.022, 0.022, 1, 6)),
-    kit.material("#ffcf59", true),
+    kit.material("#ffd084", true),
   );
   scene.add(cable);
   cable.visible = false;
