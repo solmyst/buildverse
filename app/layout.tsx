@@ -30,13 +30,13 @@ const fragmentMono = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://buildverse.anush.tech'),
   title: "Anush Gupta — Buildverse City",
-  description: "Explore Anush Gupta’s 3D portfolio city: project buildings, engineering floors, product decisions, and experience at Park+.",
+  description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
   alternates: {
     canonical: 'https://buildverse.anush.tech',
   },
   openGraph: {
     title: "Anush Gupta — Buildverse City",
-    description: "Explore Anush Gupta’s 3D portfolio city: project buildings, engineering floors, product decisions, and experience at Park+.",
+    description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
     url: "https://buildverse.anush.tech",
     siteName: "Anush Gupta Portfolio",
     locale: "en_US",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: ["/og.png"],
     title: "Anush Gupta — Buildverse City",
-    description: "Explore Anush Gupta’s 3D portfolio city: project buildings, engineering floors, product decisions, and experience at Park+.",
+    description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
   },
 };
 

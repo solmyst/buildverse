@@ -1,10 +1,34 @@
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
-// Flat matte clay: no photo textures on the ground.
+// Use world units so the paving joints continue across adjacent road meshes.
 export function streetMaterials(kit: SceneKit) {
-  const flat = (color: string) =>
-    kit.track(new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0 }));
-  return { asphalt: flat("#5d6068"), concrete: flat("#d6d0c4") };
+  function surface(name: string, span: number, gain: number) {
+    const map = kit.track(
+      new THREE.TextureLoader().load("/textures/" + name + ".jpg"),
+    );
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const m = kit.track(
+      new THREE.MeshStandardMaterial({ map, roughness: 0.84 }),
+    );
+    m.color.setScalar(gain);
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.span = { value: span };
+      shader.vertexShader =
+        "uniform float span;\n" +
+        shader.vertexShader.replace(
+          "#include <uv_vertex>",
+          `#include <uv_vertex>
+        vMapUv=(modelMatrix*vec4(position,1.)).xz/span;`,
+        );
+    };
+    return m;
+  }
+  return {
+    asphalt: surface("asphalt_02", 7, 0.82),
+    concrete: surface("concrete_pavement", 3.8, 1.84),
+  };
 }
 
 export function contactMaterial(kit: SceneKit) {
@@ -55,7 +79,11 @@ export function glaze(material: THREE.MeshStandardMaterial) {
  vec2 pane=fract(coords);
  float frame=step(.04,pane.x)*step(.08,pane.y)*step(pane.y,.94);
  float roomLight=fract(sin(dot(floor(coords),vec2(12.9898,78.233)))*43758.5453);
- diffuseColor.rgb*=mix(.24,.58+roomLight*.65,frame);
+ float blinds=step(.79,roomLight)*step(.57,pane.y)*step(.52,fract(pane.y*18.));
+ float edge=smoothstep(.08,.28,pane.y)*(1.-smoothstep(.8,.96,pane.y));
+ diffuseColor.rgb*=mix(.17,.45+roomLight*.7+blinds*.8,frame);
+ totalEmissiveRadiance+=frame*edge*vec3(.029,.056,.074)*(.3+.7*pane.y);
+
  totalEmissiveRadiance+=vec3(1.,.59,.23)*max(0.,emissive.g-.02)*18.*frame*step(.58,roomLight);
  `,
       );

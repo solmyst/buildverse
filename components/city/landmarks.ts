@@ -184,6 +184,8 @@ export function createLandmark(kit: SceneKit, root: THREE.Group, b: CityBuilding
     }
   }
   const roofY = 0.5 + n * floorHeight;
+  box(root, [w + .12, .16, d + .12], [0, roofY + .08, 0], ivory);
+  const startOfCrown = root.children.length;
   if (style === "orbit") {
     const dome = new THREE.Mesh(kit.track(new THREE.SphereGeometry(w * 0.43, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2)), kit.finish("#c3caca", "metal"));
     dome.position.y = roofY;
@@ -246,6 +248,13 @@ export function createLandmark(kit: SceneKit, root: THREE.Group, b: CityBuilding
   } else {
     box(root, [w * 0.6, 0.25, d * 0.6], [0, roofY, 0], ivory);
     foliage(root, 0, roofY + 0.2, 0, 0.65);
+  }
+  // Leave a walkable perimeter around the rooftop sculptures.
+  const inset = style === "orbit" ? .55 : style === "lotus" || style === "origami" ? .4 : .6;
+  for (const feature of root.children.slice(startOfCrown)) {
+    if (feature === root.children[startOfCrown] && style === "helix") continue;
+    feature.scale.multiplyScalar(inset);
+    feature.position.y = roofY + (feature.position.y - roofY) * inset;
   }
   // Merge static architecture by finish *within each floor*. This retains
   // floor-level ray picking while avoiding a draw call for every facade fin.

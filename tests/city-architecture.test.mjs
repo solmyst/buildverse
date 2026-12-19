@@ -70,6 +70,9 @@ test("static batching folds props per material and leaves moving parts alone", (
   assert.equal(result.before, 14);
   assert.equal(result.after, 3);
   assert.equal(live.children.length, 1, "live parts batch relative to themselves");
+  const cubes = live.children[0].geometry;
+  assert.equal(cubes.index.count, 72);
+  assert.equal(cubes.attributes.position.count, 48, "shared box vertices stay indexed");
   assert.equal(hidden.children.length, 1, "hidden parts may be revealed later");
   const bounds = new THREE.Box3().setFromObject(root);
   assert.deepEqual([bounds.min.x, bounds.max.x, bounds.max.y], [-0.5, 18.5, 6.5]);

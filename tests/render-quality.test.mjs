@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 const source = ts.transpileModule(readFileSync(new URL("../lib/render-quality.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
-const { createQualityGovernor } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+const { createQualityGovernor, createFramePacer } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 const run = (governor, interval, seconds) => {
   const changes = [];
   for (let t = 0; t < seconds * 1000; t += interval) { const next = governor.sample(interval); if (next) changes.push(next); }
@@ -26,4 +26,23 @@ test("quality ignores stalls and never steps back up", () => {
   assert.equal(governor.tier, "low");
   run(governor, 1000 / 60, 30);
   assert.equal(governor.tier, "low");
+});
+
+test("60 Hz pacing carries fractional refresh intervals across frames", () => {
+  for (const hz of [30, 60, 90, 120, 144, 165]) {
+    const pacer = createFramePacer();
+    let frames = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      if (pacer.ready(i * 1000 / hz)) frames++;
+    }
+    assert.equal(frames, Math.min(60, hz) * 10, String(hz));
+  }
+});
+
+test("late frames do not shift every deadline or trigger catch-up bursts", () => {
+  const pacer = createFramePacer();
+  const times = [0, 17, 33, 52, 66, 84, 100, 800, 801, 805, 817];
+  assert.deepEqual(times.filter(t => pacer.ready(t)), [0, 17, 33, 52, 66, 84, 100, 800, 817]);
+  pacer.reset();
+  assert.ok(pacer.ready(818));
 });

@@ -33,7 +33,7 @@ import GithubPulse from "@/components/city/github-pulse";
 import Film from "@/components/city/film";
 const City = dynamic(() => import("@/components/city/city-app"), {
   ssr: false,
-  loading: () => <div className="starting">Loading Buildverse…</div>,
+  loading: () => <div className="starting">Loading the island…</div>,
 });
 const tabs = ["Profile", "Projects", "Career", "Skills", "Contact"];
 const icons = [UserRound, FolderOpen, BriefcaseBusiness, Layers, Mail];
@@ -61,10 +61,10 @@ function Records({ tab }: { tab: number }) {
               <b>
                 {p.status} / {p.stack.join(" · ")}
               </b>
-              <p>{"idea" in p ? p.idea : p.userProblem}</p>
-              <p>{p.whatIBuilt}</p>
-              <p>{p.outcome}</p>
-              {"limits" in p && <p>{p.limits}</p>}
+              <h3>{"idea" in p ? "The idea" : "The problem"}</h3><p>{"idea" in p ? p.idea : p.userProblem}</p>
+              <h3>What I built</h3><p>{p.whatIBuilt}</p>
+              <h3>Result</h3><p>{p.outcome}</p>
+              {"limits" in p && <><h3>Current limits</h3><p>{p.limits}</p></>}
               {"decisions" in p &&
                 p.decisions.map((d) => (
                   <div key={d.id}>
@@ -126,7 +126,7 @@ function Records({ tab }: { tab: number }) {
     );
   return (
     <>
-      <p>Open to {personal.openTo}.</p>
+      <p>I’m looking for {personal.openTo}.</p>
       {Object.entries({
         [personal.email]: "mailto:" + personal.email,
         LinkedIn: personal.linkedin,
@@ -201,7 +201,7 @@ export default function Home() {
   const hero = (
     <>
       <div className="eyeline">
-        <span /> Player 01
+        <span /> Interactive portfolio
       </div>
       <h1>
         Anush
@@ -215,10 +215,10 @@ export default function Home() {
       <div className="actions">
         <a href="#city">
           <Gamepad2 />
-          Enter City
+          Enter city
         </a>
         <a href="#city/story">
-          My Story · 60s <ChevronRight />
+          60-second tour <ChevronRight />
         </a>
       </div>
       <GithubPulse />
@@ -254,7 +254,7 @@ export default function Home() {
         </button>
         <a href={personal.resume} target="_blank" rel="noreferrer">
           <Download />
-          Resume
+          Résumé PDF
         </a>
       </header>
       {film ? (

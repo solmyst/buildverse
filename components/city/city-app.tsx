@@ -160,7 +160,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     ) {
       const level = hireLevel(visited.length + 1);
       announce(
-        level === 5 ? "Hire level maxed" : "Hire level up",
+        level === 5 ? "All five stars earned" : "New star earned",
         level === 5
           ? "The Contact Terminal is waiting for you."
           : `${hireSteps[level] - visited.length - 1} more addresses to the next star`,
@@ -455,10 +455,10 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
       setMission({ index: mission.index + 1, stop: 0 });
       const upcoming = cityMissions[mission.index + 1];
       announce(
-        "Mission passed",
+        "Trail complete",
         upcoming
-          ? `${currentMission.title} · Respect + · next: ${upcoming.title}`
-          : `${currentMission.title} · Respect + · every mission complete`,
+          ? `${currentMission.title} · Next stop · ${upcoming.title}`
+          : `${currentMission.title} · Both trails complete`,
       );
     }
   }, [tour, snapshot.mode, waypointDistance < 3.4]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -489,7 +489,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         className="city-canvas"
         tabIndex={0}
         role="application"
-        aria-label="Buildverse City. Drag to look around, scroll to zoom, use W A S D or arrow keys to walk, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
+        aria-label="Buildverse City. Click to capture the mouse, move to look around, Escape to release, scroll to zoom, use W A S D or arrow keys to walk, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
       />
       {!ready && !unavailable && (
         <div className="city-loading" role="status">
@@ -531,17 +531,17 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         </button>
         <div className="city-top-location">
           <span className="city-signal" />
-          {active ? active.name : "A SOCIETY OF IDEAS"}
+          {active ? active.name : "BUILDVERSE ISLAND"}
           <small>
             {active
               ? `F${String(floor + 1).padStart(2, "0")} / ${snapshot.mode === "building" ? "EXTERIOR" : "INTERIOR"}`
-              : "EST. 2023 · ALWAYS BUILDING"}
+              : "INTERACTIVE PORTFOLIO"}
           </small>
         </div>
         <button
           type="button"
           className="city-hire"
-          aria-label={`Hire level ${hireLevel(visited.length)} of 5. Open contact card`}
+          aria-label={`Exploration progress ${hireLevel(visited.length)} of 5. Open contact card`}
           onClick={() => setHire(true)}
         >
           <span>
@@ -553,7 +553,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
               />
             ))}
           </span>
-          <small>HIRE LEVEL</small>
+          <small>CONTACT</small>
         </button>
           <button type="button" className="city-weather-control" aria-pressed={living} aria-label="Automatic simulated weather and day cycle" onClick={() => setLiving(!living)}>
             {living && snapshot.weather ? `SIM · ${String(Math.floor(snapshot.weather.hour)).padStart(2, "0")}:${String(Math.floor(snapshot.weather.hour % 1 * 60)).padStart(2, "0")} · ${snapshot.weather.temperature}°C · ${snapshot.weather.condition}` : "Live world"}
@@ -609,14 +609,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           >
             <Info size={18} />
           </button>
-          <button className="city-quick-portfolio" onClick={startTour}><Play size={14}/>Story<span className="city-quick-label"> · 60s</span></button>
+          <button className="city-quick-portfolio" onClick={startTour}><Play size={14}/>Tour<span className="city-quick-label"> · 60s</span></button>
           <a
             href={personal.resume}
             target="_blank"
             rel="noopener noreferrer"
             className="city-resume"
           >
-            Resume
+            Résumé
             <ArrowUpRight size={14} />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
@@ -643,14 +643,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           </p>
           <ol className="city-title-steps">
             <li><b>1</b> Pick a building</li>
-            <li><b>2</b> Its project story opens</li>
-            <li><b>3</b> Hit “Next project”</li>
+            <li><b>2</b> Choose a floor</li>
+            <li><b>3</b> Read the details</li>
           </ol>
           <a href="https://anush.tech/" className="city-recruiter-link">Short on time? Read my quick portfolio ↗</a>
           <div className="city-title-actions">
             <button type="button" className="city-play" onClick={startJourney}>
               <Play size={18} />
-              Enter the district
+              Explore the city
               <kbd>ENTER</kbd>
             </button>
             <button
@@ -667,7 +667,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           </button>
           <p className="city-title-hint">
             <button type="button" className="city-recruiter-link" onClick={() => { startJourney(); setTerminal(true); }}>
-              <kbd>/</kbd> Prefer a terminal? Type <code>help</code>, or just click.
+              <kbd>/</kbd> Open the terminal and type <code>help</code> for commands.
             </button>
           </p>
           <GithubPulse />
@@ -698,14 +698,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           <div className="city-guide-avatar" aria-hidden="true">✳</div>
           <div className="city-guide-copy">
             <p>ANUSH GUPTA　/　INTERACTIVE RÉSUMÉ</p>
-            <h2 id="guide-heading">Follow my journey in 60 seconds</h2>
-            <p>Start on campus, see how my team grew insurance sales at Park+, then try the voice products I built. The camera takes you there. Pause at any stop for the full story.</p>
+            <h2 id="guide-heading">Explore my portfolio</h2>
+            <p>Take a 60-second tour of my Park+ internships and voice projects, browse the case studies directly, or explore the island on your own.</p>
             <div className="city-guide-actions">
-              <button onClick={startTour}>▶ Start my story</button>
+              <button onClick={startTour}>▶ Watch the tour</button>
               <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
               <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
             </div>
-            <p className="city-guide-touch">On foot, tap a building or press E at its door. Press F to drive or C for a close-up. G plays the greeting. R resets the car. Press 1 to fly or 2 to swing: find the suit first, V takes it off. The Story button brings you back to the tour. Press / for the terminal. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
+            <p className="city-guide-touch">Walk with WASD or the arrows. Click to look around with the mouse, or drag on touchscreens. Esc releases the cursor. Press E at a door or tap Enter. Press F near the pink car to drive. Press 1 to find the flight suit or 2 to find the swing suit. Press V to take it off. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
           </div>
         </aside>
       )}
@@ -729,7 +729,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
                   : "YOU ARE INSIDE"}
               </small>
               <strong>{active.name}</strong>
-              <small>{active.floors[floor]} · Choose floor</small>
+              <small>{active.floors[floor]} · Choose a floor</small>
             </span>
             {expanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
           </button>
@@ -868,6 +868,9 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             <Footprints size={17} />
             <span>Walk</span>
           </button>
+          {snapshot.mode==="street"&&!snapshot.activity&&<button type="button" className="city-camera-mode" aria-pressed={!!snapshot.mouseLook} onClick={()=>engine.current?.toggleLook()}>
+            <span>{snapshot.mouseLook?"Esc · Cursor":"M · Look"}</span>
+          </button>}
           <button type="button" onClick={() => setDirectory(true)}>
             <Map size={17} />
             <span>Projects</span>
@@ -878,14 +881,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           </button>
         </div>
         <div className="city-interact" style={suited?{display:"none"}:undefined}>
-          {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "SEATED" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
+          {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "ON BOARD" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
             <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
                 SHIFT BOOST · SPACE HANDBRAKE
               </span>
             </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> Reset car</button></>
-          ) : snapshot.nearCar && snapshot.mode === "street" ? (
+          ) : snapshot.nearCar && !nearby && snapshot.mode === "street" ? (
             <button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Get in the car
               <CarFront size={14} />
@@ -903,8 +906,8 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           ) : (
             <span>
               {snapshot.mode === "street"
-                ? "WASD MOVE · SHIFT SPRINT · SPACE JUMP · F DRIVE"
-                : "SELECT A BUILDING OR A FACADE FLOOR TO ENTER"}
+                ? "WASD MOVE · E ENTER · F DRIVE"
+                : "SELECT A BUILDING TO EXPLORE ITS FLOORS"}
             </span>
           )}
         </div>

@@ -44,12 +44,12 @@ export default function CityDirectory({
       side="directory"
     >
       <div className="directory-intro">
-        <p className="city-kicker">ANUSH’S DATA SOCIETY</p>
+        <p className="city-kicker">BUILDVERSE ISLAND</p>
         <h2>
           Projects and places
         </h2>
-        <p>Pick a project to read what I built, or explore a place in the city.</p>
-        <a href="https://anush.tech/" className="city-recruiter-link">Prefer a quick read? Projects, experience & resume ↗</a>
+        <p>Choose a project for the full case study. Select Life & work for my education, internships and skills.</p>
+        <a href="https://anush.tech/" className="city-recruiter-link">Open my text portfolio ↗</a>
       </div>
       <div className="directory-controls">
         <label>
@@ -110,7 +110,7 @@ export default function CityDirectory({
       </div>
       {results.length === 0 && places.length === 0 && (
         <div className="directory-empty">
-          <p>No address found.</p>
+          <p>No matches. Try a project name or clear the filters.</p>
           <button
             type="button"
             onClick={() => {
@@ -128,8 +128,7 @@ export default function CityDirectory({
       </div>
       <button type="button" className="city-secondary" onClick={onJournal}>Open discovery journal</button>
       <p className="directory-note">
-        The directory also works when the 3D view is unavailable. Every
-        destination’s written content is accessible here.
+        You can read every case study here without loading the 3D city.
       </p>
     </CityDialog>
   );

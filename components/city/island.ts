@@ -47,8 +47,25 @@ export function buildIsland(
     ).material = asphalt;
   }
   for (let i = -39; i <= 39; i += 3) {
+    if(Math.abs(i)<3 || Math.abs(i)===15)continue;
     kit.box(city, [0.08, 0.012, 1.2], [0, 0.101, i], paint);
     kit.box(city, [1.2, 0.012, 0.08], [i, 0.102, 0], paint);
+  }
+  // Leave the junctions open. Set drains in the gutters alongside the curb stones.
+  for(const side of [-1,1]){
+    for(let p=-40;p<=40;p++){
+      if(Math.abs(p)<=3 || Math.abs(Math.abs(p)-15)<=2)continue;
+      for(const across of [false,true]){
+        const place=(r:number,h:number,w:number,d:number,color:string)=>{
+          kit.box(city,across?[d,h,w]:[w,h,d],across?[p,.05+h/2,r*side]:[r*side,.05+h/2,p],color);
+        };
+        place(3.08,.116,.171,.983,p%3?"#b2ada2":"#c5bfb3");
+        if(p%9===0){
+          place(2.755,.055,.271,.55,"#303439");
+          for(let j=0;j<5;j++)place(2.65+j*.052,.062,.018,.496,"#66635e");
+        }
+      }
+    }
   }
   // Ring highway with a dashed centre line.
   for (const side of [-1, 1]) {
@@ -66,7 +83,8 @@ export function buildIsland(
     ).material = asphalt;
     for (let i = -ringRoad + 2; i <= ringRoad - 2; i += 3) {
       kit.box(city, [1.2, 0.012, 0.08], [i, 0.104, side * ringRoad], paint);
-      kit.box(city, [0.08, 0.012, 1.2], [side * ringRoad, 0.105, i], paint);
+      if(Math.abs(i)<3 || Math.abs(i)===15)continue;
+    kit.box(city, [0.08, 0.012, 1.2], [side * ringRoad, 0.105, i], paint);
     }
   }
   // Street lamps on the inner kerb of the highway; their heads glow at night.
@@ -128,11 +146,16 @@ export function buildIsland(
   );
   oceanMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.uWaves = waves;
-    shader.vertexShader = shader.vertexShader
+    shader.fragmentShader="varying vec2 seaPosition; uniform float uWaves;\n"+shader.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+      vec2 sea=seaPosition;
+      float wave=sin(sea.x*5.+uWaves+sin(sea.y*9.))*.05+sin(sea.y*12.-uWaves*1.6)*.042;
+      wave*=1.-smoothstep(.08,.44,length(fwidth(sea))); normal=normalize(normal+vec3(wave*.7,wave,0.));
+    `);
+    shader.vertexShader = "varying vec2 seaPosition;\n"+shader.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uWaves;")
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\ntransformed.z += sin(position.x * 0.09 + uWaves) * 0.22 + cos(position.y * 0.12 + uWaves * 0.8) * 0.18;",
+        "#include <begin_vertex>\nseaPosition=position.xy; transformed.z += sin(position.x * 0.09 + uWaves) * 0.22 + cos(position.y * 0.12 + uWaves * 0.8) * 0.18;",
       );
   };
   const ocean = new THREE.Mesh(

@@ -8,7 +8,11 @@ export function createSceneKit() {
     resources.push(resource);
     return resource;
   };
-  const cube = track(new RoundedBoxGeometry(1, 1, 1, 2, 0.045));
+  const cube=track(new THREE.BoxGeometry());
+  const softCube=track(new RoundedBoxGeometry(1,1,1,1,.032));
+  const stucco=track(typeof Image==="undefined"?new THREE.Texture():new THREE.TextureLoader().load("/textures/rough_plaster_03.jpg"));
+  stucco.wrapS=stucco.wrapT=THREE.RepeatWrapping;
+  stucco.colorSpace=THREE.SRGBColorSpace;
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const labels = new Map<string, THREE.Texture>();
   const finishes = new Map<string, THREE.MeshStandardMaterial>();
@@ -41,7 +45,19 @@ export function createSceneKit() {
       ...(kind === "stone" || kind === "wood" ? { roughnessMap: roughness } : {}),
       ...(kind === "glass" ? { emissive: color, emissiveIntensity: 0.12 } : {}),
     })));
-    return finishes.get(key)!;
+    const m=finishes.get(key)!;
+    if(kind==="stone"&&!m.map){
+      m.map=stucco;
+      m.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>
+          vec3 p=(modelMatrix*vec4(position,1.)).xyz;
+          vec3 axis=abs(normalize(mat3(modelMatrix)*normal));
+          vMapUv=(axis.y>.7?p.xz:vec2(axis.x>axis.z?p.z:p.x,p.y))*.33;`);
+        shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",
+          "diffuseColor.rgb*=.8+.78*texture2D(map,vMapUv).rgb;");
+      };
+    }
+    return m;
   }
   function material(color: string, emissive = false) {
     const key = color + emissive;
@@ -66,7 +82,7 @@ export function createSceneKit() {
     color: string,
     emissive = false,
   ) {
-    const mesh = new THREE.Mesh(cube, material(color, emissive));
+    const mesh = new THREE.Mesh(Math.max(...size)<.55?softCube:cube, material(color, emissive));
     mesh.scale.set(...size);
     mesh.position.set(...position);
     mesh.castShadow = true;
@@ -224,6 +240,17 @@ export function createSceneKit() {
     texture.anisotropy = 8;
     return texture;
   }
+  function indexedCopy(geometry: THREE.BufferGeometry) {
+    // Preserve vertex sharing in both the colour and shadow passes.
+    const source = geometry.clone();
+    if (!source.index) {
+      const count = source.getAttribute("position").count;
+      const indices = count >= 65535 ? new Uint32Array(count) : new Uint16Array(count);
+      for (let i = 0; i < count; i++) indices[i] = i;
+      source.setIndex(new THREE.BufferAttribute(indices, 1));
+    }
+    return source;
+  }
   // Folds static meshes into one draw call per material under their nearest anchor:
   // the root, a pick target (userData.buildingId/action), or anything marked
   // userData.batch = "live" because code moves, swaps or toggles it after build.
@@ -252,7 +279,7 @@ export function createSceneKit() {
         ) {
           before++;
           if (!inverses.has(anchor)) inverses.set(anchor, anchor.matrixWorld.clone().invert());
-          const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+          const source = indexedCopy(mesh.geometry);
           source.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverses.get(anchor)!, mesh.matrixWorld));
           const key = [anchor.id, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Object.keys(source.attributes).sort()].join();
           const entry = batches.get(key) ?? { anchor, material: mesh.material, mesh, geometries: [] };
@@ -271,6 +298,7 @@ export function createSceneKit() {
       if (merged !== geometries[0]) geometries.forEach((geometry) => geometry.dispose());
       if (!merged) throw new Error(`Cannot batch meshes of material ${material.name || material.uuid}`);
       const batchMesh = new THREE.Mesh(track(merged), material);
+      batchMesh.matrixAutoUpdate = false; // Identity in the moving anchor’s space.
       batchMesh.castShadow = mesh.castShadow;
       batchMesh.receiveShadow = mesh.receiveShadow;
       anchor.add(batchMesh);
@@ -298,6 +326,7 @@ export function createSceneKit() {
   return {
     track,
     batch,
+    indexedCopy,
     box,
     cylinder,
     sphere,

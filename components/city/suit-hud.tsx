@@ -48,7 +48,7 @@ export default function SuitHud({
       className="city-objective suit-panel"
       data-suit={g.suit}
       data-ready={g.progress === 1}
-      style={{ borderColor: jet ? "#53f9da" : "#c9a7ff" }}
+      style={{ borderColor: jet ? "#53f9da" : "#ff8793" }}
     >
       <button
         className="suit-exit"
@@ -86,8 +86,8 @@ export default function SuitHud({
             {jet
               ? "WASD steer · Space rise · Shift descend"
               : g.state === "Climbing"
-                ? "W/S climb · A/D traverse · Q jump off"
-                : "Hold Space to swing, release to coast. Q attaches to a nearby wall."}
+                ? "Hold W to reach the roof · A/D move sideways · Q jump off"
+                : g.state==="Rooftop" ? "Release the climb keys, then walk with WASD or hold Space to swing." : "Hold Space to swing between buildings. Release to coast. Q grabs a wall."}
           </p>
           <div>
             {hold("primary", jet ? "Rise" : "Swing")}

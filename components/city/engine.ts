@@ -14,7 +14,7 @@ import { createSakuraValley } from "./sakura-valley";
 import { cityWeather } from "@/lib/city-weather";
 import { createConstruction } from "./construction";
 import { createWeather } from "./weather";
-import { createQualityGovernor, qualityTiers, type QualityMode, type QualityTier } from "@/lib/render-quality";
+import { createFramePacer, createQualityGovernor, qualityTiers, type QualityMode, type QualityTier } from "@/lib/render-quality";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -45,6 +45,7 @@ import { createTraffic } from "./traffic";
 import { createSky } from "./sky";
 export type CitySnapshot = {
   gear?: SuitStatus;
+  mouseLook?: boolean;
   mode: "overview" | "street" | "room" | "building";
   position: CityPoint;
   nearby: string | null;
@@ -74,7 +75,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     antialias: true,
     powerPreference: "high-performance",
   });
-  // Small screens start without shadows; slow devices step down further while playing.
+  // Small screens start with a smaller, less frequently refreshed shadow map.
   const governor = createQualityGovernor(innerWidth >= 900 ? "high" : "medium");
   let quality: QualityMode = "auto",
     tier = governor.tier;
@@ -82,7 +83,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Post-processing renders several passes per frame; count them all for the engineer HUD.
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
@@ -107,12 +108,14 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   controls.minDistance = 8;
   controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
   controls.update();
-  const ambient = new THREE.HemisphereLight(0xd7e4ff, 0xb29a86, 2.7);
+  const ambient = new THREE.HemisphereLight(0xd5e8ff, 0xa58c81, 2.7);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffe3bf, 3.5);
   sun.position.set(-25, 60, 25);
-  sun.castShadow = qualityTiers[tier].shadows;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true;
+  sun.shadow.autoUpdate=false;
+  let shadowTime=-Infinity;
+  sun.shadow.mapSize.setScalar(innerWidth < 900 ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {
     left: -58,
     right: 58,
@@ -121,7 +124,8 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     near: 0.1,
     far: 170,
   });
-  sun.shadow.bias = -0.0005;
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00023;
   sun.shadow.normalBias = 0.035;
   sun.shadow.radius = 3;
   scene.add(sun);
@@ -131,7 +135,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   buildWaterfront(scene,kit);
   const island = buildIsland(city, scene, kit);
   const district = buildDistrict(city, kit);
-  for(const tint of ["#254b47","#286471"]) glaze(kit.finish(tint,"glass"));
+  for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"));
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
@@ -222,33 +226,20 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let preferredDistance = 10,
     cameraPulled = false;
   // Pull the camera in front of any building between it and the hero, then let it ease back out.
-  function avoidWalls() {
+  const lead=new THREE.Vector3(), shift=new THREE.Vector3(), suitOrbit=new THREE.Vector3();
+  function avoidWalls(dt=1/60) {
     const offset = camera.position.clone().sub(controls.target);
     if (!cameraPulled) preferredDistance = offset.length();
     cameraRay.set(controls.target, offset.clone().normalize());
     let nearest = preferredDistance;
     for (const box of blockers)
-      if (cameraRay.intersectBox(box, cameraHit))
+      if (!(gear.rig && box.containsPoint(controls.target)) && cameraRay.intersectBox(box, cameraHit))
         nearest = Math.min(nearest, cameraHit.distanceTo(controls.target) - 0.4);
-    // Swing around a corner instead of pushing the camera into the backpack.
-    if (gear.rig && gear.rig.y > 0 && nearest < 4) {
-      const axis = new THREE.Vector3(0, 1, 0);
-      for (const angle of [.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2,Math.PI]) {
-        const direction = offset.clone().normalize().applyAxisAngle(axis, angle);
-        cameraRay.set(controls.target, direction);
-        if (blockers.some(box => !box.containsPoint(controls.target) &&
-          cameraRay.intersectBox(box, cameraHit) && cameraHit.distanceTo(controls.target) < 5.4)) continue;
-        camera.position.copy(controls.target).addScaledVector(direction,5);
-        camera.lookAt(controls.target);
-        cameraPulled=false;
-        return;
-      }
-    }
     const current = offset.length();
     const next =
       nearest < preferredDistance
         ? Math.max(1.6, nearest)
-        : current + (preferredDistance - current) * 0.15;
+        : current + (preferredDistance - current) * (1-Math.exp(-10*dt));
     cameraPulled = next < preferredDistance - 0.05;
     camera.position.copy(controls.target).add(offset.setLength(next));
   }
@@ -339,6 +330,45 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const still = () => blocked && !cinematic;
   let flight: { position: THREE.Vector3; target: THREE.Vector3; startPosition: THREE.Vector3; startTarget: THREE.Vector3; elapsed: number; duration: number; lift: number } | null = null;
   const raycaster = new THREE.Raycaster();
+  const actions: THREE.Object3D[]=[];
+  city.traverse(obj=>{if(obj.userData.action)actions.push(obj)});
+  const directoryTargets=[...actions,...Array.from(district.blocks.values(),block=>block.root)];
+  const looking=()=>document.pointerLockElement===canvas;
+  let dx=0,dy=0,lastPick=-Infinity;
+  let mousePress=false;
+  function releaseLook(){
+    dx=dy=0;
+    if(looking())document.exitPointerLock();
+  }
+  function lockChanged(){
+    dx=dy=0;
+    if(looking()&&(blocked||paused||mode!=="street"||cinematic||activity)){releaseLook();return}
+    controls.enableRotate=!looking();
+    controls.enablePan=!looking();
+    if(!looking())keys.clear();
+    pointerLeave();
+    update();
+  }
+  function toggleLook(){
+    if(looking()){releaseLook();return}
+    if(blocked||paused||cinematic||activity||mode!=="street"||!canvas.requestPointerLock)return;
+    canvas.focus({preventScroll:true});
+    canvas.requestPointerLock()?.catch(()=>options.onHover("Mouse capture unavailable · Drag to look around"));
+  }
+  function mouseMotion(event:MouseEvent){
+    if(!looking()||flight||blocked||paused)return;
+    dx+=event.movementX;dy+=event.movementY;
+    lastDrag=performance.now();
+  }
+  const orbit=new THREE.Spherical(),offsetLook=new THREE.Vector3();
+  function applyLook(){
+    if(!dx&&!dy)return;
+    orbit.setFromVector3(offsetLook.copy(camera.position).sub(controls.target));
+    orbit.theta-=dx*.0026;
+    orbit.phi=THREE.MathUtils.clamp(orbit.phi-dy*.0026,controls.minPolarAngle,controls.maxPolarAngle);
+    camera.position.copy(controls.target).add(offsetLook.setFromSpherical(orbit));
+    dx=dy=0;
+  }
   let press = { x: 0, y: 0 },
     dragged = false,
     lastHover = "";
@@ -356,6 +386,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     syncNames();
     options.onUpdate({
       gear: gear.status(),
+      mouseLook: looking(),
       mode,
       activity,
       nearbyActivity: mode === "street" && !activity ? nearestActivity(position.x, position.z) : null,
@@ -417,6 +448,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   function stopGear(){
     if(!gear.rig&&!gear.hunting)return;
     const body=gear.rig;
+    lead.set(0,0,0);
     const safe=gear.clear();
     // Over open street, drop from where you are instead of snapping to the last ground spot.
     if(body&&body.y>0.2&&!isBlocked(body,0.46)){
@@ -529,6 +561,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     keys.clear(); pad = { x: 0, z: 0 };
   }
   function startActivity(id: ActivityId) {
+    releaseLook();
     stopActivity();
     walk();
     returnPosition = { ...position };
@@ -538,6 +571,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function overview() {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -581,6 +615,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function inspect(id: string,chapter?:number) {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -606,6 +641,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function enter(id: string, floor: number) {
+    releaseLook();
     stopGear();
     stopActivity();
     parkHero();
@@ -723,12 +759,12 @@ void main() {
     tier = next;
     renderer.setPixelRatio(Math.min(devicePixelRatio, qualityTiers[tier].pixelRatio));
     composer?.setPixelRatio(renderer.getPixelRatio());
-    // Fewer shadow-casting lights recompiles the lit materials once, then skips the shadow pass.
-    sun.castShadow = qualityTiers[tier].shadows;
+    shadowTime=-Infinity;
   }
   function draw() {
     if (lost) return;
     viewLine.set(camera.position,controls.target);
+    crowd.clearView(viewLine,mode==="street"&&!activity);
     for(const trunk of trunks){
       viewLine.closestPointToPoint(trunk.position,true,closest);
       trunk.visible=mode!=="street" || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
@@ -738,17 +774,26 @@ void main() {
     const lift=Math.max(0,camera.position.y-5);
     fog.near=39+lift*1.55;
     fog.far=224+lift*1.95;
+    const now=performance.now();
+    if(now-shadowTime>=qualityTiers[tier].shadowInterval){
+      sun.shadow.needsUpdate=true;
+      shadowTime=now;
+    }
     renderer.info.reset();
     if (xray) {
       applyXray();
       renderer.render(scene, camera);
-    } else if (inked() || night) effects().render();
+    } else if (inked() || (night && tier!=="low")) effects().render();
     else renderer.render(scene, camera);
   }
+  const pacer = createFramePacer();
+  const intervals = new Float32Array(120);
+  let intervalCount = 0;
   function frame(time: number) {
-    if (time - lastTime < 1000 / 60 - 1) return;
+    if (!pacer.ready(time)) return;
     const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
-    if (lastTime && quality === "auto") {
+    if (lastTime) intervals[intervalCount++ % intervals.length] = time - lastTime;
+    if (lastTime && quality === "auto" && !blocked) {
       const next = governor.sample(time - lastTime);
       if (next) applyQuality(next);
     }
@@ -789,6 +834,7 @@ void main() {
         (keys.has("s") || keys.has("arrowdown") ? 1 : 0) -
         (keys.has("w") || keys.has("arrowup") ? 1 : 0),
     };
+    applyLook();
     const azimuth = Math.atan2(
       camera.position.x - controls.target.x,
       camera.position.z - controls.target.z,
@@ -805,26 +851,26 @@ void main() {
       jumpY=jumpSpeed=0;
       velocity.set(0,0);
       if(!flight){
-        const shift=new THREE.Vector3(body.x-previous.x,body.y+(body.wall ? 1:1.35)-controls.target.y,body.z-previous.z);
-        controls.target.add(shift);
+        const wall=body.wall ?? body.mantle;
+        const speed=Math.hypot(body.vx,body.vz);
+        const ease=1-Math.exp(-delta*6);
+        const lookAhead=preference.matches ? 0 : .085;
+        lead.x+=(body.vx*lookAhead-lead.x)*ease;
+        lead.z+=(body.vz*lookAhead-lead.z)*ease;
+        shift.set(body.x+lead.x-controls.target.x,
+          (body.y+1.18+body.vy*.078-controls.target.y)*(1-Math.exp(-delta*10)),
+          body.z+lead.z-controls.target.z);
         camera.position.add(shift);
-        if(!body.wall && time-lastDrag>1600 && !cameraPulled){
-          // Pitch down with altitude while keeping the orbit under manual control.
+        controls.target.add(shift);
+        if(!looking() && (wall || time-lastDrag>1600) && !cameraPulled){
           const lift=Math.min(1,body.y/12);
-          const offset=camera.position.clone().sub(controls.target);
-          const pitch=.22+.54*lift;
-          const radius=5.6+2.4*lift;
-          offset.y=0;
-          offset.setLength(radius*Math.cos(pitch));
-          offset.y=radius*Math.sin(pitch);
-          camera.position.lerp(offset.add(controls.target),1-Math.exp(-4*delta));
+          const pitch=wall ? .14 : .21+.27*lift;
+          const radius=wall ? 5.4 : 5.6+1.2*lift+speed*.095;
+          const heading=wall ? Math.atan2(wall.axis==="x"?wall.sign:0,wall.axis==="z"?wall.sign:0) : azimuth;
+          const angle=azimuth+wrapAngle(heading-azimuth)*ease;
+          suitOrbit.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle));
+          camera.position.lerp(suitOrbit.multiplyScalar(radius).add(controls.target),wall?1:1-Math.exp(-4*delta));
         }
-        if(body.wall){
-          camera.position.copy(controls.target);
-          camera.position[body.wall.axis]+=body.wall.sign*5;
-          camera.position.y+=1;
-        }
-        controls.update();
       }
     } else if (driving) {
       gestureStart=-10;
@@ -931,7 +977,7 @@ void main() {
       // Swing the camera behind the hero (or car) unless the visitor is steering it.
       const behind = wrapAngle(facing + Math.PI - azimuth);
       const reversing = driving && carState.speed < 0;
-      if (!gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
+      if (!looking() && !gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
         const offset = camera.position.clone().sub(controls.target);
         offset.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
@@ -943,15 +989,15 @@ void main() {
     }
     player.position.set(
       position.x,
-      (room ? room.floorY + 0.18 : groundY) + jumpY + (gear.rig?.y??0),
+      (room ? room.floorY + 0.18 : groundY) + jumpY + (gear.rig ? gear.rig.y+.8*(1-Math.cos(player.rotation.x)):0),
       position.z,
     );
     gear.drawCable();
-    footShadow.visible=!gear.rig?.y && player.visible && !activity && !room;
-    footShadow.position.set(position.x,.122,position.z);
+    footShadow.visible=(!gear.rig || gear.rig.grounded) && player.visible && !activity && !room;
+    footShadow.position.set(position.x,.122+(gear.rig?.y??0),position.z);
     const fov = preference.matches
       ? 48
-      : driving
+      : gear.rig ? 48+Math.min(9,Math.hypot(gear.rig.vx,gear.rig.vz)*.5) : driving
         ? 48 + Math.min(Math.abs(carState.speed), 30) * 0.4
         : sprinting
           ? 58
@@ -1018,7 +1064,7 @@ void main() {
     }
     controls.autoRotate = preview && !preference.matches;
     if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
-    if (mode === "street" && !flight && !activity && !cinematic) avoidWalls();
+    if (mode === "street" && !flight && !activity && !cinematic) avoidWalls(delta);
     draw();
     frames++;
     busy += performance.now() - started;
@@ -1032,6 +1078,8 @@ void main() {
   function sync() {
     renderer.setAnimationLoop(null);
     lastTime = 0;
+    pacer.reset();
+    intervalCount = 0;
     if (lost) return;
     draw();
     if (visible && !document.hidden && !paused)
@@ -1078,6 +1126,8 @@ void main() {
       return;
     const key = event.key.toLowerCase();
     if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.repeat){
+      if(key==="m"){toggleLook();return}
+      if(key==="escape"&&looking()){releaseLook();return}
       if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
       if(key==="v"&&(gear.rig||gear.hunting)){suitAction("exit");return}
       if(key==="q"&&gear.rig){suitAction("wall");return}
@@ -1101,7 +1151,7 @@ void main() {
     }
     if (key === "e" && !event.repeat && mode === "street" && !driving) {
       const nearby = nearestActivity(position.x, position.z);
-      if (nearby) { options.onActivity(nearby); return; }
+      if (nearby && !nearestDoor(position)) { options.onActivity(nearby); return; }
     }
     // Space still activates a focused button.
     if (!gear.rig && key === " " && (event.target as HTMLElement)?.closest("button,a")) return;
@@ -1135,6 +1185,7 @@ void main() {
     keys.delete(event.key.toLowerCase());
   }
   function blur() {
+    releaseLook();
     gear.blur();
     keys.clear();
     pad = { x: 0, z: 0 };
@@ -1143,16 +1194,21 @@ void main() {
     hoveredBuilding = null; lastHover = ""; options.onHover(""); syncNames();
   }
   function pointerDown(event: PointerEvent) {
+    if(looking())return;
+    mousePress=event.pointerType==="mouse"&&event.button===0;
     press = { x: event.clientX, y: event.clientY };
     lastDrag = performance.now();
     dragged = false;
     canvas.focus({ preventScroll: true });
   }
   function pointerMove(event: PointerEvent) {
+    if(looking())return;
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5)
       dragged = true;
     if (event.buttons) lastDrag = performance.now();
-    if (event.buttons || blocked || flight) return;
+    if (event.buttons || blocked || flight || mode==="street") return;
+    if (event.timeStamp-lastPick<65) return;
+    lastPick=event.timeStamp;
     const hit = pick(event);
     const object = hit?.object;
     let target: THREE.Object3D | null = object ?? null;
@@ -1188,7 +1244,7 @@ void main() {
       ),
       camera,
     );
-    const targets = room ? [room.root, ...city.children] : city.children;
+    const targets = room ? [room.root] : mode==="street" ? actions : directoryTargets;
     return raycaster.intersectObjects(targets, true).find((hit) => {
       let ancestor: THREE.Object3D | null = hit.object;
       while (ancestor) {
@@ -1202,9 +1258,10 @@ void main() {
     });
   }
   function click(event: MouseEvent) {
-    if (dragged || blocked || flight) return;
+    if (dragged || blocked || flight || looking()) return;
+    if(mode==="street" && mousePress && (driving||gear.rig||gear.hunting)){toggleLook();return}
     const hit = pick(event);
-    if (!hit) return;
+    if (!hit) {if(mode==="street"&&mousePress)toggleLook();return}
     let object: THREE.Object3D | null = hit.object;
     while (object && !object.userData.buildingId && !object.userData.action)
       object = object.parent;
@@ -1227,6 +1284,8 @@ void main() {
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerleave", pointerLeave);
   canvas.addEventListener("click", click);
+  document.addEventListener("pointerlockchange",lockChanged);
+  document.addEventListener("mousemove",mouseMotion);
   canvas.addEventListener("webglcontextlost", contextLost);
   window.addEventListener("keydown", keyDown);
   window.addEventListener("keyup", keyUp);
@@ -1236,6 +1295,7 @@ void main() {
   sync();
   update();
   return {
+    toggleLook,
     startActivity,
     toggleActivityView() { rides.toggleView(); update(); },
     boardActivity() { rides.board(); update(); },
@@ -1253,7 +1313,9 @@ void main() {
     // Averages since the previous call, so the HUD controls the sample window.
     stats() {
       const now = performance.now(), { render, memory } = renderer.info;
+      const recent = intervals.slice(0, Math.min(intervalCount, intervals.length)).sort();
       const result = {
+        p95Ms: recent[Math.ceil(recent.length * .95) - 1] || 0,
         fps: (frames * 1000) / (now - sampled),
         frameMs: frames ? busy / frames : 0,
         calls: render.calls,
@@ -1356,6 +1418,7 @@ void main() {
       blur();
     },
     setPaused(value: boolean) {
+      if(value)releaseLook();
       gear.pause(value);
       paused = value;
       if (value && flight) {
@@ -1380,6 +1443,7 @@ void main() {
       draw();
     },
     dispose() {
+    releaseLook();
       renderer.setAnimationLoop(null);
       resize.disconnect();
       intersection.disconnect();
@@ -1389,6 +1453,8 @@ void main() {
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("pointerleave", pointerLeave);
       canvas.removeEventListener("click", click);
+      document.removeEventListener("pointerlockchange",lockChanged);
+      document.removeEventListener("mousemove",mouseMotion);
       canvas.removeEventListener("webglcontextlost", contextLost);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);

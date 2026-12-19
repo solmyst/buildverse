@@ -1,9 +1,9 @@
 export type QualityTier = "high" | "medium" | "low";
 export type QualityMode = QualityTier | "auto";
-export const qualityTiers: Record<QualityTier, { pixelRatio: number; shadows: boolean; ink: boolean }> = {
-  high: { pixelRatio: 1.5, shadows: true, ink: true },
-  medium: { pixelRatio: 1.25, shadows: false, ink: true },
-  low: { pixelRatio: 1, shadows: false, ink: false },
+export const qualityTiers: Record<QualityTier, { pixelRatio: number; shadowInterval: number; ink: boolean }> = {
+  high: { pixelRatio: 1.5, shadowInterval: 33, ink: true },
+  medium: { pixelRatio: 1.25, shadowInterval: 100, ink: true },
+  low: { pixelRatio: .85, shadowInterval: 300, ink: false },
 };
 const order: QualityTier[] = ["high", "medium", "low"];
 // Drops one tier when a 2 s window of rendered frames averages under 50 fps.
@@ -30,6 +30,24 @@ export function createQualityGovernor(tier: QualityTier) {
     },
     reset() {
       span = frames = 0;
+    },
+  };
+}
+
+// Keep a fixed timeline. Starting a fresh 16.67 ms wait after every late
+// callback compounds jitter and can waste entire refreshes on fast displays.
+export function createFramePacer() {
+  const period = 1000 / 60;
+  let due = 0;
+  return {
+    ready(now: number) {
+      if (now + 1 < due) return false;
+      // Drop missed slots after a stall. Never replay a backlog of frames.
+      due = !due || now - due >= period ? now + period : due + period;
+      return true;
+    },
+    reset() {
+      due = 0;
     },
   };
 }

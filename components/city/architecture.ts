@@ -1,3 +1,4 @@
+import {canopy} from "./foliage";
 import * as THREE from "three";
 import {
   cityBuildings,
@@ -25,13 +26,26 @@ export function buildDistrict(parent: THREE.Group, kit: SceneKit) {
     kit.box(root, [w + 2, 0.2, d + 2], [0, 0.1, 0], "#738b82");
     kit.box(root, [w + 0.5, 0.25, d + 0.5], [0, 0.32, 0], "#c8c9b5");
     kit.box(root, [1.7, 0.22, 1.8], [0, 0.5, d / 2 + 0.55], "#d6d3bc");
+    for(const side of [-1,1]){
+      const strip=kit.box(root,[.065,.105,d+.5],[side*(w/2+.26),.36,0],"#8c7956");
+      strip.material=kit.finish("#ac9263","metal");
+    }
     const landmark = createLandmark(kit, root, building);
     // A consistent, human-scale entrance makes every address discoverable on foot.
     const entrance = new THREE.Group();
     entrance.position.z = d / 2 + 0.18;
     entrance.userData = { buildingId: building.id, floor: 0 };
     root.add(entrance);
-    kit.box(entrance, [1.25, 1.95, 0.12], [0, 1.32, 0], "#16343e");
+    const glazing=kit.box(entrance, [1.25, 1.95, 0.12], [0, 1.32, 0], "#16343e");
+    glazing.material=kit.finish("#173b45","glass");
+    for(const x of [-.61,0,.61])kit.box(entrance,[.036,1.91,.044],[x,1.32,.083],"#b59c75");
+    for(const x of [-.6,.6]){
+      kit.box(entrance,[.031,.035,1.14],[x,2.624,.32],"#645447").rotation.x=.34;
+      kit.cylinder(entrance,.061,.28,[x,1.93,.171],"#ffe0aa",10).material=kit.material("#ffda9b",true);
+    }
+    for(let i=0;i<4;i++){
+      kit.box(entrance,[1.82,.069,.22],[0,2.455,.12+i*.22],"#fff0d1");
+    }
     for (const x of [-0.68, 0.68])
       kit.box(entrance, [0.1, 2.1, 0.18], [x, 1.35, 0.06], building.color);
     kit.box(entrance, [1.75, 0.12, 0.85], [0, 2.45, 0.27], building.color);
@@ -39,7 +53,7 @@ export function buildDistrict(parent: THREE.Group, kit: SceneKit) {
     kit.box(entrance, [0.55, 0.06, 0.12], [0, 2.34, 0.25], "#e7d8b1", true);
     for (const x of [-1.1, 1.1]) {
       kit.box(entrance, [0.42, 0.4, 0.42], [x, 0.55, 0.25], "#9caa98");
-      kit.sphere(entrance, 0.28, [x, 0.92, 0.25], "#527b62");
+      const leaves=canopy(kit,.29,160,"#9fc969","#214d31");leaves.position.set(x,.92,.25);entrance.add(leaves);
     }
     if (building.id === "jecrc") kit.label(root, "JECRC UNIVERSITY", [0, 3.55, 1.05], "#f0dbaf", 3.5);
     glasses.push(landmark.glass);

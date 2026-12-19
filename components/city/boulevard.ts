@@ -43,51 +43,84 @@ export function plantPalm(
 ) {
   const tree = new THREE.Group();
   tree.position.set(x, 0.1, z);
-  if (Math.abs(x)<42 && Math.abs(z)<42) {
-    tree.userData.palm=true;
-    tree.userData.batch="live";
+  if (Math.abs(x) < 42 && Math.abs(z) < 42) {
+    tree.userData.palm = true;
+    tree.userData.batch = "live";
   }
   city.add(tree);
-  const h = 5 + 0.9 * Math.sin(z * x);
-  kit.cylinder(tree, 0.19, h, [0, h / 2, 0], "#694139", 8, 0.1);
-  for (let i = 0; i < 14; i++) {
-    const leaf = new THREE.Group();
-    leaf.position.y = h;
-    leaf.rotation.y = i * 2.4 + z;
-    tree.add(leaf);
-    // Tapered, drooping fronds with a folded spine.
-    const points: number[] = [],
-      faces: number[] = [];
-    for (let j = 0; j <= 24; j++) {
-      const t = j / 24,
-        y = (1.7 + Math.sin(i * 4)) * t - 2.2 * t * t;
-      const w = 0.24 * Math.sin(t * Math.PI) ** 0.65 * (j % 2 ? 1 : 0.48);
-      points.push(-w, y - w * 0.55, t * 2, 0, y, t * 2, w, y - w * 0.55, t * 2);
-      const n = j * 3;
-      if (j)
-        faces.push(
-          n - 3,
-          n,
-          n - 2,
-          n,
-          n + 1,
-          n - 2,
-          n - 2,
-          n + 1,
-          n - 1,
-          n + 1,
-          n + 2,
-          n - 1,
-        );
-    }
-    const geo = kit.track(new THREE.BufferGeometry());
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-    geo.setIndex(faces);
-    geo.computeVertexNormals();
-    const mat = kit.material(i % 2 ? "#345933" : "#516e33");
-    mat.side = THREE.DoubleSide;
-    const frond = new THREE.Mesh(geo, mat);
-    frond.castShadow = true;
-    leaf.add(frond);
+  const h = 5.4 + 1.2 * Math.sin(z * x);
+  const bend = 0.38 * Math.sin(z + x);
+  const bark = kit.cylinder(
+    tree,
+    0.158,
+    h,
+    [bend / 2, h / 2, 0],
+    "#8b7156",
+    10,
+    0.085,
+  );
+  bark.rotation.z = -Math.atan2(bend, h);
+  for (let j = 0; j < 18; j++) {
+    const t = j / 18;
+    kit.cylinder(
+      tree,
+      0.169 - 0.071 * t,
+      0.042,
+      [bend * t, t * h, 0],
+      "#635141",
+      9,
+      0.143 - 0.067 * t,
+    );
   }
+  const material = kit.track(
+    new THREE.MeshLambertMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+    }),
+  );
+  const pos: number[] = [],
+    rgb: number[] = [];
+  for (let j = 0; j < 17; j++) {
+    const angle = j * 2.4 + z,
+      dx = Math.sin(angle),
+      dz = Math.cos(angle);
+    const lift = 1.3 + (2.55 * j) / 17,
+      length = 2.66 - j * 0.067;
+    const leaf = new THREE.Color(
+      j % 3 === 0 ? "#64943c" : j % 3 === 1 ? "#347141" : "#28614b",
+    );
+    const point = (t: number, side: number) => {
+      const width =
+        side *
+        Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.65) *
+        (0.39 + 0.075 * Math.cos(t * 99 + j));
+      const reach = length * t + 0.52 * Math.abs(width);
+      pos.push(
+        bend + reach * dx + width * dz,
+        h + t * lift - 2.91 * t * t - Math.abs(width) * 0.74,
+        reach * dz - width * dx,
+      );
+      const shade = 0.61 + 0.4 * t + 0.16 * side;
+      rgb.push(leaf.r * shade, leaf.g * shade, leaf.b * shade);
+    };
+    for (let k = 0; k < 28; k++) {
+      const t = k / 28,
+        f = (k + 1) / 28;
+      for (const side of [-1, 1]) {
+        point(t, 0);
+        point(t, side);
+        point(f, 0);
+        point(f, 0);
+        point(t, side);
+        point(f, side * 0.58);
+      }
+    }
+  }
+  const geo = kit.track(new THREE.BufferGeometry());
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(rgb, 3));
+  geo.computeVertexNormals();
+  const fronds = new THREE.Mesh(geo, material);
+  fronds.castShadow = fronds.receiveShadow = true;
+  tree.add(fronds);
 }

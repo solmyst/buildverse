@@ -1,19 +1,73 @@
+import { canopy } from "./foliage";
 import * as THREE from "three";
-import type {SceneKit} from "./scene-kit";
+import type { SceneKit } from "./scene-kit";
 export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
   const house = (x: number, z: number, yaw: number, row: THREE.Group) => {
     const group = new THREE.Group();
     group.position.set(x, 0.1, z);
     group.rotation.y = yaw;
     row.add(group);
-    kit.box(group, [9, 9, 5.8], [0, 4.5, 0], "#c9bfae");
-    // Window bands and a door: dark slots on the street face.
-    for (let j = 0; j < 3; j++)
-      for (let i = 0; i < 3; i++) {
-        const door = j === 0 && i === 1;
-        kit.box(group, [1.5, door ? 2.2 : 1.4, 0.12], [(i - 1) * 3, j * 3 + (door ? 1.1 : 1.6), 2.95], door ? "#e8734a" : "#4d5a63");
+    const plaster = x < 0 ? "#f4dbba" : z < 0 ? "#efb4a6" : "#95c7bd";
+    const wall = kit.box(group, [8.8, 9, 5.6], [0, 4.5, 0], plaster);
+    wall.material = kit.finish(plaster, "stone");
+    for (let level = 0; level < 3; level++) {
+      const y = level * 3;
+      for (const side of [-1, 1]) {
+        for (let i = -1; i <= 1; i++) {
+          const door = !level && !i && side === 1;
+          const pane = kit.box(
+            group,
+            [2.33, door ? 2.43 : 1.87, 0.105],
+            [i * 2.85, y + (door ? 1.22 : 1.51), side * 2.82],
+            "#173b45",
+          );
+          pane.material = kit.finish("#173b45", "glass");
+          for (const j of [-1, 1])
+            kit.box(
+              group,
+              [0.044, 1.92, 0.12],
+              [i * 2.85 + j * 0.44, y + 1.51, side * 2.86],
+              "#e9dfc7",
+            );
+        }
+        kit.box(group, [9.07, 0.123, 0.68], [0, y + 2.62, side * 3], "#fff3da");
+        if (level) {
+          kit.box(group, [8.87, 0.12, 1.04], [0, y, side * 3.28], "#f2e1cb");
+          for (const h of [0.38, 0.67, 0.94])
+            kit.box(
+              group,
+              [8.78, 0.036, 0.05],
+              [0, y + h, side * 3.73],
+              "#556569",
+            );
+          for (let i = -4; i <= 4; i++)
+            kit.box(
+              group,
+              [0.041, 0.93, 0.055],
+              [i * 1.084, y + 0.47, side * 3.73],
+              "#435561",
+            );
+        }
+        for (const dz of [-1.35, 1.35]) {
+          kit.box(
+            group,
+            [0.09, 1.8, 1.92],
+            [side * 4.42, y + 1.52, dz],
+            "#173b45",
+          ).material = kit.finish("#173b45", "glass");
+          kit.box(
+            group,
+            [0.49, 0.11, 2.27],
+            [side * 4.58, y + 2.55, dz],
+            "#fff0d4",
+          );
+        }
       }
-    kit.box(group, [9.4, 0.4, 6.2], [0, 9.2, 0], "#b3a893");
+    }
+    kit.box(group, [9.35, 0.28, 6.2], [0, 9, 0], "#fff3d8");
+    kit.box(group, [5.6, 0.85, 3.7], [0.5, 9.47, 0], plaster);
+    for (const i of [-1, 0, 1])
+      kit.box(group, [0.94, 0.34, 1.2], [i * 1.5, 10, 0], "#99a2a1");
   };
   const row = new THREE.Group();
   for (const [x, z, yaw] of [
@@ -71,41 +125,70 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
       scene.add(group);
     });
   }
-  // Two clay greens: a rounded shrub and a trunk with two stacked crowns.
   const shrub = new THREE.Group();
-  shrub.add(new THREE.Mesh(kit.track(new THREE.SphereGeometry(0.9, 10, 7)), kit.material("#8a9a7b")));
-  shrub.children[0].scale.y = 0.75;
-  shrub.children[0].position.y = 0.7;
-  greenery(shrub,
-      [-1, 1].flatMap((side) =>
-        [4, 5, 6, 9, 10, 11, 12, 18, 19, 20, 23, 24, 25, 26, 27, 28].map(
-          (z) => [side * 3.65, z, 0.48],
-        ),
-      ),
+  const hedge = canopy(kit, 0.83, 560, "#96b95d", "#173f33");
+  hedge.scale.y = 0.79;
+  shrub.add(hedge);
+  greenery(
+    shrub,
+    [-1, 1].flatMap((side) =>
+      [4, 5, 6, 9, 10, 11, 12, 18, 19, 20, 23, 24, 25, 26, 27, 28].map((z) => [
+        side * 3.65,
+        z,
+        0.48,
+      ]),
+    ),
   );
   const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(kit.track(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 7)), kit.material("#8c7b6a"));
-  trunk.position.y = 1.1;
-  const crownA = new THREE.Mesh(kit.track(new THREE.IcosahedronGeometry(1.5, 1)), kit.material("#7d9071"));
-  crownA.position.y = 3.1;
-  const crownB = new THREE.Mesh(kit.track(new THREE.IcosahedronGeometry(1.05, 1)), kit.material("#93a585"));
-  crownB.position.set(0.3, 4.3, 0.1);
-  tree.add(trunk, crownA, crownB);
-  greenery(tree,
-      [
-        [4.1, 10, 0.86],
-        [-4.2, 12, 0.95],
-        [4, 29, 1.17],
-        [-4, 31, 1.14],
-        [13, 29, 1.2],
-        [27, 28, 1.05],
-        [-12, -13, 1],
-        [29, -19, 1.1],
-        ...[-1,1].flatMap(side=>[-34,-22,-9,9,22,34].flatMap((n,i)=>[
-          [side*39.6,n,.85+.09*(i%3)], [n,side*39.6,.94+.08*(i%2)]
-        ])),
-      ],
-      true,
+  const trunk = kit.cylinder(
+    tree,
+    0.145,
+    3.65,
+    [0, 1.825, 0],
+    "#71523f",
+    10,
+    0.06,
+  );
+  trunk.rotation.z = 0.06;
+  for (let j = 0; j < 6; j++) {
+    const angle = j * 2.4;
+    const branch = kit.cylinder(
+      tree,
+      0.074,
+      1.73,
+      [Math.cos(angle) * 0.46 - 0.09, 2.17 + j * 0.176, Math.sin(angle) * 0.46],
+      "#71523f",
+      7,
+      0.022,
+    );
+    branch.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(Math.cos(angle), 1.24, Math.sin(angle)).normalize(),
+    );
+  }
+  const crown = canopy(kit, 1.68, 2200, "#8fb956", "#103e32");
+  crown.position.y = 3.48;
+  crown.scale.y = 1.2;
+  tree.add(crown);
+  greenery(
+    tree,
+    [
+      [4.1, 10, 0.86],
+      [-4.2, 12, 0.95],
+      [4, 29, 1.17],
+      [-4, 31, 1.14],
+      [13, 29, 1.2],
+      [27, 28, 1.05],
+      [-12, -13, 1],
+      [29, -19, 1.1],
+      ...[-1, 1].flatMap((side) =>
+        [-34, -22, -9, 9, 22, 34].flatMap((n, i) => [
+          [side * 39.6, n, 0.85 + 0.09 * (i % 3)],
+          [n, side * 39.6, 0.94 + 0.08 * (i % 2)],
+        ]),
+      ),
+    ],
+    true,
   );
   // Move only the tree between the follow camera and its subject out of view.
   const line = new THREE.Line3(),
