@@ -42,6 +42,15 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
       await touch("touchMove", -48);
       await hud.getByText(/[1-9]\d km\/h/).waitFor();
       await touch("touchEnd", 0);
+      await hud.getByText(/Reset to/).tap();
+      await hud.getByText(id === "plane" ? /Final ·/ : /Pier .* m/).waitFor();
+      await touch("touchStart", 0);
+      await touch("touchMove", id === "plane" ? 48 : -48);
+      await hud
+        .getByText(id === "plane" ? /Landed/ : /Pier [01] m/)
+        .waitFor({ timeout: 30000 });
+      await touch("touchEnd", 0);
+      if (id === "boat") await hud.getByText(/Moored/).waitFor();
       await hud.getByText("View from seat").tap();
       await hud.getByText("Outside view").waitFor();
       await hud.getByText("Leave activity").tap();

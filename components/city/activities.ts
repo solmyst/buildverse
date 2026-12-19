@@ -13,6 +13,7 @@ export function createActivities(
   plane: THREE.Group,
   boat: THREE.Group,
   gondola: THREE.Group,
+  asphalt?: THREE.MeshStandardMaterial,
 ) {
   const swing = new THREE.Group();
   swing.userData.action = "ride:swing";
@@ -36,7 +37,8 @@ export function createActivities(
   pivot.add(seat);
   // The west strip and its footbridge sit outside the perimeter road.
   const strip = -63;
-  kit.box(city, [13, 1.6, 60], [strip, -0.55, 0], "#45475a");
+  const pavement = kit.box(city, [13, 1.6, 60], [strip, -0.55, 0], "#45475a");
+  if (asphalt) pavement.material = asphalt;
   kit.box(city, [9, 1.5, 4], [-53, -0.5, -20], "#998780");
   for (const sign of [-1, 1]) {
     kit.box(city, [0.14, 0.04, 58], [strip + sign * 5.8, 0.27, 0], "#f8f2db");
@@ -51,10 +53,63 @@ export function createActivities(
     for (let x = -4; x <= 4; x++)
       kit.box(city, [0.46, 0.035, 3], [strip + x, 0.28, sign * 26], "#fff4de");
   }
-  for (let z = -21; z <= 22; z += 5)
+  for (const side of [-1, 1]) {
+    kit.box(city, [9, 0.04, 0.1], [-53, 0.27, -20 + side * 1.72], "#ffb53e");
+    for (let j = 0; j < 5; j++) {
+      kit.box(
+        city,
+        [0.25, 0.045, 0.85],
+        [strip + side * 4, 0.28, -18 + j * 2],
+        "#fff5de",
+      );
+      kit.box(
+        city,
+        [0.18, 0.08, 0.18],
+        [strip + side * (1 + j), 0.33, -29],
+        "#6cfcba",
+        true,
+      );
+      kit.box(
+        city,
+        [0.18, 0.08, 0.18],
+        [strip + side * (1 + j), 0.33, 29],
+        "#ff4635",
+        true,
+      );
+    }
+    kit.box(
+      city,
+      [0.65, 0.04, 3.5],
+      [strip + side * 2.9, 0.28, -12],
+      "#fff5de",
+    );
+  }
+  // Runway 18, read from the north approach.
+  for (const x of [1, -0.4, -1.6])
+    kit.box(city, [0.27, 0.04, 2.9], [strip + x, 0.28, -22], "#fff5de");
+  for (const z of [-23.32, -22, -20.68])
+    kit.box(city, [1.2, 0.04, 0.26], [strip - 1, 0.28, z], "#fff5de");
+  for (let z = -17; z <= 22; z += 5)
     kit.box(city, [0.27, 0.04, 2.6], [strip, 0.28, z], "#fff7df");
   kit.label(city, "WEST RUNWAY", [-52, 3, -20], "#ffe7ae", 5);
   kit.label(city, "EAST PIER", [50, 3, 40], "#b9fce6", 4);
+  let approach = false,
+    parked = false,
+    rollout = false,
+    missed = false,
+    departed = false;
+  function lineUp() {
+    if (!manual) return;
+    const air = id === "plane";
+    approach = true;
+    parked = rollout = missed = false;
+    departed = true;
+    airborne = air;
+    bank = climb = 0;
+    speed = air ? 11 : 0;
+    yaw = air ? 0 : -Math.PI / 2;
+    position.set(air ? strip : 85, air ? 18 : 0, air ? -82 : 40);
+  }
   let manual = false,
     speed = 0,
     yaw = 0,
@@ -67,6 +122,7 @@ export function createActivities(
   function water(x: number, z: number) {
     return (
       Math.max(Math.abs(x), Math.abs(z)) > 59 &&
+      !(x > 0 && x < 60.6 && Math.abs(z - 40) < 4) &&
       !(x < -56 && x > -73 && Math.abs(z) < 33) &&
       !(Math.abs(x - 8) < 5 && z > 0 && z < 67) &&
       Math.hypot(x, z) < 175
@@ -74,6 +130,72 @@ export function createActivities(
   }
   function drive(dt: number, air: boolean, steer: number, throttle: number) {
     const damp = THREE.MathUtils.damp;
+    if (parked) {
+      if (throttle <= 0) return;
+      parked = approach = rollout = departed = false;
+      if (air) {
+        position.set(strip, 1.22, -20);
+        yaw = 0;
+      } else yaw = Math.PI / 2;
+    }
+    // Enter final directly by flying south down the extended centreline.
+    if (
+      air &&
+      airborne &&
+      !approach &&
+      position.z < -36 &&
+      position.z > -115 &&
+      Math.abs(position.x - strip) < 4 &&
+      Math.cos(yaw) > 0.97 &&
+      throttle < 0
+    ) {
+      approach = true;
+      missed = false;
+      speed = 11;
+      yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    }
+    if (air && approach) {
+      const aligned =
+        Math.abs(position.x - strip) < 2.5 && Math.abs(yaw) < 0.25;
+      if (rollout) {
+        speed = Math.max(0, speed - dt * (throttle < 0 ? 9 : 2));
+        position.z += speed * dt;
+        if (speed === 0) parked = true;
+      } else {
+        yaw = limit(yaw - steer * dt * 0.48, -0.55, 0.55);
+        bank = damp(bank, steer * 0.18, 6, dt);
+        position.x += Math.sin(yaw) * speed * dt;
+        position.z += Math.cos(yaw) * speed * dt;
+        climb = damp(climb, throttle * 3.6, 7, dt);
+        position.y = limit(
+          position.y + climb * dt,
+          position.z < -27 ? 3 : 1.22,
+          66,
+        );
+        if (
+          aligned &&
+          position.z >= -27 &&
+          position.z < 12 &&
+          position.y <= 1.23
+        ) {
+          rollout = true;
+          airborne = false;
+          bank = climb = yaw = 0;
+          position.y = 1.22;
+        }
+      }
+      if (
+        (!aligned && position.z >= -27) ||
+        Math.abs(position.x - strip) > 6 ||
+        (!rollout && position.z >= 12) ||
+        position.z > 25
+      ) {
+        approach = rollout = false;
+        airborne = missed = true;
+        climb = 9;
+      }
+      return;
+    }
     if (air) {
       if (!airborne) {
         speed = limit(
@@ -102,13 +224,19 @@ export function createActivities(
     } else
       speed = damp(
         speed,
-        throttle * (throttle < 0 ? 5 : 12),
-        throttle === 0 ? 1.35 : 2,
+        throttle * (approach ? 3.5 : throttle < 0 ? 5 : 12),
+        approach ? 4 : throttle === 0 ? 1.35 : 2,
         dt,
       );
     const turn = air && position.y < 20 ? 0 : steer;
     bank = damp(bank, turn * (air ? 0.52 : 0.1), 5, dt);
     yaw -= turn * dt * (air ? 1.05 : 1.55);
+    const insideSlip =
+      !air &&
+      position.x < 65 &&
+      position.x > 55 &&
+      Math.abs(position.z - 40) < 1.9;
+    if (insideSlip) yaw = ((Math.sin(yaw) > 0 ? 1 : -1) * Math.PI) / 2;
     const x = position.x + Math.sin(yaw) * speed * dt;
     const z = position.z + Math.cos(yaw) * speed * dt;
     if (air) {
@@ -124,8 +252,28 @@ export function createActivities(
         );
       }
     } else {
-      if (water(x, position.z)) position.x = x;
-      if (water(position.x, z)) position.z = z;
+      const fits = (px: number, pz: number) =>
+        water(px, pz) &&
+        !(
+          px < 65 &&
+          px > 55 &&
+          Math.abs(pz - 40) < 5 &&
+          (Math.abs(pz - 40) > 0.75 || Math.abs(Math.sin(yaw)) < 0.93)
+        );
+
+      if (fits(x, position.z)) position.x = x;
+      if (fits(position.x, z)) position.z = z;
+      const range = Math.hypot(position.x - 60.7, position.z - 40);
+      if (range > 6) departed = true;
+      if (
+        departed &&
+        range < 1.65 &&
+        Math.abs(speed) < 0.95 &&
+        Math.abs(Math.sin(yaw)) > 0.91
+      ) {
+        parked = true;
+        speed = bank = 0;
+      }
     }
   }
   kit.box(city, [1.25, 0.25, 1.3], [-21, 0.35, 38.4], "#d49a9f");
@@ -141,12 +289,13 @@ export function createActivities(
     id = next;
     seconds = 0;
     passenger = false;
+    approach = parked = rollout = missed = departed = false;
     manual = false;
     airborne = false;
     speed = bank = climb = 0;
     yaw = id === "plane" ? 0 : Math.PI / 2;
     position.set(
-      id === "plane" ? strip : 60,
+      id === "plane" ? strip : 60.7,
       id === "plane" ? 1.22 : 0,
       id === "plane" ? -20 : 40,
     );
@@ -166,7 +315,7 @@ export function createActivities(
     } else seconds += delta;
     const vehicle = id === "plane" ? plane : boat;
     const dock = new THREE.Vector3(
-      id === "plane" ? strip : 60,
+      id === "plane" ? strip : 60.7,
       id === "plane" ? 1.22 : 0,
       id === "plane" ? -20 : 40,
     );
@@ -279,6 +428,10 @@ export function createActivities(
       target.set(-23, 4, 30.5);
       eye.set(-21, 1.65, 38.8);
     }
+    if (id === "boat") vehicle.position.y = -0.22;
+    const wake = boat.getObjectByName("wake");
+    if (id === "boat" && wake)
+      wake.visible = stage === "riding" && (!manual || Math.abs(speed) > 1);
     const person =
       id === "cinema"
         ? new THREE.Vector3(-21, -0.25, 38.4)
@@ -286,7 +439,7 @@ export function createActivities(
     if ((id === "plane" || id === "boat") && stage !== "riding")
       person.set(id === "plane" ? -58 : 56, 0.25, id === "plane" ? -20 : 40);
     if (id === "boat" && stage === "riding") {
-      person.copy(boat.localToWorld(new THREE.Vector3(0, -0.25, 1.4)));
+      person.copy(boat.localToWorld(new THREE.Vector3(0.43, 0.02, 0.05)));
     }
     if (passenger && stage === "riding" && (id === "plane" || id === "boat")) {
       eye.copy(
@@ -306,6 +459,23 @@ export function createActivities(
       id,
       stage,
       passenger,
+      guidance: parked
+        ? id === "plane"
+          ? "Landed · W to restart on runway"
+          : "Moored · W to cast off"
+        : rollout
+          ? "Touchdown · Hold S or pull back to brake"
+          : approach && id === "plane"
+            ? "Final · " +
+              Math.max(0, Math.round(-27 - position.z)) +
+              " m to threshold · Hold S or pull back to descend and brake. A/D steer."
+            : missed
+              ? "Go-around · Retry final or keep flying"
+              : id === "boat" && (approach || departed)
+                ? "Pier " +
+                  Math.round(Math.hypot(position.x - 60.7, position.z - 40)) +
+                  " m · Line up between the lights. Release at 1 m to moor."
+                : "",
       manual,
       speed,
       airborne,
@@ -319,6 +489,7 @@ export function createActivities(
   }
   return {
     start,
+    lineUp,
     update,
     toggleView() {
       passenger = !passenger;

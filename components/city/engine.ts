@@ -54,7 +54,7 @@ export type CitySnapshot = {
   driving: boolean;
   nearCar: boolean;
   car: CarState;
-  activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
+  activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; guidance?:string; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
   nearbyActivity?: ActivityId | null;
   weather?: ReturnType<typeof cityWeather>;
   quality?: { tier: QualityTier; mode: QualityMode };
@@ -273,7 +273,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const courtyard = createPersonalCourtyard(city, kit);
   const sakuraValley = createSakuraValley(city, scene, kit);
   const weatherView = createWeather(scene, kit);
-  const rides = createActivities(city, kit, sakuraValley.plane, sakuraValley.boat, island.gondola);
+  const rides = createActivities(city, kit, sakuraValley.plane, sakuraValley.boat, island.gondola, island.asphalt);
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
   const batched = kit.batch(city);
@@ -1062,7 +1062,7 @@ void main() {
     if (activity) {
       const ride = rides.update(!paused && !blocked ? delta : 0, preference.matches && !paused && !blocked, raw);
       if (ride) {
-        activity = { id: ride.id, stage: ride.stage, passenger: ride.passenger, manual:ride.manual, speed:ride.speed, altitude:ride.altitude, airborne:ride.airborne };
+        activity = { id: ride.id, stage: ride.stage, passenger: ride.passenger, guidance:ride.guidance,manual:ride.manual, speed:ride.speed, altitude:ride.altitude, airborne:ride.airborne };
         controls.enabled = false;
         const smoothing = 1 - Math.exp(-(ride.manual?9:3) * delta);
         camera.position.lerp(ride.eye, smoothing);
@@ -1150,6 +1150,7 @@ void main() {
       if (key === "escape") { stopActivity(); walk(); update(); return; }
       if (key === "e" && !event.repeat) rides.board(true);
       if (key === "c" && !event.repeat) rides.toggleView();
+      if(key==="l"&&!event.repeat) rides.lineUp();
       if (activity.manual && ["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)){
         event.preventDefault();keys.add(key);
       }
@@ -1318,6 +1319,7 @@ void main() {
     toggleLook,
     startActivity,
     toggleActivityView() { rides.toggleView(); update(); },
+    lineUpActivity(){rides.lineUp()},
     boardActivity(control=true) { rides.board(control); update(); },
     leaveActivity() { stopActivity(); walk(); update(); return; },
     setIllustrated(value: boolean) { illustrated = value; draw(); },

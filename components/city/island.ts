@@ -125,6 +125,33 @@ export function buildIsland(
   for (const x of [51, 53.5, 56.5])
     for (const z of [39,41])
       kit.cylinder(city,.1,2.6,[x,-.8,z],"#694b36",10);
+  // Finger piers frame the slip. Port and starboard beacons mark the opening.
+  for(const side of [-1,1]){
+    // Join both fingers to the head of the existing pier.
+    for(let i=0;i<4;i++)
+      kit.box(city,[.29,.16,.88],[55.96+i*.3,.15,40+side*1.62],"#ad764d")
+    const z=40+side*2.5
+    kit.box(city,[8.6,.34,.86],[60,.02,z],"#634636")
+    for(let i=0;i<28;i++)
+      kit.box(city,[.285,.08,.94],[55.95+i*.3,.22,z],i%3?"#ad764d":"#bd895e")
+    for(const x of [56,60,64]){
+      kit.cylinder(city,.115,1.9,[x,-.29,z],"#53352a",16)
+      kit.cylinder(city,.13,.12,[x,.64,z],"#dbd6be",16)
+      kit.cylinder(city,.125,.7,[x,-.05,z-side*.49],"#243744",12)
+    }
+    kit.box(city,[.24,.37,.24],[64,.92,z],side===1?"#ff4b37":"#53ffc7",true)
+    for(let i=0;i<5;i++){
+      const x=49.8+i*1.35
+      kit.cylinder(city,.068,.87,[x,.64,40+side*1.09],"#60432f",12)
+      if(i<4)kit.box(city,[1.37,.07,.08],[x+.68,1,40+side*1.09],"#ebd6ac")
+    }
+  }
+  // Windsock and striped mast by the west threshold.
+  kit.cylinder(city,.065,5,[-55.8,1.7,-25],"#d3c5ae",12)
+  for(let i=0;i<6;i++){
+    const sock=kit.cylinder(city,.34-i*.035,.35,[-55.8+i*.32,4.1-i*.085,-25],i%2?"#ffefe2":"#f35424",16,.305-i*.035)
+    sock.rotation.z=-1.83
+  }
   // Pier into the south bay with a kiosk at the end.
   for (let z = islandEdge; z < islandEdge + 14; z += 1)
     kit.box(city, [3.4, 0.14, 0.9], [8, 0.15, z + 0.5], "#b98a5e");
@@ -283,6 +310,7 @@ export function buildIsland(
   lighthouse.add(beamPivot);
 
   return {
+    asphalt,
     update(elapsed: number) {
       waves.value = elapsed * 1.2;
       wheel.rotation.z = elapsed * 0.12;

@@ -95,3 +95,18 @@ test('manual boat leaves east pier, responds to steering and stays offshore',()=
     assert.ok(Math.hypot(target.x,target.z)<=175);
   }
 });
+test('final needs pilot descent, brakes to a stop and can depart again',()=>{
+ const ride=controller();ride.start('plane');ride.update(5);ride.board(true);
+ const advance=(n,z)=>{let state;while(n--)state=ride.update(.05,false,{x:0,z});return state}
+ ride.lineUp();assert.match(advance(190,0).guidance,/Go-around/);
+ ride.lineUp();const stop=advance(160,1);assert.match(stop.guidance,/Landed/);assert.equal(stop.speed,0);
+ assert.ok(advance(50,-1).airborne)
+})
+test('the slip requires slowing down before mooring, then permits departure',()=>{
+ const ride=controller();ride.start('boat');ride.update(5);ride.board(true);ride.lineUp()
+ for(let i=0;i<140;i++)ride.update(.05,false,{x:0,z:-1})
+ assert.doesNotMatch(ride.update(0).guidance,/Moored/)
+ for(let i=0;i<20;i++)ride.update(.05)
+ assert.match(ride.update(0).guidance,/Moored/)
+ assert.ok(ride.update(.05,false,{x:0,z:-1}).speed>0)
+})

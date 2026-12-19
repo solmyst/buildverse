@@ -1,3 +1,4 @@
+import {aircraft, launch} from "./fleet";
 import {canopy} from "./foliage";
 import { boatPose } from "@/lib/valley-motion";
 import * as THREE from "three";
@@ -68,29 +69,16 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     kit.sphere(cinema, 0.07, [x, 5 - Math.cos(x / 6) * 0.7, 1], "#f5d59c").material = kit.material("#f5d59c", true);
   }
 
-  const plane = new THREE.Group(); scene.add(plane);
-  const fuselage = kit.sphere(plane, 0.55, [0, 0, 0], "#efe7d6"); fuselage.scale.set(0.8, 0.8, 4);
-  kit.box(plane, [6, 0.12, 1.2], [0, 0, 0.1], "#d2796c");
-  kit.box(plane, [2.1, 0.1, 0.7], [0, 0.2, -1.6], "#d2796c");
-  kit.box(plane, [0.12, 0.9, 0.8], [0, 0.5, -1.5], "#d2796c");
-  kit.box(plane, [0.6, 0.4, 0.7], [0, 0.45, 0.8], "#294e60");
-  for (const [x,z] of [[-.63,-.28],[.63,-.28],[0,1.41]]) {
-    const wheel=kit.cylinder(plane,.17,.13,[x,-.79,z],"#202638",16);
-    wheel.rotation.z=Math.PI/2;
-    kit.box(plane,[.07,.7,.08],[x,-.39,z],"#656778");
-  }
-  const propeller = kit.box(plane, [0.08, 1.6, 0.1], [0, 0, 2.15], "#354b52");
-
-  const boats = Array.from({ length: 3 }, (_, i) => {
-    const boat = new THREE.Group(); scene.add(boat);
-    const hull = kit.sphere(boat, 1, [0, 0, 0], i % 2 ? "#d28b73" : "#e3ddc9"); hull.scale.set(1.1, 0.5, 3);
-    kit.box(boat, [1.7, 0.25, 4.3], [0, 0.35, 0], "#ad8864");
-    kit.box(boat, [1.4, 0.9, 1.6], [0, 0.9, -0.4], "#e5e0cf");
-    kit.box(boat, [1.1, 0.35, 0.05], [0, 1.1, 0.43], "#3d6975");
-    kit.cylinder(boat, 0.04, 2.7, [0, 1.5, -0.7], "#6d7775", 8);
-    const wake = new THREE.Group(); boat.add(wake);
+  const {plane,propeller}=aircraft();scene.add(plane);
+  const model=launch()
+  for(const group of [plane,model])group.traverse(child=>{
+    if(child instanceof THREE.Mesh){kit.track(child.geometry);kit.track(child.material)}
+  })
+  const boats = Array.from({ length: 3 }, () => {
+    const boat = model.clone(); scene.add(boat);
+    const wake = new THREE.Group(); boat.add(wake);wake.name="wake";
     for (const side of [-1, 1]) {
-      const foam = kit.box(wake, [0.09, 0.03, 5], [side * 1.2, 0.03, -4], "#b8dbd7"); foam.rotation.y = side * 0.18;
+      const foam = kit.box(wake, [0.09, 0.03, 5], [side * 1.2, -.29, -4], "#b8dbd7"); foam.rotation.y = side * 0.18;
     }
     return boat;
   });
@@ -107,6 +95,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     plane.position.set(Math.cos(angle) * 76, 33 + Math.sin(angle * 2) * 3, Math.sin(angle) * 68);
     plane.rotation.set(0, -angle, -0.13); propeller.rotation.z = time * 28;
     boats.forEach((boat, i) => {
+      boat.getObjectByName("wake")!.visible=true;
       const pose = boatPose(time, i);
       boat.position.set(pose.x, -0.15 + Math.sin(time * 1.1 + i) * 0.12, pose.z);
       boat.rotation.set(Math.sin(time + i) * 0.025, pose.heading, Math.sin(time * 0.7 + i) * 0.04);

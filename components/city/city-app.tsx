@@ -935,7 +935,8 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           <small>{snapshot.activity.id==="plane"?"WEST RUNWAY":snapshot.activity.id==="boat"?"EAST PIER":"ISLAND ACTIVITIES"} · {snapshot.activity.stage==="calling"?"ARRIVING":snapshot.activity.stage==="ready"?"READY":snapshot.activity.manual?"MANUAL":"ON BOARD"}</small>
           {snapshot.activity.manual ? <>
             <h2>{Math.round(Math.abs(snapshot.activity.speed??0)*3.6)} km/h {snapshot.activity.id==="plane" && <> · {Math.round(snapshot.activity.altitude??0)} m</>}</h2>
-            <p>{snapshot.activity.id==="plane" ? snapshot.activity.airborne?"A/D turn · W/S climb and descend. Automatic clearance over buildings.":"Hold W or push up to take off. Steering unlocks after liftoff." : "W/S forward and reverse · A/D steer. Release to coast."} Drag the stick on touchscreens.</p>
+            <p>{snapshot.activity.guidance || (snapshot.activity.id==="plane" ? snapshot.activity.airborne?"A/D turn · W/S climb and descend. Automatic clearance over buildings.":"Hold W or push up to take off. Steering unlocks after liftoff." : "W/S forward and reverse · A/D steer. Release to coast.")}</p>
+            <button onClick={()=>engine.current?.lineUpActivity()}>{snapshot.activity.id==="plane"?"Reset to final approach":"Reset to dock approach"} · L</button>
           </> : <>
             <h2>{snapshot.activity.id==="plane"?"Island flight":snapshot.activity.id==="boat"?"Coastal cruise":activities.find(a=>a.id===snapshot.activity?.id)?.name}</h2>
             {snapshot.activity.stage==="calling" && <p>Your {snapshot.activity.id} is on the way.</p>}
