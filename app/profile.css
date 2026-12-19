@@ -411,43 +411,6 @@
   --hud: #0b1019ed;
   --mint: #ff9669;
 }
-.city-app .city-guide {
-  max-height: calc(100dvh - 165px);
-  overflow: auto;
-  background: #0d111bf5;
-  color: #fff3db;
-  border: 1px solid #fff3;
-  border-top: 3px solid #ff744a;
-  border-radius: 9px;
-  box-shadow: 0 12px 40px #04071166;
-}
-.city-guide .city-guide-avatar {
-  background: url(/jaipur.webp) 77% 10% / auto 280%;
-  color: transparent;
-  border-radius: 6px;
-}
-.city-guide .city-guide-copy > p:first-child,
-.city-guide .city-guide-touch,
-.city-guide .city-guide-copy > p:first-child span {
-  color: #ffac83;
-}
-.city-guide .city-guide-actions button,
-.city-guide .city-guide-steps li:before {
-  color: #140f0a;
-  background: #ff895e;
-  border-color: transparent;
-  font-weight: 700;
-}
-.city-guide .city-guide-actions .city-guide-skip {
-  color: #fff3db;
-  background: transparent;
-  border-color: #fff5;
-}
-.city-guide .city-guide-actions button:hover {
-  background: #fff3db;
-  color: #10141a;
-}
-
 html[data-city] .lobby { visibility: hidden; }
 
 /* Scroll film: the lobby scrolls over a fixed live city, one continuous camera move. */

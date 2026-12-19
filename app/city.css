@@ -1623,18 +1623,6 @@
 .city-view-options button[aria-pressed="true"] { border-color: #b9e5ce; color: #b9e5ce; }
 .city-view-options button:disabled { opacity: 0.45; cursor: default; }
 
-/* A quiet, character-led arrival, anchored to the world rather than a dashboard. */
-.city-guide { position:absolute; z-index:25; bottom:100px; left:50%; transform:translateX(-50%); width:min(740px,calc(100% - 32px)); display:flex; gap:20px; padding:24px; background:#f3efdf; color:#263e3e; border:1px solid #b7baa2; border-radius:4px; box-shadow:8px 8px 0 #233f3b33; }
-.city-guide-avatar { flex-shrink:0; width:58px; height:70px; display:grid; place-items:center; font-size:38px; background:#cd8568; color:#f8e2b0; border-radius:30px 30px 8px 8px; }
-.city-guide-copy h2 { font-size:24px; line-height:1.2; margin:10px 0; letter-spacing:-.6px; }
-.city-guide-copy p { font-size:14px; line-height:1.6; margin:0; }
-.city-guide-copy > p:first-child { font-size:10px; font-weight:700; letter-spacing:1.5px; color:#59736a; }
-.city-guide-copy > p:first-child span { margin-left:16px; color:#897251; }
-.city-guide-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
-.city-guide-actions button { min-height:42px; padding:10px 14px; background:#284e47; color:#fff2d6; border:1px solid #284e47; border-radius:3px; font-size:12px; cursor:pointer; }
-.city-guide-actions .city-guide-skip { background:transparent; color:#36564d; border-color:transparent; }
-.city-guide-actions button:focus-visible { outline:3px solid #c37b51; outline-offset:3px; }
-@media(max-width:650px) { .city-guide { bottom:90px; padding:16px; gap:12px; } .city-guide-avatar { width:35px; height:48px; font-size:25px; } .city-guide-copy h2 { font-size:20px; } .city-guide-copy > p:first-child span { display:none; } .city-guide-actions { gap:5px; margin-top:12px; } .city-guide-actions button { padding:8px; } }
 
 .city-activity-launch { position:absolute; right:24px; top:125px; z-index:26; padding:12px 18px; min-height:44px; color:#fff0d1; background:#284e47; border:1px solid #8ea89b; border-radius:4px; cursor:pointer; }
 .city-ride-hud { position:absolute; z-index:30; left:24px; bottom:105px; width:min(360px,calc(100% - 48px)); padding:22px; color:#243e37; background:#f3efdf; border:1px solid #aeb49b; border-radius:4px; }
@@ -1938,14 +1926,9 @@ button.city-recruiter-link {
   }
 }
 
-.city-guide-steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 6px; }
-.city-guide-steps li { counter-increment: step; font-size: 14px; line-height: 1.5; }
-.city-guide-steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 10px; border-radius: 50%; background: #284e47; color: #fff2d6; font-size: 11px; font-weight: 700; }
-.city-guide-steps kbd { padding: 1px 6px; color: #263e3e; background: #fffaf0; border: 1px solid #b7baa2; border-radius: 3px; font-size: 11px; }
 .city-title-steps { display: grid; gap: 8px; margin: 1rem 0; padding: 0; list-style: none; font-size: 0.9375rem; font-weight: 500; color: #f2f7f6; text-shadow: 0 1px 8px #0b1722cc; }
 .city-title-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: #e2bb72; color: #1b2a2a; font-size: 11px; }
 .dossier-elevator .dossier-next { color: var(--mint); font-weight: 600; }
-@media (max-width: 650px) { .city-guide-steps li { font-size: 13px; } }
 @media (max-height: 820px) { .city-title-controls { display: none; } }
 .city-travel-controls .city-mobile-activities {
   display: none;
@@ -2012,8 +1995,8 @@ button.city-recruiter-link {
     width: min(220px, calc(100% - 24px));
   }
 
-  .city-app:has(.city-guide, .city-tour, .city-ride-hud, .city-floor-panel) .city-objective,
-  .city-app:has(.city-guide, .city-tour) .city-dpad {
+  .city-app:has(.city-tour, .city-ride-hud, .city-floor-panel) .city-objective,
+  .city-app:has(.city-tour) .city-dpad {
     display: none;
   }
 
@@ -2042,7 +2025,7 @@ button.city-recruiter-link {
   }
 
   .city-interact kbd,
-  .city-app:has(.city-guide, .city-tour, .city-floor-panel) .city-interact {
+  .city-app:has(.city-tour, .city-floor-panel) .city-interact {
     display: none;
   }
 }
@@ -2160,7 +2143,7 @@ button.city-recruiter-link {
     pointer-events: none;
   }
 
-  .city-app:has(.city-guide, .city-tour, dialog[open]) .city-thumbstick {
+  .city-app:has(.city-tour, dialog[open]) .city-thumbstick {
     display: none;
   }
 }
@@ -2231,7 +2214,6 @@ button.city-recruiter-link {
   }
 }
 
-.city-guide-touch { margin-top: 10px !important; font-size: 12px !important; color: #59736a; }
 
 .city-title-hint { margin-top: 0.75rem; font-size: 0.8125rem; color: #d5e3e2; text-shadow: 0 1px 8px #0b1722cc; }
 .city-title-hint kbd, .city-title-hint code { padding: 1px 6px; border: 1px solid #ffffff55; border-radius: 3px; font: 0.75rem var(--font-jetbrains-mono), monospace; }

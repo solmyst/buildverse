@@ -52,7 +52,7 @@ const { chromium } = require("playwright");
     });
     for (let mode of ["Drive", "Fly", "Swing"]) {
       await p.goto(process.env.CITY_URL || "http://127.0.0.1:3138/#city");
-      await p.click(".city-guide-skip");
+      await p.waitForSelector(".city-camera-mode", { state: "attached" });
       await wait(700);
       const hud = p.locator('[aria-label^="Show engine performance"]');
       await hud.click();

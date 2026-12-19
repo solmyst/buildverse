@@ -94,7 +94,6 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     [expanded, setExpanded] = useState(false);
   const [activityMenu, setActivityMenu] = useState(false);
   const [activityRequest, setActivityRequest] = useState<{ id: ActivityId } | null>(null);
-  const [guide, setGuide] = useState(false);
   const [journal, setJournal] = useState(false);
   const [selectedDiscovery, setSelectedDiscovery] = useState<DiscoveryId | null>(null);
   const [discoveries, setDiscoveries] = useState<DiscoveryId[]>([]);
@@ -200,7 +199,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     engine.current?.overview();
   }
   function launchActivity(id: ActivityId) {
-    setActivityMenu(false); setGuide(false); goWalking(); setBanner(null); setActivityRequest({ id });
+    setActivityMenu(false); goWalking(); setBanner(null); setActivityRequest({ id });
   }
   function leaveStory(){
     setPlace(null);
@@ -213,14 +212,13 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   }
   function startTour() {
     setResumePaused(false);
-    setHelp(false); setGuide(false); setDirectory(false); setHire(false); setBanner(null);setPaused(false);
+    setHelp(false); setDirectory(false); setHire(false); setBanner(null);setPaused(false);
     if (routeRef.current) updateRoute(null);
     setTour(0);
   }
   function startJourney() {
     goWalking();
     setBanner(null);
-    setGuide(true);
   }
   function goWalking() {
     setPlace(null);
@@ -286,7 +284,6 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     const synchronize = () => {
       setReturnChapter(null);
       setTour(window.location.hash==="#city/story"?0:null);
-      setGuide(false);
       setPlace(null);
       let next = parseCityRoute(window.location.hash);
       // A shared floor link lands on the story, not on an empty room.
@@ -297,7 +294,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         next?.floor !== routeRef.current?.floor
       )
         setEnterVersion((value) => value + 1);
-      if (!next) setTravel("overview");
+      if (!next) setTravel(window.location.hash === "#city" ? "walk" : "overview");
       routeRef.current = next;
       setRoute(next);
       if (next) {
@@ -309,7 +306,6 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     if (window.location.hash === "#city") {
       setTravel("walk");
       setMission({ index: 0, stop: 0 });
-      setGuide(true);
     }
     window.addEventListener("hashchange", synchronize);
     window.addEventListener("popstate", synchronize);
@@ -380,9 +376,10 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   }, [ready, route?.id, route?.floor, travel, enterVersion, place]);
   const titleScreen = help && !route;
   useEffect(() => {
-    engine.current?.setBlocked(film || tour!==null || guide || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
-  }, [film, tour, guide, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
+    engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
+  }, [film, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
+  const pendingFilmLook = useRef(false);
   const wasFilm = useRef(false);
   useEffect(() => {
     if (!ready) return;
@@ -394,11 +391,21 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     }
     if (wasFilm.current) {
       wasFilm.current = false;
+      pendingFilmLook.current = location.hash === "#city" && matchMedia("(pointer: fine)").matches;
       engine.current?.film(null);
       setTravel("walk");
       setMission({ index: 0, stop: 0 });
     }
   }, [ready, film]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (film || !pendingFilmLook.current) return;
+    if (route || tour !== null || location.hash !== "#city") {
+      pendingFilmLook.current = false;
+    } else if (travel === "walk" && !titleScreen) {
+      pendingFilmLook.current = false;
+      if (navigator.userActivation?.isActive && !document.pointerLockElement) engine.current?.toggleLook();
+    }
+  }, [film, route, tour, travel, titleScreen]);
   useEffect(() => {
     if (ready && activityRequest) engine.current?.startActivity(activityRequest.id);
   }, [ready, activityRequest]);
@@ -688,25 +695,9 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
               <kbd>F</kbd>Drive
             </li>
             <li>
-              <kbd>DRAG</kbd>Look
+              <kbd>Mouse</kbd>Look
             </li>
           </ul>
-        </aside>
-      )}
-      {guide && !unavailable && !titleScreen && !active && !directory && !terminal && (
-        <aside className="city-guide" aria-labelledby="guide-heading">
-          <div className="city-guide-avatar" aria-hidden="true">✳</div>
-          <div className="city-guide-copy">
-            <p>ANUSH GUPTA　/　INTERACTIVE RÉSUMÉ</p>
-            <h2 id="guide-heading">Explore my portfolio</h2>
-            <p>Take a 60-second tour of my Park+ internships and voice projects, browse the case studies directly, or explore the island on your own.</p>
-            <div className="city-guide-actions">
-              <button onClick={startTour}>▶ Watch the tour</button>
-              <button onClick={()=>{setGuide(false);setDirectory(true)}}>Browse projects</button>
-              <button className="city-guide-skip" onClick={() => setGuide(false)}>Explore freely</button>
-            </div>
-            <p className="city-guide-touch">Walk with WASD or the arrows. Click to look around with the mouse, or drag on touchscreens. Esc releases the cursor. Press E at a door or tap Enter. Press F near the pink car to drive. Press 1 to find the flight suit or 2 to find the swing suit. Press V to take it off. <a style={{textDecoration:"underline"}} href="/models/credits.txt" target="_blank" rel="noreferrer">Car credit</a></p>
-          </div>
         </aside>
       )}
       {active && (
@@ -869,7 +860,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             <span>Walk</span>
           </button>
           {snapshot.mode==="street"&&!snapshot.activity&&<button type="button" className="city-camera-mode" aria-pressed={!!snapshot.mouseLook} onClick={()=>engine.current?.toggleLook()}>
-            <span>{snapshot.mouseLook?"Esc · Cursor":"M · Look"}</span>
+            <span>{snapshot.mouseLook?"Esc · Free cursor":"M · Mouse look"}</span>
           </button>}
           <button type="button" onClick={() => setDirectory(true)}>
             <Map size={17} />

@@ -336,11 +336,19 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const looking=()=>document.pointerLockElement===canvas;
   let dx=0,dy=0,lastPick=-Infinity;
   let mousePress=false;
+  // The scroll film can finish without a click. Capture on the first deliberate
+  // gameplay gesture only, so Escape stays effective while the player moves.
+  let firstLook=true, requestingLook=false;
+  function lockFailed(){
+    requestingLook=false;
+    if(!looking())options.onHover("Mouse capture unavailable · Drag to look around");
+  }
   function releaseLook(){
     dx=dy=0;
     if(looking())document.exitPointerLock();
   }
   function lockChanged(){
+    requestingLook=false;
     dx=dy=0;
     if(looking()&&(blocked||paused||mode!=="street"||cinematic||activity)){releaseLook();return}
     controls.enableRotate=!looking();
@@ -351,9 +359,12 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   function toggleLook(){
     if(looking()){releaseLook();return}
-    if(blocked||paused||cinematic||activity||mode!=="street"||!canvas.requestPointerLock)return;
+    if(requestingLook||blocked||paused||cinematic||activity||mode!=="street"||!canvas.requestPointerLock)return;
+    firstLook=false;
+    requestingLook=true;
     canvas.focus({preventScroll:true});
-    canvas.requestPointerLock()?.catch(()=>options.onHover("Mouse capture unavailable · Drag to look around"));
+    try { canvas.requestPointerLock()?.catch(lockFailed); }
+    catch { lockFailed(); }
   }
   function mouseMotion(event:MouseEvent){
     if(!looking()||flight||blocked||paused)return;
@@ -1126,6 +1137,8 @@ void main() {
       return;
     const key = event.key.toLowerCase();
     if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.repeat){
+      if(firstLook && /^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|f|1|2)$/.test(key)
+        && matchMedia("(any-pointer: fine)").matches)toggleLook();
       if(key==="m"){toggleLook();return}
       if(key==="escape"&&looking()){releaseLook();return}
       if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
@@ -1258,7 +1271,9 @@ void main() {
     });
   }
   function click(event: MouseEvent) {
-    if (dragged || blocked || flight || looking()) return;
+    if (dragged || blocked || looking()) return;
+    if(mode==="street" && mousePress && firstLook){toggleLook();return}
+    if(flight)return;
     if(mode==="street" && mousePress && (driving||gear.rig||gear.hunting)){toggleLook();return}
     const hit = pick(event);
     if (!hit) {if(mode==="street"&&mousePress)toggleLook();return}
@@ -1285,6 +1300,7 @@ void main() {
   canvas.addEventListener("pointerleave", pointerLeave);
   canvas.addEventListener("click", click);
   document.addEventListener("pointerlockchange",lockChanged);
+  document.addEventListener("pointerlockerror",lockFailed);
   document.addEventListener("mousemove",mouseMotion);
   canvas.addEventListener("webglcontextlost", contextLost);
   window.addEventListener("keydown", keyDown);
@@ -1454,6 +1470,7 @@ void main() {
       canvas.removeEventListener("pointerleave", pointerLeave);
       canvas.removeEventListener("click", click);
       document.removeEventListener("pointerlockchange",lockChanged);
+      document.removeEventListener("pointerlockerror",lockFailed);
       document.removeEventListener("mousemove",mouseMotion);
       canvas.removeEventListener("webglcontextlost", contextLost);
       window.removeEventListener("keydown", keyDown);
