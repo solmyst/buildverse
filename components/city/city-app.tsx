@@ -67,6 +67,7 @@ const buildingName = (id: string) =>
   cityBuildings.find((building) => building.id === id)?.name ?? id;
 const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
+const TestDrive = dynamic(() => import("./test-drive"));
 const InterviewStudio = dynamic(() => import("./interview-studio"));
 export default function CityApp({ film = false, onReady }: { film?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -134,7 +135,8 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   const active =
     cityBuildings.find((building) => building.id === route?.id) ?? null;
   const floor = route?.floor ?? 0;
-  const studioOpen = active?.id === "interview-ace" && !!route?.reading;
+  const driveOpen = active?.id === "experience" && floor === 1;
+  const studioOpen = driveOpen || (active?.id === "interview-ace" && !!route?.reading);
   function updateRoute(next: CityRoute | null, replace = false) {
     setTour(null);
     routeRef.current = next;
@@ -193,6 +195,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     }
     if (routeRef.current)
       updateRoute({ ...routeRef.current, reading: false }, true);
+  }
+  function exitStudio() {
+    setReturnChapter(null);
+    setPlace(null);
+    setTravel("walk");
+    updateRoute(null, true);
+    if (unavailable) setDirectory(true);
+    else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
   }
   function goOverview() {
     setPlace(null);
@@ -379,8 +389,8 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   }, [ready, route?.id, route?.floor, travel, enterVersion, place]);
   const titleScreen = help && !route;
   useEffect(() => {
-    engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || !!route?.reading);
-  }, [film, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, route?.reading]);
+    engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
+  }, [film, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
   const pendingFilmLook = useRef(false);
   const wasFilm = useRef(false);
@@ -953,17 +963,12 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         onJournal={() => { setDirectory(false); setSelectedDiscovery(null); setJournal(true); }}
       />
       <DiscoveryJournal open={journal} onClose={() => setJournal(false)} found={discoveries} selected={selectedDiscovery} onDiscover={discover} />
-      {studioOpen && <InterviewStudio
-        onStory={returnChapter !== null ? closeDossier : undefined}
-        onExit={() => {
-          setReturnChapter(null);
-          setPlace(null);
-          setTravel("walk");
-          updateRoute(null, true);
-          if (unavailable) setDirectory(true);
-          else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
-        }}
-      />}
+      {driveOpen ? (
+        <TestDrive onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
+          onFloor={next=>visit("experience",next,true)}/>
+      ) : studioOpen && (
+        <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}/>
+      )}
       <Dossier
         building={active}
         floor={floor}
