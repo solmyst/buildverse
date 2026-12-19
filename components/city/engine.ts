@@ -226,33 +226,20 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let preferredDistance = 10,
     cameraPulled = false;
   // Pull the camera in front of any building between it and the hero, then let it ease back out.
-  function avoidWalls() {
+  const lead=new THREE.Vector3(), shift=new THREE.Vector3(), suitOrbit=new THREE.Vector3();
+  function avoidWalls(dt=1/60) {
     const offset = camera.position.clone().sub(controls.target);
     if (!cameraPulled) preferredDistance = offset.length();
     cameraRay.set(controls.target, offset.clone().normalize());
     let nearest = preferredDistance;
     for (const box of blockers)
-      if (cameraRay.intersectBox(box, cameraHit))
+      if (!(gear.rig && box.containsPoint(controls.target)) && cameraRay.intersectBox(box, cameraHit))
         nearest = Math.min(nearest, cameraHit.distanceTo(controls.target) - 0.4);
-    // Swing around a corner instead of pushing the camera into the backpack.
-    if (gear.rig && gear.rig.y > 0 && nearest < 4) {
-      const axis = new THREE.Vector3(0, 1, 0);
-      for (const angle of [.55,-.55,1.1,-1.1,1.65,-1.65,2.2,-2.2,Math.PI]) {
-        const direction = offset.clone().normalize().applyAxisAngle(axis, angle);
-        cameraRay.set(controls.target, direction);
-        if (blockers.some(box => !box.containsPoint(controls.target) &&
-          cameraRay.intersectBox(box, cameraHit) && cameraHit.distanceTo(controls.target) < 5.4)) continue;
-        camera.position.copy(controls.target).addScaledVector(direction,5);
-        camera.lookAt(controls.target);
-        cameraPulled=false;
-        return;
-      }
-    }
     const current = offset.length();
     const next =
       nearest < preferredDistance
         ? Math.max(1.6, nearest)
-        : current + (preferredDistance - current) * 0.15;
+        : current + (preferredDistance - current) * (1-Math.exp(-10*dt));
     cameraPulled = next < preferredDistance - 0.05;
     camera.position.copy(controls.target).add(offset.setLength(next));
   }
@@ -460,6 +447,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   function stopGear(){
     if(!gear.rig&&!gear.hunting)return;
+    lead.set(0,0,0);
     const safe=gear.clear();
     if(safe){
       position=safe;
@@ -853,26 +841,26 @@ void main() {
       jumpY=jumpSpeed=0;
       velocity.set(0,0);
       if(!flight){
-        const shift=new THREE.Vector3(body.x-previous.x,body.y+(body.wall ? 1:1.35)-controls.target.y,body.z-previous.z);
-        controls.target.add(shift);
+        const wall=body.wall ?? body.mantle;
+        const speed=Math.hypot(body.vx,body.vz);
+        const ease=1-Math.exp(-delta*6);
+        const lookAhead=preference.matches ? 0 : .085;
+        lead.x+=(body.vx*lookAhead-lead.x)*ease;
+        lead.z+=(body.vz*lookAhead-lead.z)*ease;
+        shift.set(body.x+lead.x-controls.target.x,
+          (body.y+1.18+body.vy*.078-controls.target.y)*(1-Math.exp(-delta*10)),
+          body.z+lead.z-controls.target.z);
         camera.position.add(shift);
-        if(!looking() && !body.wall && time-lastDrag>1600 && !cameraPulled){
-          // Pitch down with altitude while keeping the orbit under manual control.
+        controls.target.add(shift);
+        if(!looking() && (wall || time-lastDrag>1600) && !cameraPulled){
           const lift=Math.min(1,body.y/12);
-          const offset=camera.position.clone().sub(controls.target);
-          const pitch=.22+.54*lift;
-          const radius=5.6+2.4*lift;
-          offset.y=0;
-          offset.setLength(radius*Math.cos(pitch));
-          offset.y=radius*Math.sin(pitch);
-          camera.position.lerp(offset.add(controls.target),1-Math.exp(-4*delta));
+          const pitch=wall ? .14 : .21+.27*lift;
+          const radius=wall ? 5.4 : 5.6+1.2*lift+speed*.095;
+          const heading=wall ? Math.atan2(wall.axis==="x"?wall.sign:0,wall.axis==="z"?wall.sign:0) : azimuth;
+          const angle=azimuth+wrapAngle(heading-azimuth)*ease;
+          suitOrbit.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle));
+          camera.position.lerp(suitOrbit.multiplyScalar(radius).add(controls.target),wall?1:1-Math.exp(-4*delta));
         }
-        if(body.wall){
-          camera.position.copy(controls.target);
-          camera.position[body.wall.axis]+=body.wall.sign*5;
-          camera.position.y+=1;
-        }
-        controls.update();
       }
     } else if (driving) {
       gestureStart=-10;
@@ -991,15 +979,15 @@ void main() {
     }
     player.position.set(
       position.x,
-      (room ? room.floorY + 0.18 : groundY) + jumpY + (gear.rig?.y??0),
+      (room ? room.floorY + 0.18 : groundY) + jumpY + (gear.rig ? gear.rig.y+.8*(1-Math.cos(player.rotation.x)):0),
       position.z,
     );
     gear.drawCable();
-    footShadow.visible=!gear.rig?.y && player.visible && !activity && !room;
-    footShadow.position.set(position.x,.122,position.z);
+    footShadow.visible=(!gear.rig || gear.rig.grounded) && player.visible && !activity && !room;
+    footShadow.position.set(position.x,.122+(gear.rig?.y??0),position.z);
     const fov = preference.matches
       ? 48
-      : driving
+      : gear.rig ? 48+Math.min(9,Math.hypot(gear.rig.vx,gear.rig.vz)*.5) : driving
         ? 48 + Math.min(Math.abs(carState.speed), 30) * 0.4
         : sprinting
           ? 58
@@ -1066,7 +1054,7 @@ void main() {
     }
     controls.autoRotate = preview && !preference.matches;
     if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
-    if (mode === "street" && !flight && !activity && !cinematic) avoidWalls();
+    if (mode === "street" && !flight && !activity && !cinematic) avoidWalls(delta);
     draw();
     frames++;
     busy += performance.now() - started;

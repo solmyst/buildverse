@@ -33,7 +33,7 @@ export type SuitStatus = {
 };
 const towers = cityBuildings.map((b) => ({
   ...b,
-  roof: b.floors.length * floorHeight + 1.6,
+  roof: b.floors.length * floorHeight + 0.56,
 }));
 const blocks = [
   ...towers,
@@ -48,6 +48,9 @@ const blocks = [
           : 3.5,
   })),
 ];
+const anchors = blocks.filter(
+  (b) => "floors" in b || b.id.endsWith("-housing"),
+);
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 export function surface(x: number, z: number) {
@@ -56,8 +59,18 @@ export function surface(x: number, z: number) {
     if (
       Math.abs(x - b.x) < b.width / 2 + 0.36 &&
       Math.abs(z - b.z) < b.depth / 2 + 0.36
-    )
-      y = Math.max(y, b.roof);
+    ) {
+      let top = b.roof;
+      if (b.id === "about") {
+        const r = b.width * 0.43 * 0.55;
+        top += Math.max(
+          0,
+          Math.sqrt(Math.max(0, r * r - (x - b.x) ** 2 - (z - b.z) ** 2)) -
+            0.16,
+        );
+      }
+      y = Math.max(y, top);
+    }
   return y;
 }
 
@@ -103,7 +116,21 @@ export class Traversal {
   vx = 0;
   vz = 0;
   vy = 0;
-  anchor: null | { x: number; y: number; z: number } = null;
+  casts = 0;
+  private age = 0;
+  private lastTower = "";
+  private settled = false;
+  mantle: null | (NonNullable<ReturnType<typeof nearestFace>> & { t: number }) =
+    null;
+  get grounded() {
+    return (
+      !this.wall &&
+      !this.mantle &&
+      this.vy <= 0 &&
+      this.y <= surface(this.x, this.z) + 0.01
+    );
+  }
+  anchor: null | { id: string; x: number; y: number; z: number } = null;
   wall: ReturnType<typeof nearestFace> = null;
   length = 0;
   held = false;
@@ -117,7 +144,7 @@ export class Traversal {
     this.safe = { ...p };
   }
   toggleWall() {
-    if (this.suit !== "loom") return;
+    if (this.mantle || this.suit !== "loom") return;
     if (this.wall) {
       const { axis, sign } = this.wall;
       this.wall = null;
@@ -142,27 +169,33 @@ export class Traversal {
   }
   hook(dx: number, dz: number) {
     let best = Infinity;
-    for (const b of towers) {
+    let next: Traversal["anchor"] = null;
+    for (const b of anchors) {
+      if (b.id === this.lastTower || b.roof < this.y - 0.2) continue;
       const x = clamp(this.x, b.x - b.width / 2, b.x + b.width / 2);
       const z = clamp(this.z, b.z - b.depth / 2, b.z + b.depth / 2);
-      const distance = Math.hypot(x - this.x, z - this.z);
-      const forward = (x - this.x) * dx + (z - this.z) * dz;
-      const score = Math.abs(distance - 12) - forward * 0.72;
-      if (distance < 3 || distance > 30 || b.roof < this.y + 2 || score >= best)
+      const ahead = (x - this.x) * dx + (z - this.z) * dz;
+      const side = (x - this.x) * dz - (z - this.z) * dx;
+      const score =
+        Math.abs(ahead - 12) +
+        Math.abs(side) * 0.75 +
+        (side * (this.casts % 2 ? 1 : -1) > 0 ? 3 : 0);
+      if (ahead < 2 || Math.hypot(x - this.x, z - this.z) > 29 || score >= best)
         continue;
       best = score;
-      this.anchor = { x, z, y: b.roof };
+      next = { id: b.id, x, z, y: b.roof + 0.1 };
     }
-    if (this.anchor) {
-      this.length = Math.hypot(
-        this.x - this.anchor.x,
-        this.y + 1 - this.anchor.y,
-        this.z - this.anchor.z,
-      );
-      this.vy = Math.max(8, this.vy);
-      this.vx += dx * 6;
-      this.vz += dz * 6;
-    }
+    if (!next) return;
+    this.anchor = next;
+    this.lastTower = next.id;
+    this.age = 0;
+    this.casts++;
+    const r = Math.hypot(this.x - next.x, this.y + 1 - next.y, this.z - next.z);
+    this.length = Math.max(3, r - 1.5);
+    const boost = Math.max(0, 9 - this.vx * dx - this.vz * dz);
+    this.vx += dx * boost;
+    this.vz += dz * boost;
+    this.vy = Math.max(this.y < 2 ? 7 : 1, this.vy);
   }
   advance(
     dt: number,
@@ -172,6 +205,22 @@ export class Traversal {
     down: boolean,
   ) {
     const move = Math.hypot(input.x, input.z);
+    if (this.mantle) {
+      const m = this.mantle;
+      m.t = Math.min(1, m.t + dt / 0.55);
+      const t = m.t * m.t * (3 - 2 * m.t);
+      this[m.axis] = m.plane - m.sign * 1.19 * t * t;
+      this.y = m.top - 0.75 * (1 - t) + 0.28 * Math.sin(t * Math.PI);
+      if (m.t === 1) {
+        this.mantle = null;
+        this.settled = true;
+      }
+      return;
+    }
+    if (this.settled) {
+      if (primary || move > 0.05) return;
+      this.settled = false;
+    }
     if (this.wall) {
       const w = this.wall;
       const side = w.axis === "x" ? "z" : "x";
@@ -185,16 +234,32 @@ export class Traversal {
         0.85,
         w.top,
       );
-      if (this.y >= w.top) {
-        this[w.axis] -= w.sign * 0.85;
+      if (this.y >= w.top - 0.75) {
+        this.y = w.top - 0.75;
+        this.mantle = { ...w, t: 0 };
         this.wall = null;
       }
       return;
     }
+    const dx = move ? input.x : forward.x,
+      dz = move ? input.z : forward.z;
     if (this.suit === "loom") {
-      if (primary && !this.held)
-        this.hook(move ? input.x : forward.x, move ? input.z : forward.z);
-      if (!primary) this.anchor = null;
+      this.age += dt;
+      const a = this.anchor;
+      if (!primary) {
+        this.anchor = null;
+        this.lastTower = "";
+      } else if (
+        !this.held ||
+        (!a && this.age > 0.14) ||
+        (a &&
+          this.age > 0.55 &&
+          ((a.x - this.x) * dx + (a.z - this.z) * dz < -2.5 || this.age > 1.45))
+      ) {
+        this.anchor = null;
+        this.age = 0;
+        this.hook(dx, dz);
+      }
       this.held = primary;
     }
     const n = Math.max(1, Math.ceil(dt * 90)),
@@ -207,6 +272,11 @@ export class Traversal {
         const k = 1 - Math.exp(-h * (ground ? 12 : 4));
         this.vx += (input.x * speed - this.vx) * k;
         this.vz += (input.z * speed - this.vz) * k;
+      } else if (this.anchor) {
+        const drift = this.vx * dz - this.vz * dx;
+        const drive = (16 - this.vx * dx - this.vz * dz) * 2;
+        this.vx += h * (dx * drive - dz * drift * 4);
+        this.vz += h * (dz * drive + dx * drift * 4);
       } else {
         this.vx += h * (input.x * 14 - this.vx * 0.32);
         this.vz += h * (input.z * 14 - this.vz * 0.32);
@@ -222,10 +292,12 @@ export class Traversal {
           y = this.y + 1 - this.anchor.y,
           z = this.z - this.anchor.z;
         const r = Math.hypot(x, y, z) || 1;
-        this.length = Math.max(4, this.length - h * 6);
+        this.length = Math.max(4, Math.min(r, this.length - h * 7));
         const radial = (x * this.vx + y * this.vy + z * this.vz) / r;
         const impulse =
-          ((Math.max(0, r - this.length) * 75 + Math.max(0, radial) * 12) * h) /
+          ((Math.max(0, r - this.length) * 75 +
+            (r >= this.length ? Math.max(0, radial) * 12 : 0)) *
+            h) /
           r;
         this.vx -= x * impulse;
         this.vy -= y * impulse;

@@ -86,8 +86,8 @@ export default function SuitHud({
             {jet
               ? "WASD steer · Space rise · Shift descend"
               : g.state === "Climbing"
-                ? "W/S climb · A/D traverse · Q jump off"
-                : "Hold Space to swing, release to coast. Q attaches to a nearby wall."}
+                ? "Hold W to reach the roof · A/D move sideways · Q jump off"
+                : g.state==="Rooftop" ? "Release the climb keys, then walk with WASD or hold Space to swing." : "Hold Space to swing between buildings. Release to coast. Q grabs a wall."}
           </p>
           <div>
             {hold("primary", jet ? "Rise" : "Swing")}

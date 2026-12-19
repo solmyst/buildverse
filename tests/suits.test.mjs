@@ -50,3 +50,44 @@ test("Loom can climb, detach, tether, then release", () => {
   step(b, 1);
   assert.equal(b.anchor, null);
 });
+test("Loom settles on a roof until climb input is released", () => {
+  const b = new Traversal({ x: 0, z: 7 }, "loom");
+  b.toggleWall();
+  const top = b.wall.top;
+  step(b, 300, false, false, { x: 0, z: -1 });
+  assert.equal(b.y, top);
+  assert.ok(b.grounded);
+  step(b, 3);
+  const x = b.x;
+  step(b, 8, false, false, { x: 1, z: 0 });
+  assert.notEqual(b.x, x);
+});
+test("One press chains different anchors and preserves momentum", () => {
+  const b = new Traversal({ x: 0, z: 7 }, "loom"),
+    dir = { x: 0, z: -1 };
+  const seen = new Set();
+  for (let i = 0; i < 150; i++) {
+    step(b, 1, true, false, dir);
+    if (b.anchor) {
+      seen.add(b.anchor.id);
+      if (seen.size > 1) break;
+    }
+  }
+  assert.ok(seen.size > 1 && b.y > 1);
+  step(b, 1);
+  assert.equal(b.anchor, null);
+  assert.ok(b.vz < -6);
+});
+test("Loom chains three rooftops at different frame rates", () => {
+  for (const fps of [20, 30, 60, 120]) {
+    const b = new Traversal({ x: 0, z: 7 }, "loom");
+    const dir = { x: 0, z: -1 };
+    const seen = new Set();
+    for (let i = 0; i < 2 * fps; i++) {
+      b.advance(1 / fps, dir, dir, true, false);
+      if (b.anchor) seen.add(b.anchor.id);
+      assert.ok(b.y > 0);
+    }
+    assert.equal(seen.size, 3);
+  }
+});

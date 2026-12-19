@@ -232,15 +232,22 @@ function armor(kit: SceneKit, hero: Character, id: Suit) {
       .sphere(helm, 0.235, [0, 0.333, 0.062], light)
       .scale.set(1.03, 0.32, 0.98);
   }
+  let assembled = false;
   return (progress: number, flying: boolean, t: number) => {
-    for (const part of parts) {
-      const u = T.MathUtils.smoothstep(progress, part.delay, part.delay + 0.32);
-      part.group.visible = u > 0;
-      if (u <= 0) continue;
-      part.group.position.copy(part.start).multiplyScalar(1 - u);
-      part.group.rotation.y = (1 - u) * Math.PI;
-      part.group.scale.setScalar(0.35 + 0.65 * u);
-    }
+    if (!assembled || progress !== 1)
+      for (const part of parts) {
+        const u = T.MathUtils.smoothstep(
+          progress,
+          part.delay,
+          part.delay + 0.32,
+        );
+        part.group.visible = u > 0;
+        if (u <= 0) continue;
+        part.group.position.copy(part.start).multiplyScalar(1 - u);
+        part.group.rotation.y = (1 - u) * Math.PI;
+        part.group.scale.setScalar(0.35 + 0.65 * u);
+      }
+    assembled = progress === 1;
     for (const fin of fins) {
       const spread = flying ? 1.13 : 0.56;
       fin.rotation.z +=
@@ -283,8 +290,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
   const up = new T.Vector3(0, 1, 0),
     hand = new T.Vector3(),
     line = new T.Vector3();
-  const arm = hero.root.getObjectByName("UpperArm.R")!;
-  const elbow = hero.root.getObjectByName("Forearm.R")!;
+  const downAxis = new T.Vector3(0, -1, 0);
   const grips = [".R", ".L"].map((suffix) => ({
     shoulder: hero.root.getObjectByName("UpperArm" + suffix)!,
     forearm: hero.root.getObjectByName("Forearm" + suffix)!,
@@ -381,17 +387,21 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       ? ""
       : progress < 1
         ? "Assembling"
-        : rig.wall
-          ? "Climbing"
-          : rig.anchor
-            ? "Swinging"
-            : rig.suit === "loom"
-              ? nearestFace(rig, rig.y)
-                ? "Wall in reach"
-                : "Find a wall"
-              : rig.y > 0
-                ? "Cruising"
-                : "Ready";
+        : rig.mantle
+          ? "Pulling up"
+          : rig.grounded && rig.y > 0
+            ? "Rooftop"
+            : rig.wall
+              ? "Climbing"
+              : rig.anchor
+                ? "Swinging"
+                : rig.suit === "loom"
+                  ? nearestFace(rig, rig.y)
+                    ? "Wall in reach"
+                    : "Find a wall"
+                  : rig.y > 0
+                    ? "Cruising"
+                    : "Ready";
     return {
       target: target(),
       hunt,
@@ -412,6 +422,7 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
     reduced: boolean,
   ) {
     const body = rig!;
+    const oldProgress = progress;
     progress = reduced ? 1 : Math.min(1, progress + dt / 2.1);
     const dir = { x: -Math.sin(angle), z: -Math.cos(angle) };
     const norm = Math.max(1, Math.hypot(raw.x, raw.z));
@@ -429,8 +440,10 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
         keys.has(" ") || touches.has("primary"),
         keys.has("shift") || touches.has("down"),
       );
-    for (const item of clothes) item.visible = progress < 0.85;
-    kits[body.suit](progress, body.suit === "kestrel" && body.y > 0.2, clock);
+    if (oldProgress < 0.85 && progress >= 0.85)
+      for (const item of clothes) item.visible = false;
+    const airborne = !body.grounded && !body.wall && !body.mantle;
+    kits[body.suit](progress, body.suit === "kestrel" && airborne, clock);
     const speed = Math.hypot(body.vx, body.vz);
     hero.animate(
       reduced ? 0 : dt,
@@ -438,14 +451,33 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
         ? 0
         : body.wall
           ? Math.min(norm, Math.hypot(raw.x, raw.z))
-          : body.y > 0.05
+          : !body.grounded
             ? 0
             : Math.min(1, speed / 6),
       false,
       reduced ? 0 : clock,
     );
     hero.root.rotation.order = "YXZ";
-    hero.root.rotation.x = body.wall ? 0.065 : 0;
+    const jet = body.suit === "kestrel";
+    const cruise = T.MathUtils.smoothstep(speed, 1, 17);
+    const pull = body.mantle ? Math.sin(Math.PI * body.mantle.t) : 0;
+    const pitch = airborne
+      ? jet
+        ? cruise * T.MathUtils.clamp(1.24 - body.vy * 0.038, 0.7, 1.45)
+        : -0.18 - body.vy * 0.026
+      : pull * 0.63;
+    const blend = reduced ? 1 : 1 - Math.exp(-dt * 9);
+    hero.root.rotation.x += (pitch - hero.root.rotation.x) * blend;
+    const yaw = hero.root.rotation.y;
+    const bank =
+      airborne && !reduced
+        ? T.MathUtils.clamp(
+            (body.vz * Math.sin(yaw) - body.vx * Math.cos(yaw)) * 0.06,
+            -0.46,
+            0.46,
+          )
+        : 0;
+    hero.root.rotation.z += (bank - hero.root.rotation.z) * blend;
     if (body.wall)
       hero.root.rotation.y =
         body.wall.axis === "x"
@@ -458,11 +490,31 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       hero.root.rotation.y +=
         Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 10));
     }
-    if (body.y > 0.1 && !body.wall) {
-      spine.rotation.x =
-        body.suit === "kestrel" ? Math.min(0.74, speed * 0.05) : -0.15;
-      hero.legs[0].knee.rotation.x = 0.46;
-      hero.legs[1].knee.rotation.x = 0.23;
+    if (airborne) {
+      hero.head.rotation.x = -hero.root.rotation.x * 0.68;
+      hero.head.rotation.y = 0;
+      spine.rotation.x = jet ? 0.04 : 0.16;
+      grips.forEach(({ shoulder, forearm }, i) => {
+        const leg = hero.legs[i];
+        const tuck = T.MathUtils.clamp(0.55 + body.vy * 0.045, 0.15, 1);
+        leg.hip.rotation.x = jet ? -0.1 : -tuck * (i ? 1.25 : 0.6);
+        leg.knee.rotation.x = jet
+          ? i
+            ? 0.12
+            : 0.28
+          : 0.45 + tuck * (i ? 0.95 : 0.45);
+        shoulder.rotation.z = (i ? 1 : -1) * (jet ? 0.29 : 0.83);
+        shoulder.rotation.x = jet ? 0.22 + 0.16 * cruise : 0.68;
+        forearm.rotation.x = jet ? -0.12 : -0.54;
+      });
+    }
+    if (body.mantle) {
+      grips.forEach(({ shoulder, forearm }, i) => {
+        shoulder.rotation.x = -1.6 * (1 - body.mantle!.t);
+        forearm.rotation.x = -pull;
+        hero.legs[i].hip.rotation.x = -pull * (i ? 0.5 : 1.5);
+        hero.legs[i].knee.rotation.x = pull * 1.2;
+      });
     }
     if (body.wall) {
       if (!reduced)
@@ -477,15 +529,18 @@ export function suitKit(scene: T.Scene, kit: SceneKit, hero: Character) {
       });
     }
     cable.visible = !!body.anchor;
-    if (body.anchor) {
-      arm.rotation.x = -2.7;
-      elbow.rotation.x = -0.3;
-    }
   }
   function drawCable() {
     if (!rig?.anchor) return;
+    const { shoulder, forearm } = grips[rig.casts % 2];
+    shoulder.parent!.worldToLocal(line.copy(rig.anchor));
+    shoulder.quaternion.setFromUnitVectors(
+      downAxis,
+      line.sub(shoulder.position).normalize(),
+    );
+    forearm.rotation.set(-0.08, 0, 0);
     hand.set(0, -0.34, 0);
-    elbow.localToWorld(hand);
+    forearm.localToWorld(hand);
     line.copy(rig.anchor).sub(hand);
     cable.position.copy(hand).addScaledVector(line, 0.5);
     cable.scale.y = line.length();
