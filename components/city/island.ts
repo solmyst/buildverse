@@ -149,7 +149,7 @@ export function buildIsland(
     shader.fragmentShader="varying vec2 seaPosition; uniform float uWaves;\n"+shader.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
       vec2 sea=seaPosition;
       float wave=sin(sea.x*5.+uWaves+sin(sea.y*9.))*.05+sin(sea.y*12.-uWaves*1.6)*.042;
-      normal=normalize(normal+vec3(wave*.7,wave,0.));
+      wave*=1.-smoothstep(.08,.44,length(fwidth(sea))); normal=normalize(normal+vec3(wave*.7,wave,0.));
     `);
     shader.vertexShader = "varying vec2 seaPosition;\n"+shader.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uWaves;")

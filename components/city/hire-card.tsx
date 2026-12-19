@@ -18,7 +18,7 @@ export default function HireCard({
   return (
     <CityDialog open={open} onClose={onClose} label="Hire Anush" side="dossier">
       <div className="city-hire-card">
-        <p className="city-kicker">{stars ? `HIRE LEVEL ${stars} / 5` : "LET’S TALK"}</p>
+        <p className="city-kicker">{stars ? `EXPLORATION PROGRESS ${stars} / 5` : "LET’S TALK"}</p>
         <h2>{personal.name}</h2>
         <p>
           {personal.year}. Open to {personal.openTo}.
@@ -39,7 +39,7 @@ export default function HireCard({
             {copied ? "Copied" : personal.email}
           </button>
           <a className="city-secondary" href={personal.resume} target="_blank" rel="noopener noreferrer">
-            Resume <ArrowUpRight size={14} />
+            Résumé PDF <ArrowUpRight size={14} />
           </a>
           <a className="city-secondary" href={personal.linkedin} target="_blank" rel="noopener noreferrer">
             LinkedIn <ArrowUpRight size={14} />
@@ -49,7 +49,7 @@ export default function HireCard({
           </a>
         </div>
         <button type="button" className="city-recruiter-link" onClick={onTour}>
-          <Play size={13} /> Replay the 60-second tour
+          <Play size={13} /> Watch the 60-second tour
         </button>
       </div>
     </CityDialog>

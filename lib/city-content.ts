@@ -103,7 +103,7 @@ export function floorContent(
       { heading: "Technology stack", bullets: lab.stack },
       { heading: "Honest limits", text: `${lab.limits} (Status: ${lab.status}.)` },
     ];
-    if (lab.links.live) result.links.push({ label: "Open it live", href: lab.links.live });
+    if (lab.links.live) result.links.push({ label: "Open project", href: lab.links.live });
     result.links.push({ label: "Source & documentation", href: lab.links.github });
   } else if (building.kind === "experience") {
     const experience = experiences[level];
@@ -117,7 +117,7 @@ export function floorContent(
   } else if (building.kind === "skills") {
     const group = skillGroups[level];
     result.title = group.label;
-    result.subtitle = "The toolkit / from discovery to implementation";
+    result.subtitle = "Tools I use for research, design and development";
     result.sections = [
       {
         heading: "Tools & skills",
@@ -127,21 +127,21 @@ export function floorContent(
       },
       {
         heading: "In context",
-        text: "The project buildings show how I use these tools. Explore a project’s engineering floor for its actual stack and architecture.",
+        text: "Choose a project and open its engineering floor to see how I used these tools.",
       },
     ];
   } else if (building.kind === "education") {
     result.subtitle = `${personal.university} · ${personal.educationPeriod}`;
     const chapters: FloorContent["sections"][] = [
       [
-        { heading: "The starting point / 2023", text: `My undergraduate journey at ${personal.university}. ${personal.year}. This chapter is still being written.` },
+        { heading: "The starting point / 2023", text: `I started my computer science degree at JECRC University in 2023. I specialise in artificial intelligence and machine learning.` },
         { heading: "Building foundations", bullets: ["Computer science, data structures and algorithms", "AI & ML with the Xebia specialization", "Learning to connect technical implementation with a real user problem"] },
         { heading: "About this campus", text: "An original interpretation of the red-brick academic wings, cream entrance bridge, lawns, fountain and gate in my campus photographs. This is a personal portfolio space, not an official university tour." },
       ],
       [
         { heading: "From learning to shipping", text: "Alongside my degree, I have been turning ideas into working products: interview practice, voice agents, developer tools and AI experiments." },
         { heading: "The project notebook", bullets: projects.slice(0, 5).map(project => `${project.name} — ${project.tagline}`) },
-        { heading: "Practice", text: "500+ DSA problems solved, alongside full-stack development, system design and AI integration." },
+        { heading: "Practice", text: "I’ve solved more than 500 data structures and algorithms problems." },
       ],
       [
         { heading: "Beyond the classroom", text: "Product internships at Park+ became another part of my learning journey: research, product decisions and working with engineering teams." },
@@ -151,7 +151,7 @@ export function floorContent(
       [
         { heading: "Class of 2027 / looking ahead", text: `My degree runs from ${personal.educationPeriod}. As I work toward graduation in 2027, I’m continuing to build my product and engineering skills.` },
         { heading: "Still learning", bullets: Object.entries(currently).map(([key, value]) => `${key}: ${value}`) },
-        { heading: "A space for memories", text: "Campus stories, friends, favourite spots and personal milestones can be added here when I choose to share them." },
+        { heading: "Outside class", text: "Away from coursework, I play guitar, edit videos and follow Formula 1." },
       ],
     ];
     result.sections = chapters[level];
@@ -208,7 +208,7 @@ export function floorContent(
     result.sections = [
       {
         heading: "Start a conversation",
-        text: `If you need someone who can connect the user problem, the product decision, and the implementation, let’s talk. ${personal.email}`,
+        text: `Have a product role or project in mind? Email me at ${personal.email}`,
       },
       {
         heading: "Elsewhere",
@@ -220,7 +220,7 @@ export function floorContent(
     result.links = [
       { label: "Email Anush", href: `mailto:${personal.email}` },
       { label: "LinkedIn", href: personal.linkedin },
-      { label: "Resume", href: personal.resume },
+      { label: "Résumé PDF", href: personal.resume },
     ];
   if (building.kind === "contact")
     result.links = [
@@ -229,7 +229,7 @@ export function floorContent(
       { label: "GitHub", href: personal.github },
       { label: "LeetCode", href: personal.leetcode },
       { label: "X / Twitter", href: personal.twitter },
-      { label: "Resume", href: personal.resume },
+      { label: "Résumé PDF", href: personal.resume },
     ];
   if (building.kind === "education") result.links.push(
     { label: "JECRC University / official website", href: "https://jecrcuniversity.edu.in/" },

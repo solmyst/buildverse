@@ -18,7 +18,7 @@ function crowdLines() {
   for (const stat of proofStats)
     lines.push(`Heard? ${stat.value} ${stat.label}.`);
   lines.push(experienceIntro.split(",")[0] + ".");
-  lines.push("Read a floor's dossier to raise your Hire Level ★");
+  lines.push("Select a building to read about my work.");
   return lines;
 }
 function bubble(kit: SceneKit, text: string) {

@@ -76,7 +76,7 @@ export const labProjects: LabProject[] = [
   {
     id: "daykit",
     name: "Daykit",
-    tagline: "56 private browser tools. No uploads, no sign-up.",
+    tagline: "56 browser tools that keep your files on your device.",
     status: "live",
     idea: "Everyday jobs like merging a PDF or compressing an image should not need an account or a server that sees your files.",
     outcome: "56 working tools, including a full PDF editor with signing, across PDF, image, text, developer, calculators, productivity and media. It installs as an offline-capable web app, and the main bundle is about 81 KB gzipped.",
@@ -88,7 +88,7 @@ export const labProjects: LabProject[] = [
   {
     id: "meetingport",
     name: "Meetingport",
-    tagline: "Do an anime hand sign on camera and vanish from the call.",
+    tagline: "Use a hand gesture to disappear from a video call.",
     status: "open source",
     idea: "Video calls show whatever the webcam sees. Meetingport sits between the webcam and the call: make a hand sign, an effect plays, and the meeting sees your empty room instead.",
     outcome: "A working local app for Google Meet, Zoom and Teams through a virtual camera. Seven gestures, including Instant Transmission, Shadow Clone and a snap that also mutes the mic. 130 automated tests run in CI.",
@@ -100,7 +100,7 @@ export const labProjects: LabProject[] = [
   {
     id: "chat-analyzer",
     name: "AI Chat Analyzer",
-    tagline: "Your WhatsApp chat, analysed and Wrapped. Locally.",
+    tagline: "Explore your WhatsApp chat history on your device.",
     status: "open source",
     idea: "Local-first conversation intelligence with no accounts and no cloud. Upload a WhatsApp export and see who talks to whom, about what, and how that changed.",
     outcome: "Parser, analytics, relationship graph, topics and timeline, 12 AI report modes, Ask AI and a Spotify-Wrapped style story. 133 backend tests.",
@@ -112,7 +112,7 @@ export const labProjects: LabProject[] = [
   {
     id: "truthgraph",
     name: "TruthGraph AI",
-    tagline: "Not just an answer: why you should trust it.",
+    tagline: "Check the evidence behind an AI answer.",
     status: "open source",
     idea: "TruthGraph extracts the factual claims in a text, finds evidence, and explains exactly how each trust score was computed. Most AI systems give answers; this one says why you should trust it.",
     outcome: "A claim verification engine with streaming results, URL and PDF input, four citation formats, a history dashboard and 25 offline tests. It runs free, with a mock or a local Ollama model.",
@@ -124,7 +124,7 @@ export const labProjects: LabProject[] = [
   {
     id: "context-os",
     name: "Context OS",
-    tagline: "A private memory for your work and career.",
+    tagline: "Search your work history in a private workspace.",
     status: "open source",
     idea: "Work context gets lost, so Context OS keeps original sources, structured memory and curated context packs distinct. Nothing is invented: verified claims need an outcome and a source.",
     outcome: "Projects with tasks, decisions, risks, meetings and evidence; a memory inbox with accept, correct and supersede; context packs exported as Markdown or JSON; verified career evidence for resumes.",
@@ -136,7 +136,7 @@ export const labProjects: LabProject[] = [
   {
     id: "synapse",
     name: "Synapse Company Brain",
-    tagline: "A company's memory: who decided what, and why.",
+    tagline: "Find out who made a decision and why.",
     status: "prototype",
     idea: "When people change roles, the reasoning behind their work leaves with them. Synapse explores keeping that context: decisions, owners and dependencies.",
     outcome: "A working browser prototype and a researched production blueprint: knowledge map, an Ask-the-brain that cites sources or abstains, human review, decision memory, handover and approval flows, and simulated access roles.",
@@ -155,8 +155,8 @@ export const projects: Project[] = [
     number: "001",
     status: "shipped",
     name: "krate",
-    tagline: "A container runtime built from scratch in Go.",
-    userProblem: "Docker abstracts everything, but understanding containerization requires diving into Linux primitives. Developers need a clear, minimal implementation of namespaces, cgroups, and overlay FS to understand container runtimes without the bloat.",
+    tagline: "A Go runtime that shows how Linux containers work.",
+    userProblem: "I wanted to see how Linux isolates a process, limits its resources and gives it a separate filesystem.",
     outcome: "Successfully implemented process isolation (UTS/PID/NS/NET), resource limiting (cgroups v2), and copy-on-write filesystem (OverlayFS) with a web dashboard served by a custom Go HTTP daemon.",
     whatIBuilt: "Written in Go, utilizing raw system calls (clone, pivot_root, mount, unshare). Built a CLI with Cobra, a REST API with Gin, and a minimal Web UI dashboard for monitoring container memory and CPU usage in real-time.",
     decisions: [
@@ -184,8 +184,8 @@ export const projects: Project[] = [
     number: "002",
     status: "pilot",
     name: "InterviewAce",
-    tagline: "Interview practice for candidates. A structured first round for hiring teams.",
-    userProblem: "Candidates need realistic spoken practice and feedback they can act on. Hiring teams need a consistent first round that shows the evidence behind every answer, while people still make the decision.",
+    tagline: "Voice interview practice and structured candidate screening.",
+    userProblem: "Candidates need to hear how they answer questions. Hiring teams need a consistent way to compare first-round interviews.",
     outcome: "One product, two sides. B2C: voice interviews with Maya across six rounds, adaptive follow-ups, eight-dimension feedback and spoken retries in Answer Lab. B2B: a hiring workspace where companies build a role from their job description and rubric, share private candidate links and review transcripts, quoted evidence and reviewer notes. Company accounts are in early access.",
     whatIBuilt: "A React and TypeScript app on an Express API and SQLite, with practice and hiring kept in separate workspaces. NVIDIA inference powers questions and reports, AssemblyAI transcribes answers, Sarvam voices the interviewer, and MediaPipe reads camera landmarks on the device, so video is never recorded. Coding answers run against tests in five languages inside a bubblewrap sandbox with no network.",
     decisions: [
@@ -225,8 +225,8 @@ export const projects: Project[] = [
     number: "003",
     status: "live",
     name: "AI Resume Tailor",
-    tagline: "Tailor a resume to the role, with context.",
-    userProblem: "I noticed students spending hours manually tweaking resumes for different job descriptions. Instead of generic keyword stuffing, they needed a smart engine that understands semantic context and maps skills directly to JD requirements automatically.",
+    tagline: "Compare a résumé with a job description.",
+    userProblem: "Students spend hours tailoring résumés. I wanted to help them see which parts of their experience match a role.",
     outcome: "Built and launched a platform that improves ATS alignment through automated scoring, job-description-based optimization, and RAG-driven semantic matching.",
     whatIBuilt: "Designed a resume-tailoring workflow that compares a candidate's experience with a job description, scores alignment, and uses retrieval-augmented generation to support relevant edits.",
     decisions: [
@@ -255,8 +255,8 @@ export const projects: Project[] = [
     number: "004",
     status: "live",
     name: "MemeForge AI",
-    tagline: "Local-first AI meme generation. Snap, Roast, Repeat.",
-    userProblem: "I wanted to build a native-feeling app for generating culturally specific, 'unhinged' memes. The challenge was doing this entirely on-device to ensure maximum privacy without relying on expensive, generic cloud APIs.",
+    tagline: "Create and caption memes using AI on your computer.",
+    userProblem: "I wanted to generate captions for a photo without sending the image to an external service.",
     outcome: "100% local inference via Ollama. Features multiple humor personalities including 'GenZ Brainrot' and 'Desi Roast'. Works offline and is PWA-ready.",
     whatIBuilt: "Next.js 14 app hitting local Ollama (Llava/Moondream) for vision-to-caption. Custom HTML5 Canvas engine for baking captions onto images. PWA manifest for native-like installation.",
     decisions: [
@@ -285,8 +285,8 @@ export const projects: Project[] = [
     number: "005",
     status: "live",
     name: "F1 Pit Wall Dashboard",
-    tagline: "High-performance Electron telemetry widget with CSS3 animations.",
-    userProblem: "To create a cinematic, 'Always-on-Top' race tracking experience, standard web apps fall short. The technical goal was to engineer a native desktop widget that delivers real-time telemetry with zero lag and frameless OS integration.",
+    tagline: "Follow a simulated F1 race in a floating desktop widget.",
+    userProblem: "Following a race while working meant switching windows. I wanted a compact display that could stay above other apps.",
     outcome: "Engineered a unique 'Morphing Window' that shrinks from a full dashboard to a compact desktop widget. Implemented dynamic team-based theming for all 11 F1 teams.",
     whatIBuilt: "Native desktop app via Electron. Built a high-fidelity UI with vanilla JS and CSS keyframe animations for that 'racing feel'. Integrated a live race simulation and team radio ticker.",
     decisions: [
@@ -315,8 +315,8 @@ export const projects: Project[] = [
     number: "006",
     status: "shipped",
     name: "Trip Helper (Indian Roads)",
-    tagline: "Road trip planning with accurate toll and fuel estimates.",
-    userProblem: "Indian highway travelers struggle with unpredictable toll costs and fuel estimation. Generic maps don't provide a granular expense breakdown for specific car models.",
+    tagline: "Estimate tolls and fuel costs for a road trip in India.",
+    userProblem: "Drivers planning a trip in India need to budget for tolls, fuel and food before they set off.",
     outcome: "Built an end-to-end trip planner that estimates tolls, fuel, and even food expenses. Integrated standard Indian emergency services and highway helplines.",
     whatIBuilt: "Flutter mobile app with a Spring Boot (Java) backend. Implemented a Haversine-based distance calculation and a custom toll plaza matching algorithm. Persistent user data via MySQL.",
     decisions: [
@@ -344,8 +344,8 @@ export const projects: Project[] = [
     number: "007",
     status: "live",
     name: "Interactive Sand Simulator",
-    tagline: "Physics-based particle art in your browser.",
-    userProblem: "Most browser experiments lack realistic physics. I wanted to create a zen-like experience that correctly simulates gravity, friction, and particle collision.",
+    tagline: "Draw with falling sand in your browser.",
+    userProblem: "I wanted people to draw with grains that fall, pile up and slide past one another.",
     outcome: "Fluid 60FPS simulation of thousands of sand particles. Implemented Rainbow and Mirror modes for symmetrical art creation.",
     whatIBuilt: "Built with p5.js using a grid-based particle system. Optimized for performance by only calculating physics for 'active' particles. Responsive canvas that adapts to screen size.",
     decisions: [
@@ -374,9 +374,9 @@ export const projects: Project[] = [
     number: "008",
     status: "live",
     name: "ASCII Video Filter",
-    tagline: "The world through a developer's eyes.",
-    userProblem: "Boring video feeds. I wanted to turn reality into code in real-time.",
-    outcome: "Zero-latency ASCII transformation of live video. Correctly maps pixel luminosity to character density.",
+    tagline: "Turn live camera footage into ASCII art.",
+    userProblem: "I wanted to turn a live camera feed into readable text art as the subject moves.",
+    outcome: "The camera feed becomes a live text portrait. Brighter pixels use lighter characters.",
     whatIBuilt: "TypeScript implementation using a hidden canvas for pixel sampling. Optimized character lookup using a pre-calculated density string. Fully responsive camera interface.",
     decisions: [
       {
@@ -404,7 +404,7 @@ export const projects: Project[] = [
     number: "009",
     status: "demo",
     name: "Relay Voice",
-    tagline: "Better conversations. Clearer next steps.",
+    tagline: "Test and review AI voice calls in a browser.",
     userProblem: "Teams exploring AI calling need to test a real conversation and inspect what happened afterward, before connecting phone lines or automating customer actions.",
     outcome: "A single-workspace browser voice demo with English, Hindi, and Hinglish conversations, automatic interruption, session memory, saved transcripts, operator-reviewed follow-up tasks, four demo flows and time-limited trial workspaces. An optional telephone bridge exists but has not yet carried a real call; CRM and calendar actions stay disabled.",
     whatIBuilt: "A FastAPI workspace with SQLite persistence, agent and contact management, a call studio, and history. Gnani provides streaming speech with a distinct voice per agent, Groq Qwen drives conversation with a Gemini fallback behind a circuit breaker, and Silero detects interruptions. Structured request review ties extracted preferences to customer transcript evidence.",
@@ -469,12 +469,12 @@ export const experiences: Experience[] = [
     company: "Park+",
     period: "June 2025 - August 2025",
     location: "Gurugram, India",
-    description: "Part of the core team that grew Motor Insurance from soft launch to 7× DAU and 12× daily policy sales in eight weeks.",
+    description: "I helped launch motor insurance at Park+. My focus was understanding why people stopped before buying a policy.",
     achievements: [
       "Joined the Motor Insurance team during the soft-launch phase, conducting 60–80 customer feedback calls daily (1,000+ total interactions) to identify friction points across the insurance purchase journey.",
       "Translated user insights into PRDs, user flows, and wireframes, redesigning key parts of the funnel including vehicle verification, quote discovery, policy comparison, and pricing presentation before the full-scale launch.",
       "Pitched and launched a WhatsApp re-engagement channel, segmenting users based on policy-expiry behavior and delivering 49K+ targeted messages that generated 3K+ app opens (~6% open rate) and reactivated high-intent users.",
-      "Part of the core team that scaled the Motor Insurance vertical from 2,000 to 14,000 DAU (7x) and daily policy sales from 5 to 60 (12x) within 8 weeks, while building internal tooling and workflow automations that drove 15+ additional policy conversions per day."
+      "Part of the core team that scaled the Motor Insurance vertical from 2,000 to 14,000 DAU (7×) and daily policy sales from 5 to 60 (12×) within 8 weeks, while building internal tooling and workflow automations that drove 15+ additional policy conversions per day."
     ],
     tech: ["User Research", "PRDs", "Funnel Optimization", "User Flows", "Re-engagement"]
   },
@@ -485,7 +485,7 @@ export const experiences: Experience[] = [
     company: "Park+",
     period: "January 2025 - March 2025",
     location: "Gurugram, India",
-    description: "Improved test-drive booking and helped build the dealer and vehicle review ecosystem with product, design, and engineering teams.",
+    description: "I worked with designers and engineers to simplify test-drive bookings and collect dealer and vehicle reviews.",
     achievements: [
       "Analysed friction in test-drive booking and lead management, informing a funnel redesign that grew daily bookings from 50 to 100+ (2×).",
       "Defined user flows and feature specifications for Dealer Review and Test Drive Review, generating 150+ reviews in the first week and scaling to 200+ dealer reviews and 250+ vehicle reviews daily."
@@ -498,11 +498,11 @@ export const experiences: Experience[] = [
     company: "Park+",
     period: "June 2024 - August 2024",
     location: "Gurugram, India",
-    description: "Turned a trust barrier in the test-drive journey into Phonebook, a social-discovery feature built around people users already knew.",
+    description: "I launched Phonebook to help car buyers get advice from people they already knew.",
     achievements: [
       "Identified that users lacked confidence in dealers and vehicle recommendations, limiting trust in the test-drive journey.",
       "Proposed and launched Phonebook to surface trusted contacts who owned a car or had taken a test drive through Park+.",
-      "Scaled the feature to 4,000+ DAU by syncing and matching 1Cr+ user contacts against the Park+ network.",
+      "Scaled the feature to 4,000+ DAU by syncing and matching more than 10 million contacts against the Park+ network.",
       "Built prototypes and collaborated on contact-sync infrastructure and matching logic to enable trust-based discovery."
     ],
     tech: ["Product Discovery", "Prototyping", "Social Discovery", "Feature Rollout"]
@@ -513,7 +513,7 @@ export const experiences: Experience[] = [
     company: "Park+",
     period: "January 2024 - March 2024",
     location: "Gurugram, India",
-    description: "Built a foundation in product management through product discovery, planning, and execution discussions.",
+    description: "In my first internship, I followed a feature from early research through development.",
     achievements: [
       "Participated in product discovery, planning, and execution discussions to understand how ideas become features.",
       "Developed technical understanding by collaborating closely with engineering teams during feature development."
@@ -577,7 +577,7 @@ export const proofStats = [
   { value: "500+", label: "DSA Problems Solved" },
 ];
 
-export const proofAttribution = "Motor Insurance results achieved as part of the Park+ core team: 2K → 14K DAU and 5 → 60 daily policy sales in eight weeks.";
+export const proofAttribution = "In eight weeks, our motor insurance team at Park+ grew daily active users from 2,000 to 14,000 and daily policy sales from 5 to 60.";
 
 // ─── CURRENTLY BLOCK ─────────────────────────────────────────────────────────
 
@@ -603,7 +603,7 @@ export const personal = {
   linkedin: "https://linkedin.com/in/anushgupta105",
   twitter: "https://x.com/GuptaAnush105",
   resume: "/Anush-Gupta-Product-Resume.pdf",
-  openTo: "product management internships + full-time roles",
+  openTo: "internships and full-time roles in product management",
   outsideCode: "I’m a guitarist, video editor, gamer, and F1 fan who loves the blend of high-performance engineering and premium design. I enjoy building products and experiences that I’d genuinely want to use every day.",
   certifications: [
     "Google Cloud — RAG; GenAI Apps with Gemini and Streamlit",
@@ -611,7 +611,7 @@ export const personal = {
     "Microsoft & LinkedIn — Career Essentials in Software Development"
   ],
   terminalProfile: {
-    roles: ["Product Manager", "Full-Stack Builder"],
+    roles: ["Product Manager", "Full-Stack Developer"],
     status: "Thinks in funnels. Measures outcomes.",
     stack: ["React", "Next.js", "Python", "SQL"],
     learning: ["System Design", "LLM Integration", "RAG"]
@@ -651,7 +651,7 @@ export const timeline = [
 export const heroData = {
   roles: ["PRODUCT MANAGER", "FULL-STACK BUILDER"],
   tagline: "Thinks in funnels. Builds in code. Measures in outcomes.",
-  description: "Four product internships at Park+. Increasing ownership across insurance, automotive discovery, and consumer trust. I connect user research and product decisions with the technical depth to build and ship.",
+  description: "Across four internships at Park+, I worked on test drives, dealer reviews and motor insurance. I also build software, including tools for voice interviews and AI calls.",
 };
 
 export const dualIdentityData = {

@@ -26,7 +26,7 @@ export default function GithubPulse() {
   if (!push) return null;
   return (
     <a className="city-pulse" href={`${personal.github}/${push.repo}`} target="_blank" rel="noopener noreferrer">
-      <i aria-hidden="true" /> Shipping now · last push to <b>{push.repo}</b> {ago(push.when)}
+      <i aria-hidden="true" /> GitHub · <b>{push.repo}</b> {ago(push.when)}
     </a>
   );
 }

@@ -9,7 +9,7 @@ const { stops } = filmShots();
 // Viewports of scrolling between two neighbouring stops.
 const gap = 1.1;
 const span = (stops.length - 1) * gap;
-const labels = ["Start", ...cityTour.map((step) => step.name), "Play"];
+const labels = ["Start", ...cityTour.map((step) => step.name), "Explore"];
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -138,28 +138,27 @@ export default function Film({
         aria-label="Enter the city"
       >
         <p className="eyeline">
-          <span /> Player 01
+          <span /> Free exploration
         </p>
-        <h2 className="film-title">Your turn.</h2>
+        <h2 className="film-title">Explore the island</h2>
         <p className="film-line">
-          Walk the city, drive the car, open any building. Every one is a
-          project I built.
+          Walk or drive to a building and select it to read about my work. Each floor covers a different topic.
         </p>
         <div className="actions">
           <a href="#city">
             <Gamepad2 />
-            Enter City
+            Enter city
           </a>
-          <a href="#city/story">My Story · 60s</a>
+          <a href="#city/story">60-second tour</a>
         </div>
       </section>
       <div ref={cue} className="film-cue" aria-hidden>
         <span className="film-mouse" />
         <b>
           <span className="wide">Scroll</span>
-          <span className="narrow">Swipe up</span> to fly through my story
+          <span className="narrow">Swipe up</span> to follow my journey
         </b>
-        <small>{cityTour.length} chapters · ends with you in the city</small>
+        <small>{cityTour.length} chapters · from campus to my latest projects</small>
         <ChevronDown />
       </div>
       <div
