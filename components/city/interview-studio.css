@@ -1,0 +1,427 @@
+dialog.ia-studio {
+  --sea: #95f4d5;
+  --paper: #fff5df;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: #091818;
+  color: var(--paper);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    500 15px/1.4 var(--font-inter),
+    sans-serif;
+}
+.ia-studio::backdrop {
+  background: #061010;
+}
+.ia-room {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 86px 4vw 5vh;
+  gap: clamp(12px, 2.3vh, 28px);
+  background:
+    radial-gradient(ellipse at 50% 30%, #27514a88, transparent 57%),
+    linear-gradient(#061214, #122927 76%, #071313);
+}
+.ia-room::before,
+.ia-room::after {
+  content: "";
+  position: absolute;
+  inset: 72px 0 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ia-room::before {
+  background:
+    linear-gradient(90deg, transparent, #061314dd 29% 71%, transparent),
+    linear-gradient(#020809, transparent 30%, transparent 55%, #041011 95%),
+    repeating-linear-gradient(90deg, #16312e 0 5px, #091a1b 6px 12px);
+  mask-image: linear-gradient(90deg, black, transparent 36% 64%, black);
+}
+.ia-room::after {
+  top: 74%;
+  background:
+    linear-gradient(#030b0c, transparent 16%, #060e10 98%),
+    repeating-linear-gradient(0deg, transparent 0 42px, #81d9cd22 43px 44px),
+    repeating-conic-gradient(
+      from 0deg at 50% -80%,
+      transparent 0 11.7deg,
+      #81d9cd20 11.8deg 12deg
+    );
+}
+.ia-room header {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 4vw;
+  background: #061011c9;
+  border-bottom: 1px solid #98decb26;
+}
+.ia-room :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 7px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.ia-room svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.ia-room header :first-child {
+  margin-right: auto;
+}
+.ia-room header .ia-pilot {
+  background: #ff9669;
+  color: #160e09;
+}
+.ia-room :is(button, a):hover {
+  border-color: var(--sea);
+}
+.ia-room :is(button, a):focus-visible {
+  outline: 3px solid #ffae7d;
+  outline-offset: 3px;
+}
+.ia-room small {
+  font:
+    600 11px/1.4 var(--font-jetbrains-mono),
+    monospace;
+  letter-spacing: 0.17em;
+  color: var(--sea);
+}
+.ia-heading {
+  text-align: center;
+}
+.ia-heading h2 {
+  margin: 6px 0 0;
+  font-size: clamp(36px, 6.3vh, 72px);
+  line-height: 1;
+  letter-spacing: -0.058em;
+  font-weight: 650;
+}
+.ia-switch {
+  display: flex;
+  background: #041011;
+  border-radius: 32px;
+  padding: 4px;
+  border: 1px solid #86c5b446;
+}
+.ia-switch button {
+  border-radius: 32px;
+  padding: 0 21px;
+}
+.ia-switch [aria-pressed="true"] {
+  background: var(--sea);
+  color: #06261e;
+}
+.ia-stage {
+  width: min(100%, 1100px, 109vh);
+  position: relative;
+}
+.ia-stage::before,
+.ia-stage::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  width: 5px;
+  border-radius: 8px;
+  background: #adf8db;
+  box-shadow:
+    0 0 12px #8affd9,
+    0 0 50px 10px #44fad27a;
+}
+.ia-stage::before {
+  left: -7%;
+}
+.ia-stage::after {
+  right: -7%;
+}
+.ia-monitor {
+  padding: 10px 10px 0;
+  border-radius: 18px;
+  border: 1px solid #68968a;
+  background: linear-gradient(#213835, #071112 38%);
+  box-shadow:
+    0 0 75px #66ffe51c,
+    0 14px 0 #030a0a,
+    0 25px 34px #0009,
+    inset 0 2px 2px #b3f4db33;
+}
+.ia-screen {
+  position: relative;
+  aspect-ratio: 2.87;
+  background: #041411;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid #78c3aa42;
+}
+.ia-screen img {
+  object-fit: contain;
+}
+.ia-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  gap: 8px;
+  font-size: 14px;
+}
+.ia-strip span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--sea);
+  border-radius: 50%;
+  box-shadow: 0 0 9px var(--sea);
+  margin-right: 10px;
+}
+.ia-strip button {
+  color: var(--sea);
+}
+.ia-deck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: min(100%, 990px, 104vh);
+  margin-top: clamp(14px, 3vh, 42px);
+}
+.ia-deck button {
+  justify-content: start;
+  gap: 16px;
+  text-align: left;
+  padding: 16px;
+  background: linear-gradient(#213734, #122220);
+  border: 1px solid #52716c;
+  box-shadow:
+    0 5px #060e0e,
+    0 10px 20px #0007,
+    inset 0 1px #9ad9ce40;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.ia-deck button > svg:first-child {
+  width: 24px;
+  height: 24px;
+  color: var(--sea);
+}
+.ia-deck button > svg:last-child {
+  margin-left: auto;
+}
+.ia-deck small {
+  display: block;
+  margin-bottom: 3px;
+}
+.ia-deck [aria-pressed="true"] {
+  background: #2c5248;
+  border-color: var(--sea);
+  transform: translateY(3px);
+}
+.ia-detail {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at top right, #16433c, #061b19 75%);
+  padding: clamp(18px, 4vw, 54px);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  overflow: auto;
+}
+.ia-detail button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.ia-detail h3 {
+  font-size: clamp(22px, 3.6vh, 42px);
+  margin: 6px 0 10px;
+  letter-spacing: -0.04em;
+}
+.ia-detail p {
+  margin: 0;
+  max-width: 62ch;
+  line-height: 1.55;
+  font-size: clamp(15px, 2.1vh, 21px);
+}
+.ia-detail strong {
+  margin-top: 12px;
+  color: var(--sea);
+}
+.ia-reading {
+  max-width: 68ch;
+  padding: 0 8px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+.ia-reading h3 {
+  color: var(--sea);
+  margin: 1.25em 0 0.2em;
+}
+.ia-reading p {
+  margin: 0.4em 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ia-screen img,
+  .ia-detail,
+  .ia-stage {
+    animation: ia-arrive 0.32s ease-out;
+  }
+  @keyframes ia-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (max-width: 1050px) {
+  .ia-stage::before,
+  .ia-stage::after {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 640px) {
+  .ia-room {
+    justify-content: flex-start;
+    padding: 0 14px 32px;
+    gap: 16px;
+  }
+  .ia-room header {
+    position: relative;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    padding: 9px 0;
+    width: 100%;
+    background: transparent;
+  }
+  .ia-room header :is(a, button) {
+    font-size: 13px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .ia-stage {
+    width: 100%;
+  }
+  .ia-monitor {
+    padding: 5px 5px 0;
+  }
+  .ia-screen {
+    aspect-ratio: auto;
+    height: clamp(270px, 38vh, 370px);
+  }
+  .ia-screen img {
+    object-fit: contain;
+  }
+  .ia-strip {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .ia-strip button {
+    font-size: 12px;
+    padding: 0 3px;
+    flex-shrink: 0;
+  }
+  .ia-deck {
+    width: 100%;
+    margin-top: 8px;
+    gap: 7px;
+  }
+  .ia-deck button {
+    padding: 10px 2px;
+    text-align: center;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .ia-deck button > svg:last-child,
+  .ia-deck small {
+    display: none;
+  }
+  .ia-switch button {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 540px) {
+  .ia-room header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ia-room header :first-child {
+    margin: 0;
+  }
+  .ia-detail {
+    font-size: 13px;
+  }
+}
+.ia-prompt {
+  display: none;
+}
+@media (max-width: 600px) {
+  .ia-wide {
+    display: none;
+  }
+  .ia-prompt {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: center;
+    text-align: center;
+    background: #102320;
+    height: 100%;
+    padding: 12px 18px;
+    overflow: auto;
+  }
+  .ia-prompt::before {
+    content: "";
+    background: url(/projects/studio/maya.webp) center/contain no-repeat;
+    width: 88px;
+    height: 67px;
+    flex-shrink: 0;
+  }
+  .ia-prompt p {
+    font-size: clamp(17px, 4.8vw, 21px);
+    line-height: 1.28;
+    margin: 10px 0 18px;
+    max-width: 28ch;
+  }
+  .ia-prompt strong,
+  .ia-prompt span {
+    font-size: 14px;
+  }
+  .ia-prompt strong {
+    color: var(--sea);
+    margin-bottom: 3px;
+  }
+  .ia-screen {
+    height: clamp(310px, 39vh, 364px);
+  }
+  .ia-strip {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+}

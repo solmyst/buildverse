@@ -36,6 +36,7 @@ import { isDiscovery, restoreDiscoveries, advanceSecret, type DiscoveryId } from
 import CityDirectory from "./directory";
 import CityDialog from "./dialog";
 import { activities, type ActivityId } from "@/lib/city-activities";
+import dynamic from "next/dynamic";
 import Dossier from "./dossier";
 import SuitHud from "./suit-hud";
 import CityMinimap from "./minimap";
@@ -66,6 +67,7 @@ const buildingName = (id: string) =>
   cityBuildings.find((building) => building.id === id)?.name ?? id;
 const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
+const InterviewStudio = dynamic(() => import("./interview-studio"));
 export default function CityApp({ film = false, onReady }: { film?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof createCity>>();
@@ -132,6 +134,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   const active =
     cityBuildings.find((building) => building.id === route?.id) ?? null;
   const floor = route?.floor ?? 0;
+  const studioOpen = active?.id === "interview-ace" && !!route?.reading;
   function updateRoute(next: CityRoute | null, replace = false) {
     setTour(null);
     routeRef.current = next;
@@ -413,8 +416,8 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     engine.current?.setNight(night);
   }, [ready, night]);
   useEffect(() => {
-    engine.current?.setPaused(paused);
-  }, [ready, paused]);
+    engine.current?.setPaused(paused || studioOpen);
+  }, [ready, paused, studioOpen]);
   useEffect(() => {
     engine.current?.setPreview(titleScreen);
   }, [ready, titleScreen]);
@@ -937,7 +940,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         </div>
       </CityDialog>
       <CityDirectory
-        open={directory}
+        open={directory && !studioOpen}
         onClose={() => setDirectory(false)}
         onVisit={(id) => visit(id, 0, true)}
         onExplore={unavailable ? undefined : (id) => { setDirectory(false); setHelp(false); setTravel("walk"); setPlace(id); setEnterVersion(value => value + 1); updateRoute(null); }}
@@ -950,10 +953,21 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         onJournal={() => { setDirectory(false); setSelectedDiscovery(null); setJournal(true); }}
       />
       <DiscoveryJournal open={journal} onClose={() => setJournal(false)} found={discoveries} selected={selectedDiscovery} onDiscover={discover} />
+      {studioOpen && <InterviewStudio
+        onStory={returnChapter !== null ? closeDossier : undefined}
+        onExit={() => {
+          setReturnChapter(null);
+          setPlace(null);
+          setTravel("walk");
+          updateRoute(null, true);
+          if (unavailable) setDirectory(true);
+          else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
+        }}
+      />}
       <Dossier
         building={active}
         floor={floor}
-        open={!!route?.reading}
+        open={!studioOpen && !!route?.reading}
         fromStory={returnChapter!==null}
         onClose={closeDossier}
         onFloor={(next) => active && visit(active.id, next, true)}
