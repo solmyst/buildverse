@@ -52,6 +52,7 @@ export default function PerfHud({
       </svg>
       <dl>
         <div><dt>FPS</dt><dd>{sample ? Math.round(sample.fps) : "–"}</dd></div>
+        <div title="95% of the last 120 frames arrived within this time. Aim for 16.7 ms at 60 FPS."><dt>Frame time · p95</dt><dd>{sample?.p95Ms ? `${sample.p95Ms.toFixed(1)} ms` : "–"}</dd></div>
         <div><dt>CPU / frame</dt><dd>{sample ? `${sample.frameMs.toFixed(1)} ms` : "–"}</dd></div>
         <div><dt>Draw calls</dt><dd>{sample ? number.format(sample.calls) : "–"}</dd></div>
         <div><dt>Triangles</dt><dd>{sample ? compact.format(sample.triangles) : "–"}</dd></div>

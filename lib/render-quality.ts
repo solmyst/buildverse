@@ -33,3 +33,21 @@ export function createQualityGovernor(tier: QualityTier) {
     },
   };
 }
+
+// Keep a fixed timeline. Starting a fresh 16.67 ms wait after every late
+// callback compounds jitter and can waste entire refreshes on fast displays.
+export function createFramePacer() {
+  const period = 1000 / 60;
+  let due = 0;
+  return {
+    ready(now: number) {
+      if (now + 1 < due) return false;
+      // Drop missed slots after a stall. Never replay a backlog of frames.
+      due = !due || now - due >= period ? now + period : due + period;
+      return true;
+    },
+    reset() {
+      due = 0;
+    },
+  };
+}

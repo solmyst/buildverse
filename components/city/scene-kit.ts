@@ -240,6 +240,17 @@ export function createSceneKit() {
     texture.anisotropy = 8;
     return texture;
   }
+  function indexedCopy(geometry: THREE.BufferGeometry) {
+    // Preserve vertex sharing in both the colour and shadow passes.
+    const source = geometry.clone();
+    if (!source.index) {
+      const count = source.getAttribute("position").count;
+      const indices = count >= 65535 ? new Uint32Array(count) : new Uint16Array(count);
+      for (let i = 0; i < count; i++) indices[i] = i;
+      source.setIndex(new THREE.BufferAttribute(indices, 1));
+    }
+    return source;
+  }
   // Folds static meshes into one draw call per material under their nearest anchor:
   // the root, a pick target (userData.buildingId/action), or anything marked
   // userData.batch = "live" because code moves, swaps or toggles it after build.
@@ -268,7 +279,7 @@ export function createSceneKit() {
         ) {
           before++;
           if (!inverses.has(anchor)) inverses.set(anchor, anchor.matrixWorld.clone().invert());
-          const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+          const source = indexedCopy(mesh.geometry);
           source.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverses.get(anchor)!, mesh.matrixWorld));
           const key = [anchor.id, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Object.keys(source.attributes).sort()].join();
           const entry = batches.get(key) ?? { anchor, material: mesh.material, mesh, geometries: [] };
@@ -287,6 +298,7 @@ export function createSceneKit() {
       if (merged !== geometries[0]) geometries.forEach((geometry) => geometry.dispose());
       if (!merged) throw new Error(`Cannot batch meshes of material ${material.name || material.uuid}`);
       const batchMesh = new THREE.Mesh(track(merged), material);
+      batchMesh.matrixAutoUpdate = false; // Identity in the moving anchor’s space.
       batchMesh.castShadow = mesh.castShadow;
       batchMesh.receiveShadow = mesh.receiveShadow;
       anchor.add(batchMesh);
@@ -314,6 +326,7 @@ export function createSceneKit() {
   return {
     track,
     batch,
+    indexedCopy,
     box,
     cylinder,
     sphere,

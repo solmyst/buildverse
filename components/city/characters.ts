@@ -233,7 +233,7 @@ export function createCharacter(kit: SceneKit, look: Look) {
         part.geometry.type === "SphereGeometry"
           ? new THREE.SphereGeometry(part.geometry.parameters.radius, 12, 8)
           : part.geometry;
-      const g = base.index ? base.toNonIndexed() : base.clone();
+      const g = kit.indexedCopy(base);
       if (base !== part.geometry) base.dispose();
       part.updateMatrix();
       g.applyMatrix4(part.matrix);
@@ -258,6 +258,7 @@ export function createCharacter(kit: SceneKit, look: Look) {
         cloth,
       );
       combined.castShadow = combined.receiveShadow = true;
+      combined.matrixAutoUpdate = false; // The parent joint carries the animation.
       joint.add(combined);
       pieces.forEach((g) => g.dispose());
     }

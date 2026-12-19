@@ -14,7 +14,7 @@ import { createSakuraValley } from "./sakura-valley";
 import { cityWeather } from "@/lib/city-weather";
 import { createConstruction } from "./construction";
 import { createWeather } from "./weather";
-import { createQualityGovernor, qualityTiers, type QualityMode, type QualityTier } from "@/lib/render-quality";
+import { createFramePacer, createQualityGovernor, qualityTiers, type QualityMode, type QualityTier } from "@/lib/render-quality";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -780,9 +780,13 @@ void main() {
     } else if (inked() || (night && tier!=="low")) effects().render();
     else renderer.render(scene, camera);
   }
+  const pacer = createFramePacer();
+  const intervals = new Float32Array(120);
+  let intervalCount = 0;
   function frame(time: number) {
-    if (time - lastTime < 1000 / 60 - 1) return;
+    if (!pacer.ready(time)) return;
     const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
+    if (lastTime) intervals[intervalCount++ % intervals.length] = time - lastTime;
     if (lastTime && quality === "auto" && !blocked) {
       const next = governor.sample(time - lastTime);
       if (next) applyQuality(next);
@@ -1068,6 +1072,8 @@ void main() {
   function sync() {
     renderer.setAnimationLoop(null);
     lastTime = 0;
+    pacer.reset();
+    intervalCount = 0;
     if (lost) return;
     draw();
     if (visible && !document.hidden && !paused)
@@ -1301,7 +1307,9 @@ void main() {
     // Averages since the previous call, so the HUD controls the sample window.
     stats() {
       const now = performance.now(), { render, memory } = renderer.info;
+      const recent = intervals.slice(0, Math.min(intervalCount, intervals.length)).sort();
       const result = {
+        p95Ms: recent[Math.ceil(recent.length * .95) - 1] || 0,
         fps: (frames * 1000) / (now - sampled),
         frameMs: frames ? busy / frames : 0,
         calls: render.calls,
