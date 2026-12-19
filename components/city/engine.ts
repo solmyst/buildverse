@@ -54,7 +54,7 @@ export type CitySnapshot = {
   driving: boolean;
   nearCar: boolean;
   car: CarState;
-  activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean } | null;
+  activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
   nearbyActivity?: ActivityId | null;
   weather?: ReturnType<typeof cityWeather>;
   quality?: { tier: QualityTier; mode: QualityMode };
@@ -287,7 +287,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       const stale = batched.stale();
       if (stale.length) console.warn("Batched city objects changed after build; mark them userData.batch = \"live\"", stale);
     }, 4000);
-  let activity: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean } | null = null;
+  let activity: CitySnapshot["activity"] = null;
   let returnPosition: CityPoint | null = null;
   let living = true, worldSeconds = 135;
   // Time of day: 0 is noon, 1 is night; toggling sweeps through a sunset.
@@ -1060,11 +1060,11 @@ void main() {
       crowd.update(0, elapsed, position, false);
     }
     if (activity) {
-      const ride = rides.update(!paused && !blocked && !preference.matches ? delta : 0, preference.matches && !paused && !blocked);
+      const ride = rides.update(!paused && !blocked ? delta : 0, preference.matches && !paused && !blocked, raw);
       if (ride) {
-        activity = { id: ride.id, stage: ride.stage, passenger: ride.passenger };
+        activity = { id: ride.id, stage: ride.stage, passenger: ride.passenger, manual:ride.manual, speed:ride.speed, altitude:ride.altitude, airborne:ride.airborne };
         controls.enabled = false;
-        const smoothing = 1 - Math.exp(-3 * delta);
+        const smoothing = 1 - Math.exp(-(ride.manual?9:3) * delta);
         camera.position.lerp(ride.eye, smoothing);
         controls.target.lerp(ride.target, smoothing);
         camera.lookAt(controls.target);
@@ -1147,8 +1147,12 @@ void main() {
     }
     if((gear.rig||gear.hunting)&&["c","g","f","e"].includes(key))return;
     if (activity) {
-      if (key === "escape") { stopActivity(); walk(); update(); }
-      if (key === "e" && !event.repeat) rides.board();
+      if (key === "escape") { stopActivity(); walk(); update(); return; }
+      if (key === "e" && !event.repeat) rides.board(true);
+      if (key === "c" && !event.repeat) rides.toggleView();
+      if (activity.manual && ["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)){
+        event.preventDefault();keys.add(key);
+      }
       return;
     }
     if(key==="r"&&driving&&!event.repeat&&!event.metaKey&&!event.ctrlKey){recoverCar();return}
@@ -1314,8 +1318,8 @@ void main() {
     toggleLook,
     startActivity,
     toggleActivityView() { rides.toggleView(); update(); },
-    boardActivity() { rides.board(); update(); },
-    leaveActivity() { stopActivity(); walk(); update(); },
+    boardActivity(control=true) { rides.board(control); update(); },
+    leaveActivity() { stopActivity(); walk(); update(); return; },
     setIllustrated(value: boolean) { illustrated = value; draw(); },
     setQuality(mode: QualityMode) {
       quality = mode;

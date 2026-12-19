@@ -49,7 +49,7 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
       assert.match(await room.innerText(), /50 to 100\+/);
       await button("Journey view").click();
       await button("Next floor").click();
-      const dossier = page.locator(".city-dossier[open]");
+      const dossier = page.locator(".showcase[open]");
       await dossier.waitFor();
       assert.match(await dossier.innerText(), /Execution & Growth/);
       await dossier.getByRole("button", { name: "Previous floor" }).click();

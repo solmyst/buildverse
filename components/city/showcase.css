@@ -1,0 +1,305 @@
+.showcase {
+  margin: auto;
+  width: min(1140px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  border: 1px solid #ffffff32;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse at 20% 50%,
+      color-mix(in srgb, var(--ink) 13%, transparent),
+      transparent 65%
+    ),
+    #0b101a;
+  color: #fff8ef;
+  font: 16px/1.5 system-ui;
+  overscroll-behavior: contain;
+  padding: 0;
+}
+.showcase::backdrop {
+  background: #020611cc;
+}
+.showcase :is(header, footer, nav, button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.showcase header {
+  padding: 14px 3%;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #ffffff24;
+  background: #0b101a;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.showcase :is(button, a, select, input) {
+  min-height: 44px;
+  font: 600 14px system-ui;
+  color: inherit;
+  background: #182331;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  padding: 9px 14px;
+  cursor: pointer;
+  justify-content: center;
+  text-decoration: none;
+}
+.showcase :is(button, a):hover,
+.showcase [aria-pressed="true"] {
+  background: var(--ink);
+  color: #080f16;
+}
+.showcase :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.showcase button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.showcase header button:first-child {
+  margin-right: auto;
+}
+.showcase small {
+  font: bold 12px/1.4 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--ink);
+}
+.sc-body {
+  padding: clamp(16px, 3vw, 42px);
+}
+.showcase h1 {
+  font: 700 clamp(26px, 4vw, 52px)/1.08 system-ui;
+  letter-spacing: -0.045em;
+  margin: 8px 0;
+}
+.showcase p {
+  color: #c7d2e2;
+  margin: 6px 0 18px;
+  line-height: 1.55;
+}
+.sc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 4%;
+  align-items: center;
+}
+.sc-screen {
+  background: #070d15;
+  border: 1px solid #ffffff28;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.sc-stage {
+  position: relative;
+  height: clamp(290px, 43vh, 465px);
+  background:
+    radial-gradient(
+      ellipse,
+      color-mix(in srgb, var(--ink) 14%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(#ffffff09 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+  background-size:
+    auto,
+    26px 26px,
+    26px 26px;
+}
+.showcase footer {
+  padding: 10px 14px;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff20;
+}
+.sc-stops button {
+  margin: 10px 0;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 55px;
+}
+.sc-stops svg:last-child {
+  margin-left: auto;
+}
+.sc-stops p {
+  min-height: 6em;
+  margin: 16px 0 0;
+}
+.showcase nav {
+  margin-top: 18px;
+  justify-content: center;
+}
+.showcase select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.showcase article {
+  max-width: 72ch;
+}
+.showcase h2 {
+  color: var(--ink);
+  font: 600 19px system-ui;
+  margin-top: 22px;
+}
+.sc-map,
+.sc-demo {
+  height: 100%;
+  position: relative;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.sc-map > svg {
+  position: absolute;
+  width: 100%;
+  height: 74%;
+  top: 8%;
+}
+.sc-map div {
+  position: absolute;
+  top: 57%;
+  left: 15%;
+  transform: translate(-50%, -50%);
+  background: #121f2d;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  width: clamp(68px, 17cqw, 105px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transition: 0.3s;
+}
+.sc-map div:nth-of-type(2) {
+  top: 26.5%;
+  left: 50%;
+}
+.sc-map div:last-of-type {
+  left: 85%;
+}
+.sc-map span {
+  position: absolute;
+  top: 105%;
+  color: white;
+  font-size: 14px;
+}
+.sc-map [data-lit="true"] {
+  background: var(--ink);
+  color: #071017;
+  box-shadow: 0 0 48px color-mix(in srgb, var(--ink) 45%, transparent);
+  scale: 1.07;
+  transform-origin: 0 0;
+}
+.sc-map strong {
+  position: absolute;
+  bottom: 3%;
+  width: 100%;
+  text-align: center;
+  font-size: clamp(17px, 4cqw, 25px);
+}
+.sc-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.sc-demo strong {
+  font-size: clamp(18px, 4cqw, 28px);
+}
+.sc-demo input {
+  display: block;
+  color: white;
+  width: 100%;
+  cursor: text;
+}
+.sc-demo canvas {
+  max-width: 100%;
+  height: 65%;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+.sc-demo pre {
+  font: min(3.2cqw, 1.85vh)/1 monospace;
+}
+.sc-meme {
+  background: center/contain no-repeat url(/projects/studio/drive.webp);
+  height: 70%;
+  width: 100%;
+  color: white;
+  text-shadow: 1px 2px 4px black;
+  font: bold 22px system-ui;
+}
+.sc-track {
+  width: 80%;
+  height: 50%;
+  border: 6px double;
+  display: grid;
+  place-items: center;
+  border-radius: 40%;
+  position: relative;
+  transition: 0.45s;
+}
+.sc-track[data-mini="true"] {
+  width: 45%;
+  height: 25%;
+}
+.sc-track i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  offset-path: inset(-3px round 40%);
+  width: 16px;
+  height: 10px;
+  background: white;
+  border-radius: 3px;
+  animation: lap 4s linear infinite;
+}
+@keyframes lap {
+  to {
+    offset-distance: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .sc-grid {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .showcase header {
+    gap: 6px;
+  }
+  .showcase :is(button, a, select) {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .sc-stage {
+    height: 265px;
+  }
+  .sc-stops button {
+    min-height: 44px;
+    margin: 6px 0;
+  }
+  .sc-stops p {
+    min-height: auto;
+  }
+  .showcase p {
+    font-size: 14px;
+  }
+  .showcase small {
+    font-size: 10px;
+  }
+  .showcase nav {
+    gap: 4px;
+  }
+  .showcase header button:first-child {
+    margin-right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

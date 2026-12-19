@@ -2261,3 +2261,12 @@ button.city-recruiter-link {
 
 .city-travel-controls .city-camera-mode[aria-pressed=true]{color:#65ffdf}
 @media (pointer:coarse),(max-width:900px){.city-travel-controls .city-camera-mode{display:none}}
+.city-ride-hud[data-manual=true]{left:auto;right:20px;bottom:104px;padding:14px;max-width:310px;background:#091721f2;color:#fff3df;border:1px solid #ffffff35;border-radius:12px}
+.city-ride-hud[data-manual=true] small{color:#8bffda}
+.city-ride-hud[data-manual=true] button{padding:7px;font-size:12px;margin-right:4px}
+.city-app:has(.city-ride-hud) .city-activity-launch{display:none}
+@media(max-width:700px){
+ .city-ride-hud[data-manual=true]{top:92px;bottom:auto;right:10px;max-width:245px;padding:9px}
+ .city-ride-hud[data-manual=true] h2{font-size:16px;margin:4px 0}
+ .city-ride-hud[data-manual=true] p{font-size:12px}
+}

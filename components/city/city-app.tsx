@@ -67,6 +67,7 @@ const buildingName = (id: string) =>
   cityBuildings.find((building) => building.id === id)?.name ?? id;
 const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
+const Showcase = dynamic(() => import("./showcase"));
 const TestDrive = dynamic(() => import("./test-drive"));
 const InterviewStudio = dynamic(() => import("./interview-studio"));
 export default function CityApp({ film = false, onReady }: { film?: boolean; onReady?: () => void } = {}) {
@@ -136,7 +137,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     cityBuildings.find((building) => building.id === route?.id) ?? null;
   const floor = route?.floor ?? 0;
   const driveOpen = active?.id === "experience" && floor === 1;
-  const studioOpen = driveOpen || (active?.id === "interview-ace" && !!route?.reading);
+  const studioOpen = active?.kind === "experience" || active?.kind === "project" || active?.kind === "lab";
   function updateRoute(next: CityRoute | null, replace = false) {
     setTour(null);
     routeRef.current = next;
@@ -825,7 +826,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           />
         </div>
       )}
-      {!snapshot.activity && (snapshot.mode === "street" || snapshot.mode === "room") && (
+      {(!snapshot.activity || snapshot.activity.manual) && (snapshot.mode === "street" || snapshot.mode === "room") && (
         <DirectionPad onMove={(point) => engine.current?.setMovement(point)} />
       )}
       <div
@@ -885,7 +886,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
           </button>
         </div>
         <div className="city-interact" style={suited?{display:"none"}:undefined}>
-          {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "ON BOARD" : "AT THE DOCK"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
+          {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "ON BOARD" : "AT PICKUP"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
             <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
@@ -930,11 +931,20 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         </button>
       )}
       {snapshot.activity && (
-        <aside className="city-ride-hud" aria-label="Current activity">
-          <small>{snapshot.activity.stage === "calling" ? "ON THE WAY TO YOUR DOCK" : snapshot.activity.stage === "ready" ? "READY TO BOARD" : "TAKE A MOMENT. ENJOY THE VIEW."}</small>
-          <h2>{snapshot.activity.stage === "riding" && snapshot.activity.id === "plane" ? "Sightseeing flight" : snapshot.activity.stage === "riding" && snapshot.activity.id === "boat" ? "Coastal cruise" : activities.find(a => a.id === snapshot.activity?.id)?.name}</h2>
-          <p>{snapshot.activity.stage === "calling" ? "Your ride is approaching. It will be ready in a few seconds." : snapshot.activity.stage === "ready" ? "Your ride has arrived. Hop aboard when you’re ready." : snapshot.activity.id === "cinema" ? "An original animated landscape and coding reel, playing on the outdoor screen." : "You’re seated. Leave whenever you like to return to your starting point."}</p>
-          {snapshot.activity.stage === "ready" && <button type="button" onClick={() => engine.current?.boardActivity()}>Board {snapshot.activity.id} · E</button>}
+        <aside className="city-ride-hud" data-manual={snapshot.activity.manual} aria-label="Current activity">
+          <small>{snapshot.activity.id==="plane"?"WEST RUNWAY":snapshot.activity.id==="boat"?"EAST PIER":"ISLAND ACTIVITIES"} · {snapshot.activity.stage==="calling"?"ARRIVING":snapshot.activity.stage==="ready"?"READY":snapshot.activity.manual?"MANUAL":"ON BOARD"}</small>
+          {snapshot.activity.manual ? <>
+            <h2>{Math.round(Math.abs(snapshot.activity.speed??0)*3.6)} km/h {snapshot.activity.id==="plane" && <> · {Math.round(snapshot.activity.altitude??0)} m</>}</h2>
+            <p>{snapshot.activity.id==="plane" ? snapshot.activity.airborne?"A/D turn · W/S climb and descend. Automatic clearance over buildings.":"Hold W or push up to take off. Steering unlocks after liftoff." : "W/S forward and reverse · A/D steer. Release to coast."} Drag the stick on touchscreens.</p>
+          </> : <>
+            <h2>{snapshot.activity.id==="plane"?"Island flight":snapshot.activity.id==="boat"?"Coastal cruise":activities.find(a=>a.id===snapshot.activity?.id)?.name}</h2>
+            {snapshot.activity.stage==="calling" && <p>Your {snapshot.activity.id} is on the way.</p>}
+            {snapshot.activity.stage==="ready" && <>
+              <button onClick={()=>engine.current?.boardActivity()}>{snapshot.activity.id==="plane"?"Pilot plane":"Steer boat"} · E</button>
+              <button onClick={()=>engine.current?.boardActivity(false)}>Sightseeing</button>
+            </>}
+            {snapshot.activity.stage==="riding" && <p>Enjoy the view. Leave whenever you like.</p>}
+          </>}
           {snapshot.activity.stage === "riding" && (snapshot.activity.id === "plane" || snapshot.activity.id === "boat") && <button type="button" aria-pressed={!!snapshot.activity.passenger} onClick={() => engine.current?.toggleActivityView()}>{snapshot.activity.passenger ? "Outside view" : "View from seat"}</button>}
           <button type="button" onClick={() => engine.current?.leaveActivity()}>{snapshot.activity.stage === "riding" ? "Leave activity" : "Cancel pickup"} · Esc</button>
         </aside>
@@ -943,7 +953,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         <div className="city-activity-menu">
           <small>AFTER HOURS / MAKE YOURSELF AT HOME</small>
           <h2>A city you can live in.</h2>
-          <p>Pick a place to take a seat. Plane and boat pickups arrive at the waterfront dock before you board.</p>
+          <p>Fly from the west runway or steer a boat from the east pier. Both also offer sightseeing rides.</p>
           {activities.map(item => <button type="button" key={item.id} onClick={() => {
             launchActivity(item.id);
           }}><strong>{item.name} ↗</strong><span>{item.detail}</span></button>)}
@@ -966,8 +976,12 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
       {driveOpen ? (
         <TestDrive onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
           onFloor={next=>visit("experience",next,true)}/>
-      ) : studioOpen && (
+      ) : active?.id==="interview-ace" ? (
         <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}/>
+      ) : studioOpen && active && (
+        <Showcase key={active.id+floor} id={active.id} floor={floor} onExit={exitStudio}
+          onStory={returnChapter!==null ? closeDossier : undefined}
+          onFloor={next=>visit(active.id,next,true)}/>
       )}
       <Dossier
         building={active}

@@ -74,6 +74,11 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
   kit.box(plane, [2.1, 0.1, 0.7], [0, 0.2, -1.6], "#d2796c");
   kit.box(plane, [0.12, 0.9, 0.8], [0, 0.5, -1.5], "#d2796c");
   kit.box(plane, [0.6, 0.4, 0.7], [0, 0.45, 0.8], "#294e60");
+  for (const [x,z] of [[-.63,-.28],[.63,-.28],[0,1.41]]) {
+    const wheel=kit.cylinder(plane,.17,.13,[x,-.79,z],"#202638",16);
+    wheel.rotation.z=Math.PI/2;
+    kit.box(plane,[.07,.7,.08],[x,-.39,z],"#656778");
+  }
   const propeller = kit.box(plane, [0.08, 1.6, 0.1], [0, 0, 2.15], "#354b52");
 
   const boats = Array.from({ length: 3 }, (_, i) => {

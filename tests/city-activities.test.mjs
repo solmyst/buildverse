@@ -69,3 +69,29 @@ test('reduced motion allows boarding and presents a stable aerial view', () => {
   assert.ok(eye.equals(ride.update(0, true).eye));
   ride.toggleView(); assert.equal(ride.update(0, true).passenger, true);
 });
+
+test('manual plane takes off from the west runway, banks and changes height',()=>{
+  const ride=controller();ride.start('plane');
+  assert.ok(ride.update(5).target.x < -49);
+  ride.board(true);
+  const move=(x,z)=>ride.update(.05,false,{x,z});
+  assert.equal(move(0,0).speed,0);
+  for(let i=0;i<90;i++) move(0,-1);
+  const flying=move(0,0);
+  assert.ok(flying.manual && flying.airborne && flying.altitude>25);
+  const x=flying.target.x;
+  for(let i=0;i<18;i++) move(1,1);
+  const turned=move(0,0);
+  assert.ok(turned.target.x<x && turned.altitude<flying.altitude);
+});
+test('manual boat leaves east pier, responds to steering and stays offshore',()=>{
+  const ride=controller();ride.start('boat');ride.update(5);ride.board(true);
+  const start=ride.update(0).target.clone();
+  for(let i=0;i<30;i++)ride.update(.05,false,{x:0,z:-1});
+  assert.ok(ride.update(0).target.x>start.x+8);
+  for(let i=0;i<500;i++){
+    const {target}=ride.update(.05,false,{x:i<40?1:0,z:-1});
+    assert.ok(Math.max(Math.abs(target.x),Math.abs(target.z))>59);
+    assert.ok(Math.hypot(target.x,target.z)<=175);
+  }
+});
