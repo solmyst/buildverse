@@ -31,7 +31,11 @@ import "./city.css";
 import "./profile.css";
 import GithubPulse from "@/components/city/github-pulse";
 import Film from "@/components/city/film";
-const City = dynamic(() => import("@/components/city/city-app"), {
+const City = dynamic(() => {
+  // Fetched side by side: one after the other doubles the wait on a slow connection. The city reports a failure itself.
+  import("@/components/city/engine").catch(() => {});
+  return import("@/components/city/city-app");
+}, {
   ssr: false,
   loading: () => <div className="starting">Loading the island…</div>,
 });
