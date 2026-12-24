@@ -303,3 +303,16 @@
     transition: none !important;
   }
 }
+.showcase .sc-next {
+  width: 100%;
+  margin-top: 24px;
+  padding: 16px 20px;
+  justify-content: flex-start;
+  font-size: 18px;
+}
+.showcase .sc-next svg {
+  margin-left: auto;
+}
+.showcase .sc-next:hover small {
+  color: inherit;
+}

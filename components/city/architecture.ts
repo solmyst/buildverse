@@ -8,7 +8,7 @@ import {
 import { floorContent } from "@/lib/city-content";
 import { createSceneKit, type SceneKit } from "./scene-kit";
 import { createLandmark } from "./landmarks";
-export type BuiltBlock = {
+type BuiltBlock = {
   root: THREE.Group;
   floors: THREE.Group[];
   beacon: THREE.Mesh;
@@ -16,7 +16,6 @@ export type BuiltBlock = {
 };
 export function buildDistrict(parent: THREE.Group, kit: SceneKit) {
   const blocks = new Map<string, BuiltBlock>();
-  const glasses: THREE.MeshStandardMaterial[] = [];
   for (const building of cityBuildings) {
     const root = new THREE.Group();
     root.position.set(building.x, 0, building.z);
@@ -56,7 +55,6 @@ export function buildDistrict(parent: THREE.Group, kit: SceneKit) {
       const leaves=canopy(kit,.29,160,"#9fc969","#214d31");leaves.position.set(x,.92,.25);entrance.add(leaves);
     }
     if (building.id === "jecrc") kit.label(root, "JECRC UNIVERSITY", [0, 3.55, 1.05], "#f0dbaf", 3.5);
-    glasses.push(landmark.glass);
     const roof = 0.5 + building.floors.length * floorHeight;
     const name = kit.label(root, building.name, [0, roof + 4.3, 0], building.color, 8);
     name.userData = { buildingId: building.id, floor: 0 };
@@ -64,12 +62,7 @@ export function buildDistrict(parent: THREE.Group, kit: SceneKit) {
     beacon.visible = false;
     blocks.set(building.id, { root, floors: landmark.floors, beacon, name });
   }
-  return {
-    blocks,
-    setNight(night: boolean) {
-      for (const glass of glasses) glass.emissiveIntensity = night ? 0.32 : 0.08;
-    },
-  };
+  return blocks;
 }
 // A display is read from a distance, so it shows two short lines, not the whole dossier.
 function screenText(content: ReturnType<typeof floorContent>) {
@@ -163,7 +156,9 @@ export function createFloorRoom(building: CityBuilding, floor: number) {
     [width / 2 - 0.65, 0.36, -depth / 2 + 0.65],
     "#bca788",
   );
-  kit.sphere(root, 0.5, [width / 2 - 0.65, 1.05, -depth / 2 + 0.65], "#6ba78d");
+  const plant = canopy(kit, 0.52, 320, "#8fc98c", "#2c6350");
+  plant.position.set(width / 2 - 0.65, 1.05, -depth / 2 + 0.65);
+  root.add(plant);
   const halo = kit.ring(root, 0.6, [0, 0.18, depth / 2 - 0.75], building.color);
   halo.userData.action = "exit";
   return { root, kit, floorY };

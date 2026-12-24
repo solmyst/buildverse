@@ -16,6 +16,7 @@ story: the problem and outcome, the engineering, and the decisions.
   resume, LinkedIn and GitHub.
 - **Terminal:** press <kbd>/</kbd> (or <kbd>Cmd/Ctrl+K</kbd>) for a command line over the city. `ls`, `cat krate`, `cd krate`, `skills react` (lights up the buildings that prove a skill), `repos` and `git log` (live from the GitHub API), `hire`. Every answer is also clickable, so no typing is needed.
 - **The Lab:** one more building for six builds outside the case studies, written from each repository's own README, limits included: Daykit (56 private browser tools, live), Meetingport (hand-sign effects for video calls), AI Chat Analyzer, TruthGraph AI (explainable claim verification), Context OS and Synapse.
+- **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
 - **Directory:** a searchable list of every address, projects first. It also
   works when WebGL is unavailable.
 - **Deep links:** every floor has a shareable URL, for example
@@ -32,7 +33,7 @@ from the renderer, so you can check every claim below yourself.
 | Feature | What it does | Where |
 | --- | --- | --- |
 | Static batching | Merges static meshes that share a material into one draw call. Floors keep their own picking identity; moving parts (`userData.batch = "live"`) are batched relative to themselves. A toggle in the engine panel undoes it live. | [`scene-kit.ts`](components/city/scene-kit.ts) |
-| Adaptive quality | Three tiers (pixel ratio, shadows, ink pass). In Auto, a governor drops one tier after a 2 s window under 50 fps. It ignores stalls over 250 ms and never steps back up, so the city cannot flicker between tiers. | [`render-quality.ts`](lib/render-quality.ts) |
+| Adaptive quality | Three tiers (pixel ratio, shadows, ink pass). In Auto, a governor drops one tier after a 2 s window under 50 fps. It ignores isolated stalls over 250 ms, but counts repeated ones, and never steps back up, so the city cannot flicker between tiers. | [`render-quality.ts`](lib/render-quality.ts) |
 | Blueprint X-ray | Swaps every mesh to a fresnel-rim additive shader, one colour per material. You see through the city, and each colour is a separate draw call. Press <kbd>X</kbd>. | [`engine.ts`](components/city/engine.ts) |
 | Illustrated rendering | A single post-process pass draws ink edges from the colour buffer with five samples, instead of a separate ID/depth/normal pipeline. | [`illustration-pass.ts`](components/city/illustration-pass.ts) |
 | Live renderer stats | `renderer.info` is reset by hand once per frame, so counts include shadow and post-processing passes, not only the last pass. | [`perf-hud.tsx`](components/city/perf-hud.tsx) |
@@ -60,8 +61,8 @@ flowchart LR
 - **Engine and UI are separate.** [`engine.ts`](components/city/engine.ts) owns
   the Three.js scene and loop and exposes a small command API. React in
   [`city-app.tsx`](components/city/city-app.tsx) renders the HUD and dialogs
-  from engine snapshots. While moving, the engine emits a snapshot at most
-  every 180 ms, so React does not re-render every frame.
+  from engine snapshots. The engine emits a snapshot at most
+  every 180 ms, and only when something in it changed, so React does not re-render every frame.
 - **Pure logic lives in `lib/`** with no Three.js imports: car physics,
   collision, camera flights, routes, weather, the tour and the quality governor.
   That is what the tests cover.
@@ -83,6 +84,8 @@ More detail: [`docs/BUILDVERSE_CITY.md`](docs/BUILDVERSE_CITY.md).
 | F | Get in or out of the car |
 | ~ | Engine panel |
 | X | Blueprint X-ray |
+| P | Photo mode |
+| / | Terminal |
 | Esc | Stop the tour, close dialogs |
 
 Touch devices get an on-screen direction pad.

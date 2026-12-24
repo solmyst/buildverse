@@ -110,3 +110,12 @@ test('the slip requires slowing down before mooring, then permits departure',()=
  assert.match(ride.update(0).guidance,/Moored/)
  assert.ok(ride.update(.05,false,{x:0,z:-1}).speed>0)
 })
+test('steering away from the pier releases the docking speed limit',()=>{
+ const ride=controller();ride.start('boat');ride.update(5);ride.board(true)
+ for(let i=0;i<120;i++)ride.update(.05,false,{x:0,z:-1})
+ const cruise=ride.update(0).speed
+ ride.lineUp()
+ let state
+ for(let i=0;i<600;i++)state=ride.update(.05,false,{x:i<41?1:0,z:-1})
+ assert.ok(state.speed>cruise*.9,`${state.speed} against ${cruise}`)
+})

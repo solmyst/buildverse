@@ -216,7 +216,7 @@ export function floorContent(
       },
     ];
   }
-  if (building.kind !== "project")
+  if (building.kind !== "project" && building.kind !== "lab")
     result.links = [
       { label: "Email Anush", href: `mailto:${personal.email}` },
       { label: "LinkedIn", href: personal.linkedin },

@@ -11,13 +11,15 @@ export type TermLine = {
 };
 export type TermAction =
   | { type: "visit"; id: string; floor?: number }
-  | { type: "tour" | "hire" | "night" | "day" | "xray" | "perf" | "overview" | "clear" | "unhighlight" }
+  | { type: "tour" | "hire" | "night" | "day" | "xray" | "photo" | "storm" | "calm" | "perf" | "overview" | "clear" | "unhighlight" }
   | { type: "open"; href: string }
   | { type: "highlight"; ids: string[] }
   | { type: "github"; what: "repos" | "log" };
 export type TermResult = { lines: TermLine[]; actions: TermAction[] };
 export type Repo = { name: string; description: string | null; stargazers_count: number; language: string | null; pushed_at: string; html_url: string; fork: boolean };
-export type PushEvent = { type: string; created_at: string; repo: { name: string }; payload: { commits?: { message: string }[] } };
+export type PushEvent = { type: string; created_at: string; repo: { name: string } };
+// One result of GitHub's commit search. The public events feed no longer carries commit messages.
+export type Commit = { commit: { message: string; author: { date: string } }; repository: { name: string }; html_url: string };
 
 const out = (lines: TermLine[], ...actions: TermAction[]): TermResult => ({ lines, actions });
 const say = (text: string, tone?: TermLine["tone"]): TermLine => ({ text, tone });
@@ -31,14 +33,14 @@ const allWork = [
 
 export const commands = [
   "help", "whoami", "ls", "cd", "cat", "skills", "stack", "neofetch", "repos", "git", "hire", "resume",
-  "contact", "tour", "night", "day", "xray", "perf", "overview", "clear", "history", "jobs", "certs", "fun",
+  "contact", "tour", "night", "day", "storm", "calm", "photo", "xray", "perf", "overview", "clear", "history", "jobs", "certs", "fun",
 ] as const;
 
 // The newest push in a public event feed, for the "shipping now" chip.
 export function latestPush(events: PushEvent[]) {
   const event = events.find((item) => item.type === "PushEvent");
   if (!event) return null;
-  return { repo: event.repo.name.split("/").pop() ?? "", when: new Date(event.created_at), message: event.payload.commits?.at(-1)?.message.split("\n")[0] ?? "" };
+  return { repo: event.repo.name.split("/").pop() ?? "", when: new Date(event.created_at) };
 }
 export function ago(then: Date, now = new Date()) {
   const minutes = Math.max(0, Math.round((+now - +then) / 60000));
@@ -172,13 +174,15 @@ export function formatRepos(repos: Repo[]): TermLine[] {
     say("Click a line to open the repo.", "dim"),
   ];
 }
-export function formatLog(events: PushEvent[]): TermLine[] {
-  const commits = events
-    .filter((event) => event.type === "PushEvent")
-    .flatMap((event) => (event.payload.commits ?? []).map((commit) => ({ repo: event.repo.name.split("/").pop() ?? "", date: event.created_at.slice(0, 10), message: commit.message.split("\n")[0] })))
-    .slice(0, 10);
+export function formatLog(commits: Commit[]): TermLine[] {
   if (!commits.length) return [say("No recent public commits.", "warn")];
-  return [say("Latest public commits, straight from GitHub:", "ok"), ...commits.map((commit) => say(`  ${commit.date}  ${commit.repo.padEnd(22)} ${commit.message}`))];
+  return [
+    say("Latest public commits, straight from GitHub:", "ok"),
+    ...commits.slice(0, 10).map(({ commit, repository, html_url }) => ({
+      text: `  ${commit.author.date.slice(0, 10)}  ${repository.name.padEnd(22)} ${commit.message.split("\n")[0]}`,
+      href: html_url,
+    })),
+  ];
 }
 
 function help(): TermResult {
@@ -199,6 +203,8 @@ function help(): TermResult {
     row("fun", "outside of code"),
     row("tour", "the 60-second autopilot tour"),
     row("hire", "how to reach me"),
+    row("photo", "frame the city and save a postcard"),
+    row("storm / calm", "call the rain, then send it away"),
     row("night / day / xray / perf", "play with the engine"),
   ]);
 }
@@ -238,6 +244,9 @@ export function runCommand(input: string, history: string[] = []): TermResult {
     case "tour": return out([say("Starting the 60-second tour. Esc stops it.", "ok")], { type: "tour" });
     case "night": return out([say("Lights out.", "ok")], { type: "night" });
     case "day": return out([say("Sunrise.", "ok")], { type: "day" });
+    case "storm": return out([say("Rolling in the clouds.", "ok")], { type: "storm" });
+    case "calm": return out([say("Clearing up.", "ok")], { type: "calm" });
+    case "photo": return out([say("Say cheese. Press P or Esc to put the camera away.", "ok")], { type: "photo" });
     case "xray": return out([say("Blueprint view toggled. Press X in the city to switch back.", "ok")], { type: "xray" });
     case "perf": return out([say("Engine panel toggled. It shows live draw calls, fps and the GPU.", "ok")], { type: "perf" });
     case "overview": return out([say("Back to the skyline.", "ok")], { type: "overview" }, { type: "unhighlight" });

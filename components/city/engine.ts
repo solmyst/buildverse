@@ -11,16 +11,16 @@ import { flightDuration, flightProgress } from "@/lib/camera-flight";
 import { createPersonalCourtyard } from "./personal-courtyard";
 import { valleyPlaces } from "@/lib/valley-motion";
 import { createSakuraValley } from "./sakura-valley";
-import { cityWeather } from "@/lib/city-weather";
+import { cityWeather, createLightning, nightDarkness, roadWetness, type WeatherMode } from "@/lib/city-weather";
 import { createConstruction } from "./construction";
 import { createWeather } from "./weather";
+import { createLamplight } from "./lamplight";
 import { createFramePacer, createQualityGovernor, qualityTiers, type QualityMode, type QualityTier } from "@/lib/render-quality";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import {
   cityBuildings, cityProps,islandEdge,
@@ -57,6 +57,7 @@ export type CitySnapshot = {
   activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; guidance?:string; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
   nearbyActivity?: ActivityId | null;
   weather?: ReturnType<typeof cityWeather>;
+  weatherMode?: WeatherMode;
   quality?: { tier: QualityTier; mode: QualityMode };
 };
 type Options = {
@@ -68,6 +69,7 @@ type Options = {
   onUpdate: (state: CitySnapshot) => void;
   onHover: (text: string) => void;
   onUnavailable: () => void;
+  onRestored?: () => void;
 };
 export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const renderer = new THREE.WebGLRenderer({
@@ -83,17 +85,22 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // Post-processing renders several passes per frame; count them all for the engineer HUD.
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
-  const roomEnvironment = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(roomEnvironment, 0.04);
-  scene.environment = environment.texture;
-  scene.environmentIntensity = 0.65;
-  roomEnvironment.dispose();
-  pmrem.dispose();
+  let environment: THREE.WebGLRenderTarget | null = null;
+  // Also runs after a lost context: this map lives only on the GPU.
+  function lightEnvironment() {
+    environment?.dispose();
+    const roomEnvironment = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    environment = pmrem.fromScene(roomEnvironment, 0.04);
+    scene.environment = environment.texture;
+    roomEnvironment.dispose();
+    pmrem.dispose();
+  }
+  lightEnvironment();
   scene.fog = new THREE.Fog("#d3e4df", 39, 224);
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 600);
   camera.position.set(81, 102, 94);
@@ -116,30 +123,53 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   sun.shadow.autoUpdate=false;
   let shadowTime=-Infinity;
   sun.shadow.mapSize.setScalar(innerWidth < 900 ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, {
-    left: -58,
-    right: 58,
-    top: 58,
-    bottom: -58,
-    near: 0.1,
-    far: 170,
-  });
-  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.camera.near = 0.1;
+  sun.shadow.camera.far = 170;
+  // The whole island from above; a sharper patch that travels with the visitor at street level.
+  const shadowFocus = new THREE.Vector3(), shadowX = new THREE.Vector3(), shadowY = new THREE.Vector3();
+  let shadowReach = 0;
+  function aimShadow() {
+    const street = mode === "street" || mode === "room";
+    const reach = activity ? 48 : street ? 46 : 62;
+    if (reach !== shadowReach) {
+      shadowReach = reach;
+      const box = sun.shadow.camera;
+      box.left = box.bottom = -reach;
+      box.right = box.top = reach;
+      box.updateProjectionMatrix();
+    }
+    shadowFocus.set(0, 0, 0);
+    if (street && !cinematic) {
+      // Look a little ahead of the camera, where the shadows on screen are.
+      shadowFocus.subVectors(controls.target, camera.position).setY(0).normalize().multiplyScalar(24);
+      shadowFocus.x += controls.target.x;
+      shadowFocus.z += controls.target.z;
+    }
+    // Move in whole shadow pixels so edges do not shimmer as the patch travels.
+    const pixel = (reach * 2) / sun.shadow.mapSize.x, direction = kit.world.sunDirection.value;
+    shadowX.set(0, 1, 0).cross(direction).normalize();
+    shadowY.crossVectors(direction, shadowX);
+    const x = Math.round(shadowFocus.dot(shadowX) / pixel) * pixel, y = Math.round(shadowFocus.dot(shadowY) / pixel) * pixel;
+    const depth = shadowFocus.dot(direction);
+    sun.target.position.copy(shadowX).multiplyScalar(x).addScaledVector(shadowY, y).addScaledVector(direction, depth);
+    sun.position.copy(direction).multiplyScalar(80).add(sun.target.position);
+  }
   sun.shadow.bias = -0.00023;
   sun.shadow.normalBias = 0.035;
   sun.shadow.radius = 3;
-  scene.add(sun);
+  scene.add(sun, sun.target);
   const kit = createSceneKit();
   const city = new THREE.Group();
   scene.add(city);
   buildWaterfront(scene,kit);
   const island = buildIsland(city, scene, kit);
-  const district = buildDistrict(city, kit);
-  for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"));
+  const blocks = buildDistrict(city, kit);
+  for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"),kit.world.night);
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
-      kit.box(city, [0.7, 0.12, 0.7], [x, 4.1, z], "#d9ead3", true);
+      kit.box(city, [0.7, 0.12, 0.7], [x, 4.1, z], "#ffe6bd", true);
+      kit.lamps.push({ x, y: 4, z, radius: 4.4 });
     }
   for (const [x, z] of [
     [-31, -4],
@@ -184,14 +214,19 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     kit.track(
       new THREE.MeshBasicMaterial({
         color: 0xf2c46d,
+        vertexColors: true,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.4,
         side: THREE.DoubleSide,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     ),
   );
+  // Bright at the pavement and gone at the top, so it marks the spot without hiding what is behind it.
+  const column = checkpoint.geometry.getAttribute("position"), columnLight = new Float32Array(column.count * 3);
+  for (let i = 0; i < column.count; i++) if (column.getY(i) < 0) columnLight.fill(1, i * 3, i * 3 + 3);
+  checkpoint.geometry.setAttribute("color", new THREE.BufferAttribute(columnLight, 3));
   checkpoint.visible = false;
   scene.add(checkpoint);
   const shadow=contactMaterial(kit);
@@ -251,28 +286,13 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     lastDrag = -Infinity;
   player.position.set(position.x, groundY, position.z);
   const traffic = createTraffic(city, kit);
-  const starsGeometry = kit.track(new THREE.BufferGeometry());
-  const starsArray = new Float32Array(160 * 3);
-  for (let i = 0; i < 160; i++) {
-    starsArray[i * 3] = (Math.random() - 0.5) * 180;
-    starsArray[i * 3 + 1] = 35 + Math.random() * 60;
-    starsArray[i * 3 + 2] = (Math.random() - 0.5) * 180;
-  }
-  starsGeometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(starsArray, 3),
-  );
-  const stars = new THREE.Points(
-    starsGeometry,
-    kit.track(new THREE.PointsMaterial({ color: 0xd6e9e8, size: 0.12 })),
-  );
-  stars.visible = false;
-  scene.add(stars);
   const sky = createSky(scene, kit);
   const construction = createConstruction(city, kit);
   const courtyard = createPersonalCourtyard(city, kit);
   const sakuraValley = createSakuraValley(city, scene, kit);
-  const weatherView = createWeather(scene, kit);
+  const showRain = createWeather(scene, kit);
+  const lamplight = createLamplight(scene, kit);
+  const lightning = createLightning();
   const rides = createActivities(city, kit, sakuraValley.plane, sakuraValley.boat, island.gondola, island.asphalt);
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
@@ -289,24 +309,43 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     }, 4000);
   let activity: CitySnapshot["activity"] = null;
   let returnPosition: CityPoint | null = null;
+  const cinemaView = new THREE.Vector3(-23, 4, 34);
   let living = true, worldSeconds = 135;
-  // Time of day: 0 is noon, 1 is night; toggling sweeps through a sunset.
-  let timeOfDay = 0,
-    timeTarget = 0;
-  function applyTime(t: number) {
-    timeOfDay = t;
-
-    sky.apply(t, { ambient, sun });
-    const dark = t > 0.6;
-    stars.visible = dark;
-    if (dark !== night) {
-      night = dark;
-      district.setNight(dark);
-      heroCar.setNight(dark);
-      island.setNight(dark);
-      kit.setNight(dark);
-      room?.kit.setNight(dark);
+  const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  let weatherMode: WeatherMode = "auto", heldTime: number | null = null, parked = false;
+  // Time of day: 0 is noon, 1 is night; every change sweeps through a sunset.
+  let timeOfDay = 0, manualTime = 0;
+  let overcast = 0, wet = 0, dusk = -1;
+  function skyGoal() {
+    return heldTime ?? (living ? cityWeather(worldSeconds).darkness : manualTime);
+  }
+  // The weather overhead now. Outside the living world only a chosen storm rains.
+  function weatherNow() {
+    return cityWeather(worldSeconds, living || weatherMode === "storm" ? weatherMode : "clear");
+  }
+  // Moves the light and weather towards their goals. Without dt they arrive at once.
+  function applySky(dt = Infinity) {
+    const { cloud, rain } = weatherNow(), { world } = kit;
+    const goal = skyGoal(), step = dt / 3.5;
+    timeOfDay = Math.abs(goal - timeOfDay) <= step ? goal : timeOfDay + Math.sign(goal - timeOfDay) * step;
+    const ease = 1 - Math.exp(-dt / 1.8), calm = preference.matches;
+    const grey = Math.max(rain, cloud > 0.4 ? (cloud - 0.4) * 0.5 : 0);
+    overcast += (grey - overcast) * ease;
+    world.rain.value += ((calm ? 0 : rain) - world.rain.value) * ease;
+    wet = Number.isFinite(dt) ? roadWetness(wet, rain, dt) : Math.min(1, rain * 1.6);
+    world.wet.value = wet;
+    // Lightning never runs for visitors who asked for less motion, or on a jump in time.
+    const flash = calm || !Number.isFinite(dt) ? 0 : lightning(dt, weatherMode === "storm" && overcast > 0.6);
+    const night = sky(timeOfDay, { ambient, sun }, overcast, flash);
+    if (Math.abs(night - dusk) > 0.004 || night !== dusk && (night === 0 || night === 1)) {
+      dusk = night;
+      kit.setNight(night);
+      room?.kit.setNight(night);
+      heroCar.setNight(night);
+      island.setNight(timeOfDay > nightDarkness);
     }
+    lamplight(night, wet);
+    showRain(mode !== "room");
   }
   let mode: CitySnapshot["mode"] = "overview",
     room: ReturnType<typeof createFloorRoom> | null = null,
@@ -323,8 +362,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     sampled = performance.now();
   let pad: CityPoint = { x: 0, z: 0 };
   const keys = new Set<string>();
-  const preference = matchMedia("(prefers-reduced-motion: reduce)");
-  // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
+    // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
   let cinematic=false,filmT=0,gestureStart=-10;
   let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
   const still = () => blocked && !cinematic;
@@ -332,7 +370,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   const raycaster = new THREE.Raycaster();
   const actions: THREE.Object3D[]=[];
   city.traverse(obj=>{if(obj.userData.action)actions.push(obj)});
-  const directoryTargets=[...actions,...Array.from(district.blocks.values(),block=>block.root)];
+  const directoryTargets=[...actions,...Array.from(blocks.values(),block=>block.root)];
   const looking=()=>document.pointerLockElement===canvas;
   let dx=0,dy=0,lastPick=-Infinity;
   let mousePress=false;
@@ -388,14 +426,15 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let highlighted = new Set<string>();
   function syncNames() {
     const nearbyId = mode === "street" ? nearestDoor(position)?.id : null;
-    district.blocks.forEach((block, id) => {
+    blocks.forEach((block, id) => {
       block.name.visible = showLabels || highlighted.has(id) || id === hoveredBuilding || id === nearbyId || (mode === "building" && active?.id === id);
       if (highlighted.has(id)) block.beacon.visible = true;
     });
   }
+  let lastSnapshot = "";
   function update() {
     syncNames();
-    options.onUpdate({
+    const snapshot: CitySnapshot = {
       gear: gear.status(),
       mouseLook: looking(),
       mode,
@@ -414,9 +453,16 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       driving,
       nearCar: !activity && !driving && carDistance() < 3.4,
       car: { ...carState },
-      weather: living ? cityWeather(worldSeconds) : undefined,
+      weather: living ? cityWeather(worldSeconds, weatherMode) : undefined,
+      weatherMode,
       quality: { tier, mode: quality },
-    });
+    };
+    // The HUD re-renders on every snapshot, so skip those it could not show a difference for.
+    const seen = JSON.stringify(snapshot, (name, value) =>
+      typeof value !== "number" ? value : name === "hour" ? Math.floor(value * 60) : Math.round(value * 100));
+    if (seen === lastSnapshot) return;
+    lastSnapshot = seen;
+    options.onUpdate(snapshot);
   }
   function carDistance() {
     return Math.hypot(position.x - carState.x, position.z - carState.z);
@@ -553,7 +599,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       room.kit.dispose();
       room = null;
     }
-    district.blocks.forEach((block) => {
+    blocks.forEach((block) => {
       block.root.visible = true;
       block.beacon.visible = false;
       block.name.visible = false;
@@ -637,8 +683,8 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     position = { x: building.x, z: building.z + building.depth / 2 + 1.2 };
     player.position.set(position.x, groundY, position.z);
     mode = "building";
-    district.blocks.get(id)!.beacon.visible = true;
-    district.blocks.forEach((block, key) => { block.name.visible = key === id; });
+    blocks.get(id)!.beacon.visible = true;
+    blocks.forEach((block, key) => { block.name.visible = key === id; });
     const height = building.floors.length * floorHeight;
     const distance = chapter===undefined?Math.max(24,height*1.8):Math.max(11,height*1.33);
     const offset=chapter===undefined?0:Math.min(camera.aspect*.19,.39)*distance;
@@ -661,10 +707,10 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     clearRoom();
     active = building;
     mode = "room";
-    district.blocks.get(id)!.root.visible = false;
-    district.blocks.forEach((block) => { block.name.visible = false; });
+    blocks.get(id)!.root.visible = false;
+    blocks.forEach((block) => { block.name.visible = false; });
     room = createFloorRoom(building, floor);
-    room.kit.setNight(night);
+    room.kit.setNight(dusk);
     scene.add(room.root);
     position = { x: building.x, z: building.z + 1.8 };
     player.position.set(position.x, room.floorY + 0.18, position.z);
@@ -687,30 +733,29 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       position = { x: active.x, z: active.z + active.depth / 2 + 1.2 };
     walk();
   }
-  // One color pass gives the world an illustrated finish. Bloom is allocated
-  // only when night is first entered, and remains disabled during daylight.
+  // Only the illustrated finish needs a second pass. Everything else, night included,
+  // renders straight to the screen, so day and night share one look and its antialiasing.
   let composer: EffectComposer | null = null;
   let inkPass: ReturnType<typeof createIllustrationPass> | null = null;
-  let bloomPass: UnrealBloomPass | null = null;
-  let illustrated = false, night = false;
-  applyTime(0);
+  let illustrated = false;
+  applySky();
+  function dropEffects() {
+    composer?.passes.forEach(pass => pass.dispose());
+    composer?.dispose();
+    composer = inkPass = null;
+  }
   function effects() {
     const size = renderer.getSize(new THREE.Vector2());
     if (!composer) {
-      composer = new EffectComposer(renderer);
+      const ratio = renderer.getPixelRatio();
+      composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x * ratio, size.y * ratio, { type: THREE.HalfFloatType, samples: 4 }));
       composer.addPass(new RenderPass(scene, camera));
       inkPass = createIllustrationPass();
       composer.addPass(inkPass);
       composer.addPass(new OutputPass());
-      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setPixelRatio(ratio);
       composer.setSize(size.x, size.y);
     }
-    if (night && !bloomPass) {
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.14, 0.32, 1.15);
-      composer.insertPass(bloomPass, 1);
-    }
-    if (bloomPass) bloomPass.enabled = night;
-    inkPass!.enabled = inked();
     inkPass!.uniforms.uResolution.value.copy(size);
     return composer;
   }
@@ -718,17 +763,29 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // calls get different colours so the batching is visible.
   const xrayMaterials = Array.from({ length: 24 }, (_, i) => kit.track(new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color().setHSL((0.5 + i * 0.618) % 1, 0.7, 0.58) } },
-    vertexShader: `varying vec3 vNormal; varying vec3 vView;
+    vertexShader: `varying vec3 vNormal; varying vec3 vView; varying float vFlat;
 void main() {
-  vec4 view = modelViewMatrix * vec4(position, 1.0);
-  vNormal = normalize(normalMatrix * normal);
+  vec4 local = vec4(position, 1.0);
+  vec3 facing = normal;
+  #ifdef USE_INSTANCING
+  local = instanceMatrix * local;
+  facing = mat3(instanceMatrix) * normal;
+  #endif
+  vec4 view = modelViewMatrix * local;
+  vFlat = abs(normalize(mat3(modelMatrix) * facing).y);
+  vNormal = normalize(normalMatrix * facing);
   vView = -view.xyz;
   gl_Position = projectionMatrix * view;
 }`,
-    fragmentShader: `uniform vec3 uColor; varying vec3 vNormal; varying vec3 vView;
+    fragmentShader: `uniform vec3 uColor; varying vec3 vNormal; varying vec3 vView; varying float vFlat;
 void main() {
   // Stacked layers add up, so faces stay faint and only silhouettes glow.
   float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 3.0);
+  // Paving is all edge-on from the street, and leaves are all edges: both would burn out to white.
+  rim *= 1.0 - 0.94 * smoothstep(0.9, 1.0, vFlat);
+  #ifdef USE_INSTANCING
+  rim *= 0.1;
+  #endif
   gl_FragColor = vec4(uColor * (0.025 + rim * 0.8), 1.0);
 }`,
     transparent: true,
@@ -744,7 +801,7 @@ void main() {
   function applyXray() {
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
-      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || xrayMaterialSet.has(mesh.material as THREE.Material)) return;
+      if (!mesh.isMesh || xrayMaterialSet.has(mesh.material as THREE.Material)) return;
       if (mesh.userData.xray === "hide") {
         if (mesh.visible && !xrayed.has(mesh)) { xrayed.set(mesh, mesh.material); mesh.visible = false; }
         return;
@@ -773,7 +830,7 @@ void main() {
     shadowTime=-Infinity;
   }
   function draw() {
-    if (lost) return;
+    if (lost || parked) return;
     viewLine.set(camera.position,controls.target);
     crowd.clearView(viewLine,mode==="street"&&!activity);
     for(const trunk of trunks){
@@ -783,10 +840,12 @@ void main() {
     clearSightline(camera.position,controls.target,mode==="street"&&!activity);
     const fog=scene.fog as THREE.Fog;
     const lift=Math.max(0,camera.position.y-5);
-    fog.near=39+lift*1.55;
-    fog.far=224+lift*1.95;
+    // The far plane is at 600: fog must close before it, or tall phone views show the sea cut off.
+    fog.far=Math.min(575,(224+lift*1.95)*(1-overcast*.22));
+    fog.near=Math.min(fog.far-130,(39+lift*1.55)*(1-overcast*.3));
     const now=performance.now();
     if(now-shadowTime>=qualityTiers[tier].shadowInterval){
+      aimShadow();
       sun.shadow.needsUpdate=true;
       shadowTime=now;
     }
@@ -794,7 +853,7 @@ void main() {
     if (xray) {
       applyXray();
       renderer.render(scene, camera);
-    } else if (inked() || (night && tier!=="low")) effects().render();
+    } else if (inked()) effects().render();
     else renderer.render(scene, camera);
   }
   const pacer = createFramePacer();
@@ -804,7 +863,8 @@ void main() {
     if (!pacer.ready(time)) return;
     const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
     if (lastTime) intervals[intervalCount++ % intervals.length] = time - lastTime;
-    if (lastTime && quality === "auto" && !blocked) {
+    // The film and the tour count too. A dialog over a still scene, or the first moments after a pause, do not.
+    if (lastTime && quality === "auto" && (!still() || flight) && time > settled) {
       const next = governor.sample(time - lastTime);
       if (next) applyQuality(next);
     }
@@ -1017,22 +1077,9 @@ void main() {
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-6 * delta));
       camera.updateProjectionMatrix();
     }
-    if (living && !paused && !still() && !preference.matches) {
-      worldSeconds += delta;
-      const weather = cityWeather(worldSeconds);
-      timeTarget = weather.darkness;
-      applyTime(timeTarget);
-      sun.intensity *= 1 - weather.cloud * 0.4;
-      weatherView.update(worldSeconds, weather);
-    }
-    if (!living && timeOfDay !== timeTarget) {
-      const step = delta / 3.5;
-      applyTime(
-        timeTarget > timeOfDay
-          ? Math.min(timeTarget, timeOfDay + step)
-          : Math.max(timeTarget, timeOfDay - step),
-      );
-    }
+    if (living && !still() && !preference.matches) worldSeconds += delta;
+    applySky(preference.matches ? undefined : delta);
+    checkpoint.material.visible = mode !== "room";
     if (checkpoint.visible && !preference.matches) {
       checkpoint.scale.set(1 + Math.sin(time * 0.004) * 0.08, 1, 1 + Math.sin(time * 0.004) * 0.08);
       checkpoint.rotation.y = time * 0.001;
@@ -1045,16 +1092,18 @@ void main() {
         mode === "street" ? [position, carState] : [carState],
       );
 
+      kit.world.time.value = elapsed;
       island.update(elapsed);
       construction.update(elapsed, delta);
       courtyard.update(elapsed);
-      sakuraValley.update(elapsed);
+      sakuraValley.update(elapsed, mode !== "room" && camera.position.distanceTo(cinemaView) < 95);
       crowd.update(
         delta,
         elapsed,
         position,
         true,
         driving && Math.abs(carState.speed) > 4 ? carState : null,
+        tier === "low" ? 0 : mode === "street" ? 20 : 0,
       );
     } else if (!still()) {
       crowd.update(0, elapsed, position, false);
@@ -1085,16 +1134,24 @@ void main() {
       update();
     }
   }
-  let preview = false;
+  let preview = false, settled = 0;
   function sync() {
     renderer.setAnimationLoop(null);
     lastTime = 0;
+    settled = performance.now() + 1500;
     pacer.reset();
+    governor.reset();
     intervalCount = 0;
-    if (lost) return;
+    if (lost || parked) return;
     draw();
     if (visible && !document.hidden && !paused)
       renderer.setAnimationLoop(frame);
+  }
+  // Sweep there while the loop runs; arrive at once when nothing is animating.
+  function refreshSky() {
+    if (paused || parked || preference.matches || !lastTime) applySky();
+    update();
+    draw();
   }
   function drawOnControlChange() {
     if (paused) draw();
@@ -1297,8 +1354,19 @@ void main() {
   function contextLost(event: Event) {
     event.preventDefault();
     lost = true;
+    dropEffects();
+    environment?.dispose();
+    environment = null;
     renderer.setAnimationLoop(null);
     options.onUnavailable();
+  }
+  // Three re-uploads geometry and textures itself; what was only ever drawn on the GPU is redrawn here.
+  function contextRestored() {
+    lost = false;
+    lightEnvironment();
+    shadowTime = -Infinity;
+    sync();
+    options.onRestored?.();
   }
   canvas.addEventListener("pointerdown", pointerDown);
   canvas.addEventListener("pointermove", pointerMove);
@@ -1308,6 +1376,7 @@ void main() {
   document.addEventListener("pointerlockerror",lockFailed);
   document.addEventListener("mousemove",mouseMotion);
   canvas.addEventListener("webglcontextlost", contextLost);
+  canvas.addEventListener("webglcontextrestored", contextRestored);
   window.addEventListener("keydown", keyDown);
   window.addEventListener("keyup", keyUp);
   window.addEventListener("blur", blur);
@@ -1355,7 +1424,7 @@ void main() {
     },
     setShowLabels(value: boolean) { showLabels = value; syncNames(); draw(); },
     setHighlight(ids: string[]) {
-      highlighted.forEach((id) => { if (!ids.includes(id) && active?.id !== id) district.blocks.get(id)!.beacon.visible = false; });
+      highlighted.forEach((id) => { if (!ids.includes(id) && active?.id !== id) blocks.get(id)!.beacon.visible = false; });
       highlighted = new Set(ids);
       syncNames();
       draw();
@@ -1452,17 +1521,38 @@ void main() {
       }
       sync();
     },
+    // One fresh frame, read back before the browser may clear the drawing buffer.
+    capture(): Promise<Blob | null> {
+      return new Promise((resolve) => {
+        if (lost || parked) return resolve(null);
+        draw();
+        canvas.toBlob(resolve, "image/png");
+      });
+    },
+    setWeather(value: WeatherMode) {
+      weatherMode = value;
+      refreshSky();
+    },
+    // Holds the city at one time of day; null hands it back to the clock or the day/night button.
+    setTimeOfDay(value: number | null) {
+      heldTime = value === null ? null : THREE.MathUtils.clamp(value, 0, 1);
+      refreshSky();
+    },
+    // Stops everything while the canvas is hidden behind another tab.
+    setParked(value: boolean) {
+      if (parked === value) return;
+      parked = value;
+      if (value) releaseLook();
+      gear.pause(value || paused);
+      sync();
+    },
     setLiving(value: boolean) {
       living = value;
-      weatherView.update(worldSeconds, value ? cityWeather(worldSeconds) : null);
-      if (value) applyTime(cityWeather(worldSeconds).darkness);
-      update();
-      draw();
+      refreshSky();
     },
     setNight(value: boolean) {
-      timeTarget = value ? 1 : 0;
-      if (paused || preference.matches || !lastTime) applyTime(timeTarget);
-      draw();
+      manualTime = value ? 1 : 0;
+      refreshSky();
     },
     dispose() {
     releaseLook();
@@ -1479,6 +1569,7 @@ void main() {
       document.removeEventListener("pointerlockerror",lockFailed);
       document.removeEventListener("mousemove",mouseMotion);
       canvas.removeEventListener("webglcontextlost", contextLost);
+      canvas.removeEventListener("webglcontextrestored", contextRestored);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
       window.removeEventListener("blur", blur);
@@ -1487,9 +1578,9 @@ void main() {
       room?.kit.dispose();
       gear.clear();
       kit.dispose();
-      environment.dispose();
-      composer?.passes.forEach(pass => pass.dispose());
-      composer?.dispose();
+      environment?.dispose();
+      sun.dispose();
+      dropEffects();
       renderer.dispose();
     },
   };

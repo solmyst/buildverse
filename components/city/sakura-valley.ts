@@ -49,6 +49,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
   const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 360;
   const ctx = canvas.getContext("2d")!;
   const texture = kit.track(new THREE.CanvasTexture(canvas)); texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
   const screen = new THREE.Mesh(kit.track(new THREE.PlaneGeometry(9, 4.6)), kit.track(new THREE.MeshBasicMaterial({ map: texture })));
   screen.position.set(0, 4, -3.45); cinema.add(screen);
   kit.label(cinema, "ANUSH’S AFTER HOURS / CODE × CINEMA", [0, 7.6, -3.5], "#e9b9cf", 10);
@@ -83,14 +84,16 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     return boat;
   });
   let lastScreenFrame = -1;
-  function update(time: number) {
-    for (let i = 0; i < 210; i++) {
+  // near: whether the camera is close enough to see petals and the cinema screen move.
+  function update(time: number, near = true) {
+    petals.visible = near;
+    if (near) for (let i = 0; i < 210; i++) {
       const [x, z] = cherryPositions[i % cherryPositions.length];
       const phase = time * 0.45 + i * 0.618;
       dummy.position.set(x + Math.sin(phase * 0.8) * 2.5 + Math.cos(i * 3) * 0.8, 0.2 + ((6 - time * 0.65 + i * 0.37) % 6 + 6) % 6, z + Math.cos(phase) * 2);
       dummy.rotation.set(phase, phase * 0.7, phase * 1.5); dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix);
     }
-    petals.instanceMatrix.needsUpdate = true;
+    petals.instanceMatrix.needsUpdate = near;
     const angle = time * 0.045;
     plane.position.set(Math.cos(angle) * 76, 33 + Math.sin(angle * 2) * 3, Math.sin(angle) * 68);
     plane.rotation.set(0, -angle, -0.13); propeller.rotation.z = time * 28;
@@ -102,7 +105,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     });
     viewers.forEach((viewer, i) => { viewer.head.rotation.y = Math.sin(time * 0.4 + i) * 0.08; });
     const frame = Math.floor(time * 8);
-    if (frame !== lastScreenFrame) {
+    if (near && frame !== lastScreenFrame) {
       lastScreenFrame = frame;
       const coding = Math.floor(time / 24) % 2 === 1;
       ctx.fillStyle = coding ? "#11232c" : "#172b48"; ctx.fillRect(0, 0, 640, 360);

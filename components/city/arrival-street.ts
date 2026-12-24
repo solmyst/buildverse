@@ -17,7 +17,8 @@ export function createArrivalStreet(city: THREE.Group, kit: SceneKit) {
         blade.rotation.set(.64*Math.sin(k),0,.52*Math.cos(k));
       }
       kit.box(root, [0.05, 2.8, 0.05], [side * 3.15, 1.5, z], "#5c655a");
-      kit.cylinder(root, 0.23, 0.46, [side * 3.15, 2.8, z], "#f4c586", 16);
+      kit.cylinder(root, 0.23, 0.46, [side * 3.15, 2.8, z], "#f4c586", 16).material = kit.material("#f4c586", true);
+      kit.lamps.push({ x: side * 3.15, y: 2.8, z, radius: 3 });
       for (const y of [2.6, 3]) kit.cylinder(root, 0.25, 0.05, [side * 3.15, y, z], "#815544", 16);
     }
   }

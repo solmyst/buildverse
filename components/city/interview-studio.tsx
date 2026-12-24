@@ -9,7 +9,6 @@ import {
   Briefcase,
   ChevronRight,
   Code2,
-  GitBranch,
   Mic,
   Monitor,
   Target,
@@ -74,9 +73,13 @@ const tracks = [
 export default function InterviewStudio({
   onExit,
   onStory,
+  next,
+  onNext,
 }: {
   onExit: () => void;
   onStory?: () => void;
+  next?: string;
+  onNext: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [track, setTrack] = useState(0);
@@ -111,14 +114,6 @@ export default function InterviewStudio({
             {text ? <Monitor /> : <BookOpen />}
             {text ? "Studio view" : "Text view"}
           </button>
-          <a
-            href={project.links.github}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <GitBranch />
-            Source
-          </a>
           <a
             className="ia-pilot"
             href={project.links.live}
@@ -276,6 +271,12 @@ export default function InterviewStudio({
               ))}
             </div>
           </>
+        )}
+        {next && !onStory && (
+          <button className="ia-next" onClick={onNext}>
+            Next project: {next}
+            <ChevronRight />
+          </button>
         )}
       </div>
     </dialog>

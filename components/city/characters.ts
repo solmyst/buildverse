@@ -43,6 +43,59 @@ export function crowdLook(seed: number): Look {
     backpack: seed % 3 === 0 ? pick(tops, 8) : undefined,
   };
 }
+type Joints = {
+  body: THREE.Object3D;
+  torso: THREE.Object3D;
+  head: THREE.Object3D;
+  legs: { hip: THREE.Object3D; knee: THREE.Object3D }[];
+  arms: { shoulder: THREE.Object3D; elbow: THREE.Object3D }[];
+};
+// The walk everybody shares. speed: 0 idle, 1 walk, ~1.8 sprint; airborne tucks instead.
+function gait(
+  { body, torso, head, legs, arms }: Joints,
+  { base, pace, stride, hip: height, bob }: { base: number; pace: number; stride: number; hip: number; bob: number },
+) {
+  let phase = 0,
+    landing = 0,
+    wasAirborne = false;
+  return (delta: number, speed: number, airborne: boolean, time: number, vertical: number) => {
+    if (wasAirborne && !airborne) landing = 0.14;
+    wasAirborne = airborne;
+    landing *= Math.exp(-delta * 13);
+    if (!airborne) phase += delta * (base + speed * pace);
+    const idle = 1 - Math.min(1, speed);
+    const breath = Math.sin(time * 2.45) * idle;
+    torso.scale.y = 1 + 0.009 * breath;
+    head.rotation.x = breath * 0.017 - speed * 0.064;
+    body.rotation.y = -Math.sin(phase) * speed * 0.085;
+    body.position.x = 0.027 * Math.cos(phase) * Math.min(speed, 1);
+    const tuck = THREE.MathUtils.clamp(0.68 + vertical * 0.055, 0.25, 1);
+    const amount = Math.min(speed, 1.6) * stride;
+    const swing = Math.sin(phase) * amount;
+    legs.forEach(({ hip, knee }, i) => {
+      const s = i ? -swing : swing;
+      hip.rotation.x = airborne ? -tuck + i * 0.32 : s - landing * 3;
+      knee.rotation.x = airborne
+        ? tuck * 1.4
+        : landing * 6 +
+          Math.max(0, -Math.cos(phase + i * Math.PI)) * amount * 1.35;
+    });
+    arms.forEach(({ shoulder, elbow }, i) => {
+      shoulder.rotation.x = airborne ? -1.2 + i * 0.7 : i ? swing : -swing;
+      shoulder.rotation.z = airborne ? (i ? -0.5 : 0.5) : i ? 0.11 : -0.11;
+      elbow.rotation.x = airborne ? 0 : -0.25 - amount * 0.7;
+    });
+    torso.rotation.x = Math.min(speed, 1.8) * 0.09;
+    torso.rotation.y = swing * 0.23;
+    torso.rotation.z = Math.cos(phase) * amount * 0.055;
+    body.position.y =
+      height -
+      landing +
+      Math.abs(Math.sin(phase)) * bob * Math.min(speed, 1.6) +
+      (speed ? 0 : breath * 0.008);
+    head.rotation.y = speed ? -swing * 0.2 : Math.sin(time * 0.6) * 0.25;
+  };
+}
 export function createCharacter(kit: SceneKit, look: Look) {
   if (look === heroLook) return createPlayer(kit, look);
   const root = new THREE.Group();
@@ -263,56 +316,13 @@ export function createCharacter(kit: SceneKit, look: Look) {
       pieces.forEach((g) => g.dispose());
     }
   }
-  let phase = 0,
-    landing = 0,
-    wasAirborne = false;
+  const walk = gait({ body, torso, head, legs, arms }, { base: 3.2, pace: 3.8, stride: 0.43, hip: 0.928, bob: 0.031 });
   return {
     root,
     legs,
     head,
-    // speed: 0 idle, 1 walk, ~1.8 sprint. airborne overrides the gait with a tuck.
-    animate(
-      delta: number,
-      speed: number,
-      airborne = false,
-      time = 0,
-      vertical = 0,
-    ) {
-      if (wasAirborne && !airborne) landing = 0.14;
-      wasAirborne = airborne;
-      landing *= Math.exp(-delta * 13);
-      if (!airborne) phase += delta * (3.2 + speed * 3.8);
-      const idle = 1 - Math.min(1, speed);
-      const breath = Math.sin(time * 2.45) * idle;
-      torso.scale.y = 1 + 0.009 * breath;
-      head.rotation.x = breath * 0.017 - speed * 0.064;
-      body.rotation.y = -Math.sin(phase) * speed * 0.085;
-      body.position.x = 0.027 * Math.cos(phase) * Math.min(speed, 1);
-      const tuck = THREE.MathUtils.clamp(0.68 + vertical * 0.055, 0.25, 1);
-      const amount = Math.min(speed, 1.6) * 0.43;
-      const swing = Math.sin(phase) * amount;
-      legs.forEach(({ hip, knee }, i) => {
-        const s = i ? -swing : swing;
-        hip.rotation.x = airborne ? -tuck + i * 0.32 : s - landing * 3;
-        knee.rotation.x = airborne
-          ? tuck * 1.4
-          : landing * 6 +
-            Math.max(0, -Math.cos(phase + i * Math.PI)) * amount * 1.35;
-      });
-      arms.forEach(({ shoulder, elbow }, i) => {
-        shoulder.rotation.x = airborne ? -1.2 + i * 0.7 : i ? swing : -swing;
-        shoulder.rotation.z = airborne ? (i ? -0.5 : 0.5) : i ? 0.11 : -0.11;
-        elbow.rotation.x = airborne ? 0 : -0.25 - amount * 0.7;
-      });
-      torso.rotation.x = Math.min(speed, 1.8) * 0.09;
-      torso.rotation.y = swing * 0.23;
-      torso.rotation.z = Math.cos(phase) * amount * 0.055;
-      body.position.y =
-        0.928 -
-        landing +
-        Math.abs(Math.sin(phase)) * 0.031 * Math.min(speed, 1.6) +
-        (speed ? 0 : breath * 0.008);
-      head.rotation.y = speed ? -swing * 0.2 : Math.sin(time * 0.6) * 0.25;
+    animate(delta: number, speed: number, airborne = false, time = 0, vertical = 0) {
+      walk(delta, speed, airborne, time, vertical);
     },
   };
 }
@@ -521,14 +531,16 @@ function createPlayer(kit: SceneKit, look: Look) {
     }
     bindSuit(root, kit, bones);
   }
-  let phase = 0,
-    landing = 0,
-    wasAirborne = false;
+  const walk = gait({ body, torso, head, legs, arms }, { base: 5, pace: 6, stride: 0.55, hip: 0.95, bob: 0.06 });
+  // Fold the hair, face and shoes into one mesh per bone and colour.
+  root.traverse((joint) => {
+    if (joint instanceof THREE.Bone) joint.userData.batch = "live";
+  });
+  kit.batch(root);
   return {
     root,
     legs,
     head,
-    // speed: 0 idle, 1 walk, ~1.8 sprint. airborne overrides the gait with a tuck.
     animate(
       delta: number,
       speed: number,
@@ -537,41 +549,8 @@ function createPlayer(kit: SceneKit, look: Look) {
       vertical = 0,
       gesture = -1,
     ) {
-      if (wasAirborne && !airborne) landing = 0.14;
-      wasAirborne = airborne;
-      landing *= Math.exp(-delta * 13);
-      if (!airborne) phase += delta * (5 + speed * 6);
+      walk(delta, speed, airborne, time, vertical);
       const idle = 1 - Math.min(1, speed);
-      const breath = Math.sin(time * 2.45) * idle;
-      torso.scale.y = 1 + 0.009 * breath;
-      head.rotation.x = breath * 0.017 - speed * 0.064;
-      body.rotation.y = -Math.sin(phase) * speed * 0.085;
-      body.position.x = 0.027 * Math.cos(phase) * Math.min(speed, 1);
-      const tuck = THREE.MathUtils.clamp(0.68 + vertical * 0.055, 0.25, 1);
-      const amount = Math.min(speed, 1.6) * 0.55;
-      const swing = Math.sin(phase) * amount;
-      legs.forEach(({ hip, knee }, i) => {
-        const s = i ? -swing : swing;
-        hip.rotation.x = airborne ? -tuck + i * 0.32 : s - landing * 3;
-        knee.rotation.x = airborne
-          ? tuck * 1.4
-          : landing * 6 +
-            Math.max(0, -Math.cos(phase + i * Math.PI)) * amount * 1.35;
-      });
-      arms.forEach(({ shoulder, elbow }, i) => {
-        shoulder.rotation.x = airborne ? -1.2 + i * 0.7 : i ? swing : -swing;
-        shoulder.rotation.z = airborne ? (i ? -0.5 : 0.5) : i ? 0.11 : -0.11;
-        elbow.rotation.x = airborne ? 0 : -0.25 - amount * 0.7;
-      });
-      torso.rotation.x = Math.min(speed, 1.8) * 0.09;
-      torso.rotation.y = swing * 0.23;
-      torso.rotation.z = Math.cos(phase) * amount * 0.055;
-      body.position.y =
-        0.95 -
-        landing +
-        Math.abs(Math.sin(phase)) * 0.06 * Math.min(speed, 1.6) +
-        (speed ? 0 : breath * 0.008);
-      head.rotation.y = speed ? -swing * 0.2 : Math.sin(time * 0.6) * 0.25;
 
       // Hand-keyed from the second body take, wave and head-turn references.
       const ease = (a: number, b: number) =>

@@ -6,8 +6,10 @@ import {
   BookOpen,
   Building2,
   CarFront,
+  Camera,
   ChevronDown,
   ChevronUp,
+  CloudLightning,
   Footprints,
   Gauge,
   Link2,
@@ -30,6 +32,7 @@ import {
   type CityRoute,
 } from "@/lib/city-layout";
 import { labProjects, personal, projects } from "@/lib/data";
+import { nextProject } from "@/lib/city-content";
 import type { createCity, CitySnapshot } from "./engine";
 import DiscoveryJournal from "./discovery-journal";
 import { isDiscovery, restoreDiscoveries, advanceSecret, type DiscoveryId } from "@/lib/city-discoveries";
@@ -48,6 +51,7 @@ import HireCard from "./hire-card";
 import Story from "./story";
 import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
+import PhotoMode from "./photo-mode";
 import { filmShots } from "@/lib/city-film";
 import { filmBus } from "@/lib/film-bus";
 const initialSnapshot: CitySnapshot = {
@@ -70,7 +74,7 @@ const hireLevel = (count: number) =>
 const Showcase = dynamic(() => import("./showcase"));
 const TestDrive = dynamic(() => import("./test-drive"));
 const InterviewStudio = dynamic(() => import("./interview-studio"));
-export default function CityApp({ film = false, onReady }: { film?: boolean; onReady?: () => void } = {}) {
+export default function CityApp({ film = false, parked = false, onReady }: { film?: boolean; parked?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof createCity>>();
   const actions = useRef<{
@@ -80,6 +84,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     read: () => void;
     exit: () => void;
     play: () => void;
+    photo: () => void;
   }>({
     activity: () => {},
     enter: () => {},
@@ -87,7 +92,10 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     read: () => {},
     exit: () => {},
     play: () => {},
+    photo: () => {},
   });
+  const filmRef = useRef(film);
+  filmRef.current = film;
   const routeRef = useRef<CityRoute | null>(null);
   const [route, setRoute] = useState<CityRoute | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
@@ -105,6 +113,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   const [showLabels, setShowLabels] = useState(false);
   const [place, setPlace] = useState<string | null>(null);
   const [living, setLiving] = useState(true);
+  const [photo, setPhoto] = useState(false);
   const [night, setNight] = useState(false),
     [paused, setPaused] = useState(false);
   const [hover, setHover] = useState("");
@@ -136,17 +145,16 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   const active =
     cityBuildings.find((building) => building.id === route?.id) ?? null;
   const floor = route?.floor ?? 0;
+  const upNext = active && nextProject(active.id);
   const driveOpen = active?.id === "experience" && floor === 1;
   const studioOpen = active?.kind === "experience" || active?.kind === "project" || active?.kind === "lab";
   function updateRoute(next: CityRoute | null, replace = false) {
     setTour(null);
     routeRef.current = next;
     setRoute(next);
-    window.history[replace ? "replaceState" : "pushState"](
-      null,
-      "",
-      next ? cityRoute(next) : "#city",
-    );
+    const url = next ? cityRoute(next) : "#city";
+    // Repeating the current address must not add a Back step.
+    window.history[replace || url === window.location.hash ? "replaceState" : "pushState"](null, "", url);
   }
   function visit(id: string, level = 0, reading = false) {
     setPlace(null);
@@ -258,11 +266,14 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     try { setDiscoveries(restoreDiscoveries(sessionStorage.getItem("solmyst-discoveries"))); } catch { /* Optional storage. */ }
     let progress = 0;
     const handler = (event: KeyboardEvent) => {
+      if (filmRef.current) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setTerminal((value) => !value); return; }
       if (event.repeat || (event.target as HTMLElement)?.closest("input,textarea,dialog,[contenteditable=true]")) return;
       if (event.key === "/") { event.preventDefault(); setTerminal(true); return; }
       if (event.key === "~" || event.key === "`") setPerf((value) => !value);
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() === "x") setXray((value) => !value);
+      if (event.key.toLowerCase() === "p") actions.current.photo();
       if (document.querySelector(".story")) return;
       const result = advanceSecret(progress, event.key); progress = result.progress;
       if (result.unlocked) actions.current.discover("konami");
@@ -270,6 +281,15 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+  // Photo mode hides the interface; rooms and case studies have nothing to photograph.
+  function togglePhoto() {
+    if (!photo && (!ready || unavailable || active || tour !== null || snapshot.activity)) return;
+    setPhoto(!photo);
+    setTerminal(false); setPerf(false); setHelp(false); setBanner(null);
+  }
+  function setSky(mode: "auto" | "clear" | "storm") {
+    engine.current?.setWeather(mode);
+  }
   function terminalAction(action: TermAction) {
     const world = engine.current;
     switch (action.type) {
@@ -278,6 +298,9 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
       case "hire": setTerminal(false); setHire(true); break;
       case "night": case "day": setLiving(false); setNight(action.type === "night"); world?.setNight(action.type === "night"); break;
       case "xray": setXray((value) => !value); break;
+      case "photo": togglePhoto(); break;
+      case "storm": setSky("storm"); break;
+      case "calm": setSky(snapshot.weatherMode === "storm" ? "auto" : "clear"); break;
       case "perf": setPerf((value) => !value); break;
       case "overview": if (routeRef.current) goOverview(); break;
       case "highlight": world?.setHighlight(action.ids); break;
@@ -292,6 +315,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     read: openDossier,
     exit: goWalking,
     play: startJourney,
+    photo: togglePhoto,
   };
   useEffect(() => {
     let firstLoad = true;
@@ -359,22 +383,16 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             onExit: () => actions.current.exit(),
             onUpdate: setSnapshot,
             onHover: setHover,
-            onUnavailable: () => {
-              setUnavailable(true);
-              setDirectory(true);
-            },
+            onUnavailable: () => setUnavailable(true),
+            onRestored: () => { setUnavailable(false); setDirectory(false); },
           });
           setReady(true);
         } catch {
           setUnavailable(true);
-          setDirectory(true);
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setUnavailable(true);
-          setDirectory(true);
-        }
+        if (!cancelled) setUnavailable(true);
       });
     return () => {
       cancelled = true;
@@ -388,6 +406,12 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
     else if (travel === "walk") engine.current?.walk();
     else engine.current?.overview();
   }, [ready, route?.id, route?.floor, travel, enterVersion, place]);
+  // Without 3D the directory is the city. It must wait for the lobby, where a hidden modal would block every click.
+  useEffect(() => {
+    if (unavailable && !film && !routeRef.current) setDirectory(true);
+    if (film) { setDirectory(false); setPhoto(false); }
+  }, [unavailable, film]);
+  useEffect(() => { engine.current?.setParked(parked); }, [ready, parked]);
   const titleScreen = help && !route;
   useEffect(() => {
     engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
@@ -499,7 +523,7 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
   return (
     <main
       id="main-content"
-      className={`city-app ${film ? "city-film" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
+      className={`city-app ${film ? "city-film" : ""} ${parked ? "city-parked" : ""} ${perf ? "city-perf-open" : ""} ${photo ? "city-photo" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
       tabIndex={-1}
     >
       <h1 className="sr-only">
@@ -547,18 +571,16 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             a<span>✳</span>
           </span>
           <div>
-            ← PROFILE<span>ANUSH GUPTA / BUILDVERSE</span>
+            <i className="city-brand-arrow">← </i>PROFILE<span>ANUSH GUPTA / BUILDVERSE</span>
           </div>
         </button>
-        <div className="city-top-location">
+        {active && <div className="city-top-location">
           <span className="city-signal" />
-          {active ? active.name : "BUILDVERSE ISLAND"}
+          {active.name}
           <small>
-            {active
-              ? `F${String(floor + 1).padStart(2, "0")} / ${snapshot.mode === "building" ? "EXTERIOR" : "INTERIOR"}`
-              : "INTERACTIVE PORTFOLIO"}
+            {`F${String(floor + 1).padStart(2, "0")} / ${snapshot.mode === "building" ? "EXTERIOR" : "INTERIOR"}`}
           </small>
-        </div>
+        </div>}
         <button
           type="button"
           className="city-hire"
@@ -599,6 +621,24 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
             onClick={() => setPaused(!paused)}
           >
             {paused ? <Play size={17} /> : <Pause size={17} />}
+          </button>
+          <button
+            type="button"
+            className="city-icon city-storm"
+            aria-label={snapshot.weatherMode === "storm" ? "Clear the storm" : "Start a storm"}
+            aria-pressed={snapshot.weatherMode === "storm"}
+            onClick={() => setSky(snapshot.weatherMode === "storm" ? "auto" : "storm")}
+          >
+            <CloudLightning size={18} />
+          </button>
+          <button
+            type="button"
+            className="city-icon"
+            aria-label="Photo mode (P)"
+            title="Photo mode (P)"
+            onClick={togglePhoto}
+          >
+            <Camera size={18} />
           </button>
           <button
             type="button"
@@ -978,12 +1018,22 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         <TestDrive onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
           onFloor={next=>visit("experience",next,true)}/>
       ) : active?.id==="interview-ace" ? (
-        <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}/>
+        <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
+          next={upNext?.name} onNext={() => upNext && visit(upNext.id, 0, true)}/>
       ) : studioOpen && active && (
         <Showcase key={active.id+floor} id={active.id} floor={floor} onExit={exitStudio}
           onStory={returnChapter!==null ? closeDossier : undefined}
-          onFloor={next=>visit(active.id,next,true)}/>
+          onFloor={next=>visit(active.id,next,true)}
+          next={upNext?.name}
+          onNext={() => upNext ? visit(upNext.id, 0, true) : (exitStudio(), setHire(true))}/>
       )}
+      {photo && <PhotoMode
+        capture={() => engine.current?.capture() ?? Promise.resolve(null)}
+        light={(t) => engine.current?.setTimeOfDay(t)}
+        storm={snapshot.weatherMode === "storm"}
+        onStorm={(on) => setSky(on ? "storm" : "auto")}
+        onClose={() => { engine.current?.setTimeOfDay(null); setPhoto(false); }}
+      />}
       <Dossier
         building={active}
         floor={floor}
@@ -991,7 +1041,6 @@ export default function CityApp({ film = false, onReady }: { film?: boolean; onR
         fromStory={returnChapter!==null}
         onClose={closeDossier}
         onFloor={(next) => active && visit(active.id, next, true)}
-        onNext={(next) => (next ? visit(next.id, 0, true) : (closeDossier(), setHire(true)))}
       />
     </main>
   );

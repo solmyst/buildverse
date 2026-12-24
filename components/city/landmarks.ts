@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type CityBuilding, floorHeight } from "@/lib/city-layout";
 import type { SceneKit } from "./scene-kit";
+import { canopy } from "./foliage";
 
 export type Architecture = "interlock" | "pagoda" | "ribbon" | "origami" | "capsule" | "bridge" | "helix" | "speed" | "gateway" | "orbit" | "dune" | "pixels" | "library" | "lotus" | "campus" | "lab";
 export const landmarkStyles: Record<string, Architecture> = {
@@ -67,7 +68,9 @@ export function createLandmark(kit: SceneKit, root: THREE.Group, b: CityBuilding
   }
   function foliage(parent: THREE.Group, x: number, y: number, z: number, radius = 0.3) {
     box(parent, [radius * 2.6, 0.24, radius * 2.6], [x, y, z], "#8b8b6c");
-    kit.sphere(parent, radius, [x, y + radius * 0.7, z], "#527b62");
+    const bush = canopy(kit, radius * 1.25, 170, "#8fb765", "#24513a");
+    bush.position.set(x, y + radius * 0.9, z);
+    parent.add(bush);
   }
   const levels: THREE.Group[] = [];
   for (let floor = 0; floor < n; floor++) {
@@ -274,8 +277,10 @@ export function createLandmark(kit: SceneKit, root: THREE.Group, b: CityBuilding
     }
     for (const x of [-5, 5]) {
       box(root, [0.7, 0.4, 0.7], [x, 0.7, 4], ivory);
-      kit.sphere(root, 0.45, [x, 1.2, 4], "#638665");
+      const bush = canopy(kit, 0.52, 260, "#8fb765", "#24513a");
+      bush.position.set(x, 1.25, 4);
+      root.add(bush);
     }
   }
-  return { floors: levels, glass, style };
+  return { floors: levels };
 }

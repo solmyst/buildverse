@@ -312,6 +312,7 @@
     background-size: auto 79%;
     background-position: 77% top;
     background-repeat: no-repeat;
+    mask-image: linear-gradient(#000 58%, transparent 79%);
   }
   .lobby:after {
     background:
@@ -665,7 +666,23 @@ html[data-city] .lobby { visibility: hidden; }
 }
 .city-interact:has(>button + button){display:flex;gap:12px;align-items:center}
 .city-interact>button+button{color:#ffc18a}
-@media(min-width:900px){.film-cue{left:65%;bottom:15dvh}}
+/* Desktop: the cue sits in the footer line, clear of the portrait. */
+@media (min-width: 1100px) {
+  .film-cue { left: 64%; bottom: calc(6dvh - 21px); flex-direction: row; gap: 14px; }
+  .film-cue b { font-size: 20px; }
+  .film-cue small, .film-cue svg { display: none; }
+}
+/* Phones: chapter copy sits on its own shade, so bright buildings never fight the text. */
+@media (max-width: 700px) {
+  .film-panel:not(.player):before {
+    content: "";
+    position: absolute;
+    inset: 30% 0 0;
+    z-index: -1;
+    background: linear-gradient(transparent, #06090ed9 34%, #06090ef2);
+  }
+  .film-line { padding-right: 22px; }
+}
 /* Decisions sit side by side on wide screens instead of one long column. */
 @media (min-width: 950px) {
   .records article {

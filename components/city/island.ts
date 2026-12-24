@@ -3,6 +3,7 @@ import { streetMaterials } from "./surfaces";
 import * as THREE from "three";
 import { cityProps, islandEdge, ringRoad } from "@/lib/city-layout";
 import type { SceneKit } from "./scene-kit";
+import { createOcean } from "./ocean";
 const road = "#252534";
 const paint = "#ffb747";
 // Island ground, streets, ring highway, beach, ocean and the waterfront landmarks.
@@ -98,6 +99,7 @@ export function buildIsland(
       if (Math.abs(x) < 3.5 || Math.abs(z) < 3.5) continue;
       kit.cylinder(city, 0.08, 4.4, [x, 2.2, z], "#5b7077", 8);
       kit.box(city, [0.8, 0.14, 0.5], [x, 4.45, z], "#ffe2a8", true);
+      kit.lamps.push({ x, y: 4.3, z, radius: 4.6 });
     }
   // Paved seaside footpath with a continuous limestone curb.
   for (const side of [-1, 1]) {
@@ -161,54 +163,7 @@ export function buildIsland(
   kit.box(city, [3, 1.8, 2.4], [8, 1.1, islandEdge + 12.5], "#e69a6f");
   kit.box(city, [3.6, 0.2, 3], [8, 2.1, islandEdge + 12.5], "#f2c46d");
 
-  // Ocean: a wide plane whose surface swells in the vertex shader.
-  const waves = { value: 0 };
-  const oceanMaterial = kit.track(
-    new THREE.MeshStandardMaterial({
-      color: "#ffffff",
-      vertexColors: true,
-      roughness: 0.39,
-      metalness: 0.08,
-    }),
-  );
-  oceanMaterial.onBeforeCompile = (shader) => {
-    shader.uniforms.uWaves = waves;
-    shader.fragmentShader="varying vec2 seaPosition; uniform float uWaves;\n"+shader.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
-      vec2 sea=seaPosition;
-      float wave=sin(sea.x*5.+uWaves+sin(sea.y*9.))*.05+sin(sea.y*12.-uWaves*1.6)*.042;
-      wave*=1.-smoothstep(.08,.44,length(fwidth(sea))); normal=normalize(normal+vec3(wave*.7,wave,0.));
-    `);
-    shader.vertexShader = "varying vec2 seaPosition;\n"+shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWaves;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nseaPosition=position.xy; transformed.z += sin(position.x * 0.09 + uWaves) * 0.22 + cos(position.y * 0.12 + uWaves * 0.8) * 0.18;",
-      );
-  };
-  const ocean = new THREE.Mesh(
-    kit.track(new THREE.PlaneGeometry(1100, 1100, 160, 160)),
-    oceanMaterial,
-  );
-  const vertices = ocean.geometry.getAttribute("position");
-  const colors = [];
-  for (let i = 0; i < vertices.count; i++) {
-    const d =
-      Math.max(Math.abs(vertices.getX(i)), Math.abs(vertices.getY(i))) -
-      islandEdge;
-    const c = new THREE.Color("#6ae4cb")
-      .lerp(new THREE.Color("#198b9b"), THREE.MathUtils.smoothstep(d, 4, 17))
-      .lerp(new THREE.Color("#124967"), THREE.MathUtils.smoothstep(d, 15, 68));
-    colors.push(...c.toArray());
-  }
-  ocean.geometry.setAttribute(
-    "color",
-    new THREE.Float32BufferAttribute(colors, 3),
-  );
-  ocean.rotation.x = -Math.PI / 2;
-  ocean.position.y = -0.55;
-  ocean.receiveShadow = true;
-  ocean.userData.xray = "hide";
-  scene.add(ocean);
+  createOcean(scene, kit);
 
   // Ferris wheel on the north waterfront.
   const ferrisProp = cityProps.find((prop) => prop.id === "ferris-wheel")!;
@@ -289,18 +244,23 @@ export function buildIsland(
   kit.cylinder(lighthouse, 1.1, 0.25, [0, 10, 0], "#1d2b33", 24);
   kit.cylinder(lighthouse, 1.05, 1, [0, 11.7, 0], "#1d2b33", 8, 0.05);
   const beam = new THREE.Mesh(
-    kit.track(new THREE.ConeGeometry(3.4, 34, 24, 1, true)),
+    kit.track(new THREE.ConeGeometry(3.4, 34, 24, 6, true)),
     kit.track(
       new THREE.MeshBasicMaterial({
-        color: 0xfff1c2,
+        color: 0xffe3a8,
+        vertexColors: true,
         transparent: true,
-        opacity: 0.05,
+        opacity: 0.2,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       }),
     ),
   );
+  // Light thins out along the beam instead of ending at a hard edge.
+  const tips = beam.geometry.getAttribute("position"), fade = new Float32Array(tips.count * 3);
+  for (let i = 0; i < tips.count; i++) fade.fill(((tips.getY(i) + 17) / 34) ** 2, i * 3, i * 3 + 3);
+  beam.geometry.setAttribute("color", new THREE.BufferAttribute(fade, 3));
   beam.geometry.translate(0, -17, 0);
   beam.rotation.z = Math.PI / 2 + 0.06;
   const beamPivot = new THREE.Group();
@@ -312,7 +272,6 @@ export function buildIsland(
   return {
     asphalt,
     update(elapsed: number) {
-      waves.value = elapsed * 1.2;
       wheel.rotation.z = elapsed * 0.12;
       for (const gondola of gondolas) gondola.rotation.z = -wheel.rotation.z;
       beamPivot.rotation.y = elapsed * 0.8;

@@ -10,15 +10,17 @@ const order: QualityTier[] = ["high", "medium", "low"];
 // It never steps back up, so the city cannot flicker between tiers.
 export function createQualityGovernor(tier: QualityTier) {
   let span = 0,
-    frames = 0;
+    frames = 0,
+    stalls = 0;
   return {
     get tier() {
       return tier;
     },
     // Returns the new tier when this frame interval (ms) triggers a drop.
     sample(interval: number): QualityTier | null {
-      // Stalls from loading, shader compiles or tab switches are not steady-state cost.
-      if (interval > 250) return null;
+      // A stall from loading or a tab switch is not steady-state cost; stall after stall is.
+      stalls = interval > 250 ? stalls + 1 : 0;
+      if (stalls === 1 || stalls === 2 || stalls === 3) return null;
       span += interval;
       frames++;
       if (span < 2000) return null;
@@ -29,7 +31,7 @@ export function createQualityGovernor(tier: QualityTier) {
       return tier;
     },
     reset() {
-      span = frames = 0;
+      span = frames = stalls = 0;
     },
   };
 }

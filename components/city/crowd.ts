@@ -1,4 +1,4 @@
-import { contactMaterial } from "./surfaces";
+import { contactShadows } from "./surfaces";
 import * as THREE from "three";
 import { projects, proofStats, experienceIntro } from "@/lib/data";
 import { cityBuildings, type CityPoint } from "@/lib/city-layout";
@@ -59,7 +59,7 @@ function bubble(kit: SceneKit, text: string) {
 }
 export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
   const lines = crowdLines();
-  const shadow = contactMaterial(kit);
+  const shadow = contactShadows(kit, parent, count, 1.03, 0.84, 0.134);
   const people = Array.from({ length: count }, (_, i) => {
     const promenade = i >= 16;
     const local = i === 0 || i === 1 || i === 9 || i === 10;
@@ -73,7 +73,9 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
         : lanes[i % lanes.length];
     const character = createCharacter(kit, crowdLook(i + 3));
     character.root.scale.setScalar(0.9 * (0.94 + (i % 4) * 0.035));
-    shadow(character.root, 1.14, 0.93, 0.034);
+    // Close people cast a real shadow; the rest keep only the soft one at their feet.
+    const casters: THREE.Object3D[] = [];
+    character.root.traverse((part) => { if (part instanceof THREE.Mesh) casters.push(part); });
     const speech = bubble(kit, lines[i % lines.length]);
     speech.position.y = 2.35;
     character.root.add(speech);
@@ -81,6 +83,9 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
     return {
       lane,
       character,
+      casters,
+      casting: true,
+      lift: 0,
       speech,
       offset: local
         ? i < 2
@@ -104,7 +109,8 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
         center.copy(root.position);
         center.y+=1.32;
         line.closestPointToPoint(center,true,closest);
-        root.visible=!street || closest.distanceToSquared(center)>.52 || center.distanceToSquared(line.end)<.49;
+        // Also hide anyone close enough to the camera to fill a corner of the picture.
+        root.visible=!street || (closest.distanceToSquared(center)>.52 && center.distanceToSquared(line.start)>7) || center.distanceToSquared(line.end)<.49;
       }
     },
     update(
@@ -113,11 +119,17 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
       player: CityPoint,
       running: boolean,
       danger: CityPoint | null = null,
+      shadowReach = 20,
     ) {
-      for (const person of people) {
+      people.forEach((person, i) => {
         const { root } = person.character;
         const x = person.lane.axis === "z" ? person.lane.at : person.offset;
         const z = person.lane.axis === "z" ? person.offset : person.lane.at;
+        const casting = Math.hypot(player.x - x, player.z - z) < shadowReach;
+        if (casting !== person.casting) {
+          person.casting = casting;
+          for (const part of person.casters) part.castShadow = casting;
+        }
         // A speeding car sends pedestrians leaping out of the way.
         const scared = !!danger && Math.hypot(danger.x - x, danger.z - z) < 3.4;
         const near = !scared && Math.hypot(player.x - x, player.z - z) < 2.8;
@@ -145,8 +157,11 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
           turn(Math.atan2(dx, dz));
           person.character.animate(delta, person.speed * 0.75, false, clock);
         }
-        root.position.set(x, scared ? 0.7 : 0.1, z);
-      }
+        // Leap clear and land again; never teleport.
+        person.lift += ((scared ? 0.6 : 0) - person.lift) * (1 - Math.exp(-delta * (scared ? 14 : 8)));
+        root.position.set(x, 0.1 + person.lift, z);
+        shadow(i, x, z, 0, root.visible);
+      });
     },
   };
 }

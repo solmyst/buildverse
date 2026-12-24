@@ -425,3 +425,15 @@ dialog.ia-studio {
     gap: 0;
   }
 }
+
+.ia-studio .ia-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #95f4d555;
+  border-radius: 10px;
+  font-weight: 650;
+}
+.ia-studio .ia-next:hover { background: var(--sea); color: #091818; }

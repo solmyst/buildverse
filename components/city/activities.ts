@@ -1,4 +1,4 @@
-import { boatPose } from "@/lib/valley-motion";
+import { boatArrival, boatCruise } from "@/lib/valley-motion";
 import * as THREE from "three";
 import type { SceneKit } from "./scene-kit";
 import {
@@ -264,6 +264,8 @@ export function createActivities(
       if (fits(x, position.z)) position.x = x;
       if (fits(position.x, z)) position.z = z;
       const range = Math.hypot(position.x - 60.7, position.z - 40);
+      // Steering well away from the pier cancels the docking speed limit.
+      if (range > 30) approach = false;
       if (range > 6) departed = true;
       if (
         departed &&
@@ -282,8 +284,8 @@ export function createActivities(
     stage: "calling" | "ready" | "riding" = "riding",
     seconds = 0;
   let passenger = false;
-  let origin = new THREE.Vector3();
-  const target = new THREE.Vector3(),
+  const origin = new THREE.Vector3(),
+    target = new THREE.Vector3(),
     eye = new THREE.Vector3();
   function start(next: ActivityId) {
     id = next;
@@ -300,7 +302,7 @@ export function createActivities(
       id === "plane" ? -20 : 40,
     );
     stage = next === "plane" || next === "boat" ? "calling" : "riding";
-    origin = (next === "plane" ? plane : boat).position.clone();
+    origin.copy(boat.position);
   }
   function update(
     delta: number,
@@ -322,36 +324,15 @@ export function createActivities(
     if (id === "plane" || id === "boat") {
       if (stage !== "riding") {
         const progress = approachProgress(seconds);
-        if (id === "boat" && seconds < 4) {
-          const startAngle = Math.atan2(origin.z, origin.x),
-            endAngle = Math.atan2(40, 72);
-          const arc = Math.atan2(
-            Math.sin(endAngle - startAngle),
-            Math.cos(endAngle - startAngle),
-          );
-          const t = approachProgress(seconds * 1.25);
-          const angle = startAngle + arc * t;
-          const radius = THREE.MathUtils.lerp(
-            Math.max(82, Math.hypot(origin.x, origin.z)),
-            Math.hypot(72, 40),
-            t,
-          );
-          vehicle.position.set(
-            Math.cos(angle) * radius,
-            0,
-            Math.sin(angle) * radius,
-          );
-        } else if (id === "boat") {
-          vehicle.position.lerpVectors(
-            new THREE.Vector3(72, 0, 40),
-            dock,
-            approachProgress((seconds - 4) * 5),
-          );
+        if (id === "boat") {
+          const pose = boatArrival(origin, seconds);
+          vehicle.position.set(pose.x, 0, pose.z);
+          vehicle.rotation.set(0, pose.heading, 0);
         } else {
-          vehicle.position.lerpVectors(origin, dock, progress);
-          vehicle.position.y += Math.sin(progress * Math.PI) * 20;
+          // Glide down the extended centreline and roll out to the pickup point.
+          vehicle.position.set(strip, 1.22 + 27 * (1 - progress) ** 2, -20 - 95 * (1 - progress));
+          vehicle.rotation.set((1 - progress) * 0.16, 0, 0);
         }
-        vehicle.rotation.set(0, id === "plane" ? 0 : Math.PI / 2, 0);
         if (seconds >= 5) stage = "ready";
         target.copy(dock);
         eye
@@ -385,22 +366,20 @@ export function createActivities(
           );
       } else {
         // Ease away from the dock into a broad, continuous scenic loop.
-        const a = seconds * (id === "plane" ? 0.06 : 0.035);
-        const cruise = boatPose(seconds, 0);
-        const path =
-          id === "plane"
-            ? new THREE.Vector3(
-                -Math.cos(a) * 80,
-                32 + Math.sin(a * 2) * 4,
-                Math.sin(a) * 80,
-              )
-            : new THREE.Vector3(cruise.x, 0, cruise.z);
-        vehicle.position.lerpVectors(dock, path, approachProgress(seconds));
-        vehicle.rotation.set(
-          0,
-          id === "plane" ? a : cruise.heading,
-          id === "plane" ? -0.08 : 0,
-        );
+        const a = seconds * 0.06;
+        const cruise = boatCruise(seconds);
+        if (id === "plane") {
+          const climbing = approachProgress(seconds);
+          vehicle.position.lerpVectors(
+            dock,
+            new THREE.Vector3(-Math.cos(a) * 80, 32 + Math.sin(a * 2) * 4, Math.sin(a) * 80),
+            climbing,
+          );
+          vehicle.rotation.set(-1.4 * climbing * (1 - climbing), a, -0.08 * climbing, "YXZ");
+        } else {
+          vehicle.position.set(cruise.x, 0, cruise.z);
+          vehicle.rotation.set(0, cruise.heading, 0);
+        }
         target.copy(vehicle.position).add(new THREE.Vector3(0, 0.8, 0));
         eye
           .copy(target)

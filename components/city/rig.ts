@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SceneKit } from "./scene-kit";
 
 // Skin the tailored clothing in bind space. Rigid accessories and the head
@@ -10,6 +11,8 @@ export function bindSuit(
 ) {
   root.updateMatrixWorld(true);
   const skeleton = kit.track(new THREE.Skeleton(bones));
+  // Every garment shares the skeleton, so each fabric needs one skinned mesh, not one per limb.
+  const fabrics = new Map<THREE.Material, THREE.BufferGeometry[]>();
   for (const [index, bone] of Array.from(bones.entries())) {
     if (bone.name === "Head") continue;
     for (const part of [...bone.children]) {
@@ -45,12 +48,15 @@ export function bindSuit(
       geometry.applyMatrix4(
         root.matrixWorld.clone().invert().multiply(part.matrixWorld),
       );
-      const skin = new THREE.SkinnedMesh(geometry, part.material);
-      skin.castShadow = skin.receiveShadow = true;
-      skin.frustumCulled = false;
-      root.add(skin);
-      skin.bind(skeleton, root.matrixWorld);
+      fabrics.set(part.material, [...(fabrics.get(part.material) ?? []), geometry]);
       part.removeFromParent();
     }
   }
+  fabrics.forEach((pieces, material) => {
+    const skin = new THREE.SkinnedMesh(kit.track(mergeGeometries(pieces)), material);
+    skin.castShadow = skin.receiveShadow = true;
+    skin.frustumCulled = false;
+    root.add(skin);
+    skin.bind(skeleton, root.matrixWorld);
+  });
 }

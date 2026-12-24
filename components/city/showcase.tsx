@@ -69,6 +69,8 @@ type Props = {
   onFloor: (n: number) => void;
   onStory?: () => void;
   onExit: () => void;
+  next?: string;
+  onNext: () => void;
 };
 export default function Showcase({
   id,
@@ -76,6 +78,8 @@ export default function Showcase({
   onFloor,
   onStory,
   onExit,
+  next,
+  onNext,
 }: Props) {
   const job = id === "experience" ? experiences[floor] : undefined;
   const lab = id === "lab" ? labProjects[floor] : undefined;
@@ -217,9 +221,7 @@ export default function Showcase({
                   <Image
                     unoptimized
                     fill
-                    src={main!
-                      .image!.replace("/projects/", "/projects/studio/")
-                      .replace(".png", ".webp")}
+                    src={main!.image!}
                     style={{ objectFit: "contain" }}
                     alt={main!.name + " portfolio preview"}
                   />
@@ -287,6 +289,13 @@ export default function Showcase({
               <ArrowRight size={18} />
             </button>
           </nav>
+        )}
+        {project && !onStory && (
+          <button className="sc-next" onClick={onNext}>
+            <small>{next ? "Next project" : "That was the last one"}</small>
+            {next ?? "Get in touch"}
+            <ArrowRight size={18} />
+          </button>
         )}
       </div>
     </dialog>

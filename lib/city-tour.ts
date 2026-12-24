@@ -45,7 +45,7 @@ export const cityTour = [
     period: "Independent build · Demo",
     name: "Relay Voice",
     line: "I built Relay Voice to test AI calls in English, Hindi and Hinglish. You can interrupt the assistant, check the transcript and approve follow-ups.",
-    image: "/projects/relay-voice.png",
+    image: "/projects/studio/relay-voice.webp",
     proof: "3 speech modes",
     detail: "English, Hindi and Hinglish",
   },

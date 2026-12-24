@@ -56,9 +56,7 @@ export function canopy(
   g.computeVertexNormals();
   const mesh = new T.Mesh(
     g,
-    kit.track(
-      new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
-    ),
+    kit.leaves(),
   );
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;

@@ -149,7 +149,9 @@ export default function Home() {
   const [tab, setTab] = useState(0),
     [sound, setSound] = useState(false),
     [calm, setCalm] = useState(false),
-    [ready, setReady] = useState(false);
+    [ready, setReady] = useState(false),
+    // The city loads the first time a view needs it, then stays mounted and parked between tabs.
+    [city, setCity] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   function ping() {
     const ctx = (audio.current ??= new AudioContext());
@@ -167,16 +169,17 @@ export default function Home() {
       window.scrollTo(0, 0);
       delete document.documentElement.dataset.city;
       const hash = location.hash.slice(1);
-      setTab(
-        /^city($|\/)/.test(hash)
-          ? -1
-          : Math.max(
-              0,
-              tabs.findIndex((t) => t.toLowerCase() === hash),
-            ),
-      );
+      const next = /^city($|\/)/.test(hash)
+        ? -1
+        : Math.max(
+            0,
+            tabs.findIndex((t) => t.toLowerCase() === hash),
+          );
+      setTab(next);
+      if (next < 0 || (next === 0 && !still)) setCity(true);
     }
-    setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setCalm(still);
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
@@ -226,7 +229,7 @@ export default function Home() {
   );
   return (
     <>
-      {(tab < 0 || film) && <City film={film} onReady={() => setReady(true)} />}
+      {city && <City film={tab >= 0} parked={tab >= 0 && !film} onReady={() => setReady(true)} />}
       {tab >= 0 && (
     <main
       id="main-content"

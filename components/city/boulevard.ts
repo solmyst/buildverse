@@ -72,12 +72,6 @@ export function plantPalm(
       0.143 - 0.067 * t,
     );
   }
-  const material = kit.track(
-    new THREE.MeshLambertMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-    }),
-  );
   const pos: number[] = [],
     rgb: number[] = [];
   for (let j = 0; j < 17; j++) {
@@ -120,7 +114,7 @@ export function plantPalm(
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(rgb, 3));
   geo.computeVertexNormals();
-  const fronds = new THREE.Mesh(geo, material);
+  const fronds = new THREE.Mesh(geo, kit.leaves());
   fronds.castShadow = fronds.receiveShadow = true;
   tree.add(fronds);
 }

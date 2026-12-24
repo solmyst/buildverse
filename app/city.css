@@ -220,44 +220,6 @@
   border-radius: 0.5rem;
   font-size: 0.8125rem;
 }
-.city-welcome {
-  position: absolute;
-  left: 24px;
-  bottom: 114px;
-  width: 310px;
-  padding: 1.75rem;
-  background: var(--hud);
-  border: 1px solid var(--hud-line);
-  border-radius: 1rem;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 12px 40px #08202b20;
-  z-index: 3;
-}
-.welcome-close {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  width: 36px;
-  height: 36px;
-}
-.city-welcome h2 {
-  font-size: 2rem;
-  line-height: 1.1;
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  margin: 0.875rem 0 1rem;
-}
-.city-welcome > p:not(.city-kicker) {
-  font-size: 0.75rem;
-  line-height: 1.85;
-  color: var(--muted);
-}
-.city-welcome > div {
-  margin: 1.25rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
 .city-primary,
 .city-secondary {
   display: flex;
@@ -284,19 +246,6 @@
 .city-secondary:hover {
   background: #b9e5ce10;
 }
-.city-welcome ul {
-  border-top: 1px solid var(--hud-line);
-  padding-top: 0.75rem;
-  display: grid;
-  gap: 0.5rem;
-}
-.city-welcome li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.625rem;
-  color: var(--muted);
-}
 .city-app kbd {
   display: inline-flex;
   align-items: center;
@@ -312,9 +261,6 @@
     0.5rem var(--font-jetbrains-mono),
     monospace;
   color: #d3e5dd;
-}
-.city-welcome kbd {
-  min-width: 3.875rem;
 }
 .city-floor-panel {
   position: absolute;
@@ -946,10 +892,6 @@
   .city-passport {
     display: none;
   }
-  .city-welcome {
-    width: 280px;
-    padding: 1.5rem;
-  }
   .city-floor-panel {
     width: 240px;
   }
@@ -994,34 +936,11 @@
     width: 36px;
     height: 40px;
   }
-  .city-top-actions > .city-icon:nth-child(3) {
-    display: none;
-  }
   .city-resume {
     font-size: 0.5625rem;
     padding: 0.5rem 0.625rem;
     gap: 0.375rem;
     min-height: 40px;
-  }
-  .city-welcome {
-    left: 12px;
-    bottom: 100px;
-    width: 250px;
-    padding: 1.25rem;
-    max-height: calc(100dvh - 300px);
-    overflow: auto;
-  }
-  .city-welcome h2 {
-    font-size: 1.625rem;
-  }
-  .city-welcome > p:not(.city-kicker) {
-    font-size: 0.6875rem;
-  }
-  .city-welcome ul {
-    display: none;
-  }
-  .city-welcome > div {
-    margin-bottom: 0;
   }
   .city-minimap {
     top: 88px;
@@ -1197,9 +1116,6 @@
   .city-top-actions {
     gap: 0;
   }
-  .city-welcome {
-    width: 230px;
-  }
   .city-floor-actions > .city-secondary > svg {
     display: none;
   }
@@ -1223,37 +1139,11 @@
 }
 
 /* Keep the city visible while introducing the controls. */
-.city-welcome {
-  width: 280px;
-  padding: 1.375rem;
-}
-.city-welcome h2 {
-  font-size: 1.625rem;
-  margin: 0.75rem 0;
-}
-.city-welcome ul {
-  display: none;
-}
-.city-welcome > div {
-  margin-bottom: 0;
-}
 .city-floor-list {
   display: none;
 }
 .city-floor-panel.is-expanded .city-floor-list {
   display: block;
-}
-@media (max-width: 650px) {
-  .city-welcome {
-    width: 238px;
-    padding: 1.125rem;
-  }
-  .city-welcome h2 {
-    font-size: 1.5rem;
-  }
-  .city-welcome > p:not(.city-kicker) {
-    font-size: 0.625rem;
-  }
 }
 
 /* Game layer: title screen, Hire Level, sprint feel. */
@@ -1268,11 +1158,6 @@
   background: linear-gradient(90deg, #08161fe6 0%, #08161fa8 55%, #08161f00 100%);
   z-index: 3;
   animation: city-title-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.city-title .welcome-close {
-  top: 96px;
-  right: auto;
-  left: 40px;
 }
 .city-title-eyebrow {
   font: 600 0.6875rem/1 var(--font-jetbrains-mono), monospace;
@@ -1477,12 +1362,6 @@
     padding: 100px 16px 150px;
     justify-content: flex-end;
     background: linear-gradient(0deg, #08161fee 0%, #08161fa8 60%, #08161f00 100%);
-  }
-  .city-title .welcome-close {
-    top: auto;
-    bottom: 154px;
-    left: auto;
-    right: 16px;
   }
   .city-title-controls {
     display: none;
@@ -1875,21 +1754,6 @@ button.city-recruiter-link {
   color: var(--muted);
   font-size: 0.875rem;
 }
-.city-tour-bar {
-  display: block;
-  height: 3px;
-  margin: 0.75rem 0;
-  background: var(--hud-line);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.city-tour-bar span {
-  display: block;
-  height: 100%;
-  background: var(--mint);
-  transform-origin: left;
-  animation: city-tour-progress linear forwards;
-}
 @keyframes city-tour-progress {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -1919,16 +1783,9 @@ button.city-recruiter-link {
 .city-hire-actions > * {
   justify-content: center;
 }
-@media (prefers-reduced-motion: reduce) {
-  .city-tour-bar span {
-    animation: none;
-    transform: none;
-  }
-}
 
 .city-title-steps { display: grid; gap: 8px; margin: 1rem 0; padding: 0; list-style: none; font-size: 0.9375rem; font-weight: 500; color: #f2f7f6; text-shadow: 0 1px 8px #0b1722cc; }
 .city-title-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: #e2bb72; color: #1b2a2a; font-size: 11px; }
-.dossier-elevator .dossier-next { color: var(--mint); font-weight: 600; }
 @media (max-height: 820px) { .city-title-controls { display: none; } }
 .city-travel-controls .city-mobile-activities {
   display: none;
@@ -2269,4 +2126,89 @@ button.city-recruiter-link {
  .city-ride-hud[data-manual=true]{top:92px;bottom:auto;right:10px;max-width:245px;padding:9px}
  .city-ride-hud[data-manual=true] h2{font-size:16px;margin:4px 0}
  .city-ride-hud[data-manual=true] p{font-size:12px}
+}
+
+/* Between lobby tabs the city stays built but unseen. */
+.city-parked { visibility: hidden; }
+/* The engine panel owns the right column while it is open. */
+.city-perf-open .city-activity-launch,
+.city-perf-open .city-weather-control,
+.city-perf-open .city-minimap { display: none; }
+
+/* Photo mode: the picture, a thin frame and one tool row. */
+.city-photo > :not(canvas):not(.photo-mode) { display: none !important; }
+.photo-mode {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 24px 12px max(24px, env(safe-area-inset-bottom));
+  color: #fff3db;
+}
+.photo-frame {
+  position: absolute;
+  inset: 20px;
+  --c: #fff3dbcc;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 34px 2px, linear-gradient(var(--c) 0 0) 0 0 / 2px 34px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 34px 2px, linear-gradient(var(--c) 0 0) 100% 0 / 2px 34px,
+    linear-gradient(var(--c) 0 0) 0 100% / 34px 2px, linear-gradient(var(--c) 0 0) 0 100% / 2px 34px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 34px 2px, linear-gradient(var(--c) 0 0) 100% 100% / 2px 34px;
+  background-repeat: no-repeat;
+}
+.photo-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff3db;
+  opacity: 0;
+  animation: photo-flash 0.5s ease-out;
+}
+@keyframes photo-flash { from { opacity: 0.55; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .photo-flash { animation: none; } }
+.photo-mode p {
+  font: 600 13px var(--font-inter), sans-serif;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #0b1019cc;
+}
+.photo-mode [role="group"] {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #fff3db33;
+  border-radius: 14px;
+  background: #0b1019ed;
+}
+.photo-mode button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font: 600 13px var(--font-inter), sans-serif;
+  color: inherit;
+  cursor: pointer;
+}
+.photo-mode button:hover { background: #fff3db1f; }
+.photo-mode button[aria-pressed="true"] { background: #fff3db; color: #14171f; }
+.photo-mode button:focus-visible { outline: 2px solid #ff9669; outline-offset: 2px; }
+.photo-mode .photo-shutter { background: #ff744a; color: #14171f; padding: 0 20px; }
+.photo-mode .photo-shutter:hover { background: #ff9669; }
+.photo-mode .photo-shutter:disabled { opacity: 0.6; }
+@media (max-width: 650px) {
+  .photo-mode button { padding: 0 11px; }
+  .photo-mode button:not(.photo-shutter) span { display: none; }
+  .city-brand-arrow,
+  .city-storm,
+  .city-top-actions > .city-icon[aria-label^="Open the terminal"] { display: none; }
 }

@@ -447,5 +447,5 @@ export function coachwork(
       return { pivot, spin, front: z > 0 };
     }),
   );
-  return { wheels, brake };
+  return { wheels, brake, paint };
 }

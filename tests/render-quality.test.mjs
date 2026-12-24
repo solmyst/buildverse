@@ -19,9 +19,13 @@ test("quality holds on smooth devices and steps down one tier per slow window", 
   assert.deepEqual(run(slow, 1000 / 25, 30), ["low"], "stops at low");
   assert.equal(slow.tier, "low");
 });
-test("quality ignores stalls and never steps back up", () => {
+test("quality ignores isolated stalls, reacts to constant ones and never steps back up", () => {
   const governor = createQualityGovernor("medium");
-  assert.deepEqual(run(governor, 400, 30), [], "stalls are not frames");
+  for (let i = 0; i < 20; i++) {
+    for (let k = 0; k < 3; k++) assert.equal(governor.sample(400), null, "a loading stall is not steady speed");
+    assert.deepEqual(run(governor, 1000 / 60, 1), []);
+  }
+  assert.deepEqual(run(createQualityGovernor("medium"), 400, 30), ["low"], "2.5 fps is a slow device, not a stall");
   run(governor, 1000 / 20, 4);
   assert.equal(governor.tier, "low");
   run(governor, 1000 / 60, 30);

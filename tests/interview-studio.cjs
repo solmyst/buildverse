@@ -27,7 +27,7 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
       const studio = p.locator("dialog.ia-studio[open]");
       await studio.waitFor();
       assert.equal(await studio.locator(".ia-detail").count(), 0);
-      assert.equal(await studio.locator('a[href^="https://"]').count(), 2);
+      assert.equal(await studio.locator('a[href^="https://"]').count(), 1, "the pilot; the repository is private");
       const check = async () => {
         assert.ok(await studio.evaluate((d) => d.scrollWidth <= d.clientWidth));
         const image = studio.locator("img");

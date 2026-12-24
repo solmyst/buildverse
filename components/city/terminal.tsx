@@ -6,7 +6,7 @@ import {
   formatLog,
   formatRepos,
   runCommand,
-  type PushEvent,
+  type Commit,
   type Repo,
   type TermAction,
   type TermLine,
@@ -23,8 +23,12 @@ const welcome: TermLine[] = [
   { text: "  repos        my GitHub, live", run: "repos" },
   { text: "  hire         how to reach me", run: "hire" },
 ];
-const github = async (path: string) => {
-  const response = await fetch(`https://api.github.com/users/${user}/${path}`);
+const sources = {
+  repos: `users/${user}/repos?per_page=100&sort=pushed`,
+  log: `search/commits?q=author:${user}+user:${user}&sort=author-date&order=desc&per_page=10`,
+};
+const github = async (what: keyof typeof sources) => {
+  const response = await fetch(`https://api.github.com/${sources[what]}`);
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
 };
@@ -46,8 +50,8 @@ export default function Terminal({ open, onClose, onAction }: { open: boolean; o
   const append = (more: TermLine[]) => setLines((list) => [...list, ...more]);
   async function fetchGithub(what: "repos" | "log") {
     try {
-      const data = await github(what === "repos" ? "repos?per_page=100&sort=pushed" : "events/public?per_page=50");
-      append(what === "repos" ? formatRepos(data as Repo[]) : formatLog(data as PushEvent[]));
+      const data = await github(what);
+      append(what === "repos" ? formatRepos(data as Repo[]) : formatLog(data.items as Commit[]));
     } catch {
       append([{ text: "GitHub did not answer (offline or rate limited). Try again in a minute, or open github.com/" + user, tone: "warn", href: personal.github }]);
     }

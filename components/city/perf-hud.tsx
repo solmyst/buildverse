@@ -87,9 +87,8 @@ export default function PerfHud({
         <small>See through the city, one colour per draw call · X</small>
       </button>
       <p className="city-perf-hint">
-        Auto drops a tier after 3 s under 40 fps: shadows and resolution first, then the ink pass. Press <kbd>~</kbd> to hide.
+        Auto drops a tier after 2 s under 50 fps: shadows and resolution first, then the ink pass. Press <kbd>~</kbd> to hide.
       </p>
-    <a href="/models/credits.txt" target="_blank" rel="noreferrer">Car model credits</a>
     </aside>
   );
 }

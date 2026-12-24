@@ -89,6 +89,7 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
     hidden: boolean;
   }[] = [];
   function greenery(model: THREE.Group, spots: number[][], tree = false) {
+    kit.batch(model); // Trunk and branches become one instanced mesh.
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model),
       center = bounds.getCenter(new THREE.Vector3());
@@ -166,7 +167,7 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
       new THREE.Vector3(Math.cos(angle), 1.24, Math.sin(angle)).normalize(),
     );
   }
-  const crown = canopy(kit, 1.68, 2200, "#8fb956", "#103e32");
+  const crown = canopy(kit, 1.68, 1800, "#8fb956", "#103e32");
   crown.position.y = 3.48;
   crown.scale.y = 1.2;
   tree.add(crown);

@@ -14,6 +14,7 @@ export function buildWaterfront(scene: THREE.Scene, kit: SceneKit) {
     const x = Math.cos(a),
       z = Math.sin(a);
     const edge = islandEdge / Math.max(Math.abs(x), Math.abs(z));
+    // ocean.ts repeats this curve in its shader to lay foam along the waterline.
     const width =
       5 +
       1.4 * Math.sin(7 * a) +

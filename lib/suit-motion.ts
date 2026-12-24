@@ -2,6 +2,7 @@ import {
   cityBuildings,
   cityProps,
   floorHeight,
+  islandEdge,
   isBlocked,
   type CityPoint,
 } from "./city-layout";
@@ -306,8 +307,8 @@ export class Traversal {
       const scale = Math.min(1, 22 / (Math.hypot(this.vx, this.vz) || 1));
       this.vx *= scale;
       this.vz *= scale;
-      const nx = clamp(this.x + this.vx * h, -47, 47),
-        nz = clamp(this.z + this.vz * h, -47, 47);
+      const nx = clamp(this.x + this.vx * h, -islandEdge, islandEdge),
+        nz = clamp(this.z + this.vz * h, -islandEdge, islandEdge);
       if (surface(nx, this.z) <= this.y + 0.02) this.x = nx;
       else this.vx = 0;
       if (surface(this.x, nz) <= this.y + 0.02) this.z = nz;

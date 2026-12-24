@@ -52,14 +52,14 @@ test("live GitHub data is formatted, forks dropped, empty answers handled", () =
   assert.match(lines[1].text, /^\s+new/);
   assert.ok(!lines.some((line) => /fork/.test(line.text)));
   assert.match(formatLog([]).at(0).text, /No recent/);
-  const log = formatLog([{ type: "PushEvent", created_at: "2025-06-01T00:00:00Z", repo: { name: "solmyst/krate" }, payload: { commits: [{ message: "fix: a\nbody" }] } }]);
-  assert.match(log[1].text, /krate\s+fix: a$/);
+  const log = formatLog([{ commit: { message: "fix: a\nbody", author: { date: "2025-06-01T00:00:00Z" } }, repository: { name: "krate" }, html_url: "u4" }]);
+  assert.match(log[1].text, /2025-06-01\s+krate\s+fix: a$/);
+  assert.equal(log[1].href, "u4");
 });
 const { latestPush, ago } = await import(term);
 test("the shipping-now chip finds the newest push and words its age", () => {
-  const push = latestPush([{ type: "WatchEvent", created_at: "2025-06-02T00:00:00Z", repo: { name: "a/b" }, payload: {} }, { type: "PushEvent", created_at: "2025-06-01T00:00:00Z", repo: { name: "solmyst/krate" }, payload: { commits: [{ message: "x" }, { message: "last\nmore" }] } }]);
+  const push = latestPush([{ type: "WatchEvent", created_at: "2025-06-02T00:00:00Z", repo: { name: "a/b" } }, { type: "PushEvent", created_at: "2025-06-01T00:00:00Z", repo: { name: "solmyst/krate" } }]);
   assert.equal(push.repo, "krate");
-  assert.equal(push.message, "last");
   assert.equal(latestPush([]), null);
   const now = new Date("2025-06-03T00:00:00Z");
   assert.equal(ago(new Date("2025-06-02T23:30:00Z"), now), "30m ago");

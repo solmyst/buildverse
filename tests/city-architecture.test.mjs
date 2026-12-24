@@ -23,8 +23,9 @@ const { createSceneKit } = await import(compile("../components/city/scene-kit.ts
   "three/examples/jsm/geometries/RoundedBoxGeometry.js": moduleUrl("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
   "three/examples/jsm/utils/BufferGeometryUtils.js": moduleUrl("three/examples/jsm/utils/BufferGeometryUtils.js"),
 }));
+const foliageUrl = compile("../components/city/foliage.ts", { three: moduleUrl("three") });
 const { createLandmark, landmarkStyles } = await import(compile("../components/city/landmarks.ts", {
-  three: moduleUrl("three"), "@/lib/city-layout": layoutUrl,
+  three: moduleUrl("three"), "@/lib/city-layout": layoutUrl, "./foliage": foliageUrl,
 }));
 test("every address has a distinct landmark with finite geometry and pickable floors", () => {
   assert.equal(new Set(cityBuildings.map((b) => landmarkStyles[b.id])).size, cityBuildings.length);

@@ -1,7 +1,23 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+// Weather and light shared by every shader in the city. The engine writes, materials read.
+function createWorld() {
+  return {
+    time: { value: 0 },
+    night: { value: 0 },
+    wet: { value: 0 },
+    rain: { value: 0 },
+    top: { value: new THREE.Color() },
+    horizon: { value: new THREE.Color() },
+    sunDirection: { value: new THREE.Vector3(0, 1, 0) },
+    sunColor: { value: new THREE.Color() },
+  };
+}
 export function createSceneKit() {
+  const world = createWorld();
+  // Lamp heads register here; lamplight.ts turns them into pools of light.
+  const lamps: { x: number; y: number; z: number; radius: number }[] = [];
   const resources: Array<{ dispose: () => void }> = [];
   const textSurfaces: THREE.Material[] = [];
   const track = <T extends { dispose: () => void }>(resource: T): T => {
@@ -10,9 +26,21 @@ export function createSceneKit() {
   };
   const cube=track(new THREE.BoxGeometry());
   const softCube=track(new RoundedBoxGeometry(1,1,1,1,.032));
-  const stucco=track(typeof Image==="undefined"?new THREE.Texture():new THREE.TextureLoader().load("/textures/rough_plaster_03.jpg"));
-  stucco.wrapS=stucco.wrapT=THREE.RepeatWrapping;
-  stucco.colorSpace=THREE.SRGBColorSpace;
+  // Shows the photo's average colour until it arrives, and for good if it never does.
+  function photo(name: string, average: string, use: (map: THREE.Texture) => void) {
+    const { r, g, b } = new THREE.Color(average).convertLinearToSRGB();
+    const flat = track(new THREE.DataTexture(new Uint8Array([r * 255, g * 255, b * 255, 255]), 1, 1));
+    flat.colorSpace = THREE.SRGBColorSpace;
+    flat.needsUpdate = true;
+    use(flat);
+    if (typeof Image === "undefined") return;
+    const map = track(new THREE.TextureLoader().load(`/textures/${name}.webp`, () => use(map)));
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+  }
+  const plastered: THREE.MeshStandardMaterial[] = [];
+  let stucco: THREE.Texture | null = null;
   const mats = new Map<string, THREE.MeshStandardMaterial>();
   const labels = new Map<string, THREE.Texture>();
   const finishes = new Map<string, THREE.MeshStandardMaterial>();
@@ -25,6 +53,8 @@ export function createSceneKit() {
   const roughness = track(new THREE.DataTexture(grain, 128, 128));
   roughness.wrapS = roughness.wrapT = THREE.RepeatWrapping;
   roughness.magFilter = THREE.LinearFilter;
+  roughness.minFilter = THREE.LinearMipmapLinearFilter;
+  roughness.generateMipmaps = true;
   roughness.needsUpdate = true;
   // House palette: cap saturation so nothing reads as a toy primary. The accent stays loud.
   const accents = new Set(["#e8734a", "#ff8a5b"]);
@@ -47,6 +77,9 @@ export function createSceneKit() {
     })));
     const m=finishes.get(key)!;
     if(kind==="stone"&&!m.map){
+      plastered.push(m);
+      // Rooms never use stone, so the photo loads with the first wall that does.
+      if(!stucco)photo("rough_plaster_03","#918070",map=>{stucco=map;plastered.forEach(wall=>{wall.map=map})});
       m.map=stucco;
       m.onBeforeCompile=shader=>{
         shader.vertexShader=shader.vertexShader.replace("#include <uv_vertex>",`#include <uv_vertex>
@@ -74,6 +107,29 @@ export function createSceneKit() {
         ),
       );
     return mats.get(key)!;
+  }
+  // One material for every crown, frond and hedge, so they batch. Leaves sway with the wind.
+  let foliage: THREE.MeshLambertMaterial | null = null;
+  function leaves() {
+    if (foliage) return foliage;
+    foliage = track(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true }));
+    foliage.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uTime: world.time, uRain: world.rain });
+      shader.vertexShader = "uniform float uTime, uRain;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  vec4 leafAt = vec4(position, 1.);
+  #ifdef USE_INSTANCING
+  leafAt = instanceMatrix * leafAt;
+  #endif
+  leafAt = modelMatrix * leafAt;
+  float gust = .5 + .5 * sin(uTime * .5 + dot(leafAt.xz, vec2(.05, .07)));
+  float sway = (.022 + .05 * uRain) * gust * smoothstep(.6, 6., leafAt.y);
+  transformed.x += sway * (sin(uTime * 1.7 + leafAt.x * .6 + leafAt.z * .4) + .4 * sin(uTime * 4.3 + leafAt.x * 3.));
+  transformed.z += sway * cos(uTime * 1.4 + leafAt.z * .7);`,
+      );
+    };
+    return foliage;
   }
   function box(
     parent: THREE.Object3D,
@@ -116,7 +172,8 @@ export function createSceneKit() {
     color: string,
   ) {
     const mesh = new THREE.Mesh(
-      track(new THREE.SphereGeometry(radius, 32, 20)),
+      // Small details keep a round outline with far fewer triangles.
+      track(new THREE.SphereGeometry(radius, radius < 0.05 ? 8 : radius < 0.2 ? 16 : 32, radius < 0.05 ? 6 : radius < 0.2 ? 12 : 20)),
       material(color),
     );
     mesh.position.set(...position);
@@ -281,7 +338,10 @@ export function createSceneKit() {
           if (!inverses.has(anchor)) inverses.set(anchor, anchor.matrixWorld.clone().invert());
           const source = indexedCopy(mesh.geometry);
           source.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverses.get(anchor)!, mesh.matrixWorld));
-          const key = [anchor.id, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Object.keys(source.attributes).sort()].join();
+          // Plants are most of the triangles, so each quarter of the city keeps its own batch and can be culled.
+          const { elements } = mesh.matrixWorld;
+          const quarter = mesh.material === foliage ? Number(elements[12] > 0) * 2 + Number(elements[14] > 0) : 0;
+          const key = [anchor.id, quarter, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Object.keys(source.attributes).sort()].join();
           const entry = batches.get(key) ?? { anchor, material: mesh.material, mesh, geometries: [] };
           entry.geometries.push(source);
           batches.set(key, entry);
@@ -324,6 +384,10 @@ export function createSceneKit() {
     };
   }
   return {
+    world,
+    lamps,
+    photo,
+    leaves,
     track,
     batch,
     indexedCopy,
@@ -336,10 +400,12 @@ export function createSceneKit() {
     finish,
     screenTexture,
     textSurface,
-    setNight(night: boolean) {
+    // 0 is daylight, 1 is full night; lamps and signs follow it smoothly.
+    setNight(night: number) {
+      world.night.value = night;
       for(const mat of Array.from(mats.values()))
-        if(mat.emissive.getHex()!==0) mat.emissiveIntensity=night?1.85:.45;
-      textSurfaces.forEach((material) => (material as THREE.SpriteMaterial).color.setScalar(night ? 0.7 : 1));
+        if(mat.emissive.getHex()!==0) mat.emissiveIntensity=.45+1.4*night;
+      textSurfaces.forEach((material) => (material as THREE.SpriteMaterial).color.setScalar(1 - 0.3 * night));
     },
     dispose() {
       resources.forEach((resource) => resource.dispose());

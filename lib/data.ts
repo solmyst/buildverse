@@ -162,7 +162,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "krate-go-vs-rust",
-        date: "March 2025",
+        date: "Apr 2026",
         context: "architecture",
         statement: "Go vs. Rust for container runtime from scratch",
         optionA: { label: "Go", why: "Better compatibility with Kubernetes ecosystems, faster prototyping, and native support for system calls via standard library package `syscall`." },
@@ -173,7 +173,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["Go", "Linux Namespaces", "cgroups v2", "OverlayFS", "Cobra", "Gin", "HTML5/JS"],
-    image: "/projects/krate.png",
+    image: "/projects/studio/krate.webp",
     links: {
       github: "https://github.com/solmyst/krate",
     },
@@ -215,7 +215,6 @@ export const projects: Project[] = [
     stack: ["React", "TypeScript", "Express", "SQLite", "NVIDIA", "AssemblyAI", "Sarvam", "MediaPipe", "bubblewrap"],
     image: "/projects/interviewace.jpg",
     links: {
-      github: "https://github.com/solmyst/AI-Powered-Interview-Coaching",
       live: "https://anvaya.indiasouthcentral.cloudapp.azure.com/interviewace/",
     },
     featured: true,
@@ -232,7 +231,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "rt-backend-choice",
-        date: "Jan 2025",
+        date: "Jul 2025",
         context: "build",
         statement: "Python/Flask vs. Node.js for the tailoring engine",
         optionA: { label: "Python/Flask", why: "Rich NLP ecosystem (spaCy, Transformers) and easy model integration." },
@@ -243,7 +242,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["React 18", "Python Flask", "spaCy", "Tailwind CSS", "OpenAI GPT", "TypeScript"],
-    image: "/projects/AI-resume-tailor.png",
+    image: "/projects/studio/AI-resume-tailor.webp",
     links: {
       github: "https://github.com/solmyst/ai-resume-tailor",
       live: "https://solmyst.github.io/ai-resume-tailor/",
@@ -262,7 +261,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "mf-local-vs-cloud",
-        date: "Dec 2024",
+        date: "Mar 2025",
         context: "architecture",
         statement: "Ollama vs. OpenAI Vision",
         optionA: { label: "Local Ollama", why: "Zero cost, private, works offline." },
@@ -273,7 +272,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["Next.js 14", "Ollama", "PWA", "TypeScript", "Tailwind CSS", "Canvas API"],
-    image: "/projects/memeforge.png",
+    image: "/projects/studio/memeforge.webp",
     links: {
       github: "https://github.com/solmyst/MemeForge-AI",
       live: "https://solmyst.github.io/MemeForge-AI/",
@@ -292,7 +291,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "f1-electron-vs-web",
-        date: "Nov 2024",
+        date: "Jan 2025",
         context: "architecture",
         statement: "Electron vs. Standard Web App",
         optionA: { label: "Electron Native", why: "Allows 'Always-on-Top' widgets and frameless windows." },
@@ -303,7 +302,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["Electron", "Vanilla JS", "CSS3 Animations", "PWA", "Node.js"],
-    image: "/projects/F1.png",
+    image: "/projects/studio/F1.webp",
     links: {
       github: "https://github.com/solmyst/f1-dashboard",
       live: "https://solmyst.github.io/f1-dashboard/",
@@ -333,7 +332,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["Flutter", "Dart", "Spring Boot", "MySQL", "Java", "Provider"],
-    image: "/projects/trip-optimizer.png",
+    image: "/projects/studio/trip-optimizer.webp",
     links: {
       github: "https://github.com/solmyst/Trip_Helper",
     },
@@ -351,7 +350,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "sa-p5js",
-        date: "Aug 2024",
+        date: "Nov 2024",
         context: "build",
         statement: "p5.js vs. Vanilla Canvas API",
         optionA: { label: "p5.js", why: "Excellent abstractions for particle math and easy input handling." },
@@ -362,7 +361,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["JavaScript", "p5.js", "HTML5 Canvas", "CSS3"],
-    image: "/projects/sand-art.png",
+    image: "/projects/studio/sand-art.webp",
     links: {
       github: "https://github.com/solmyst/Sand-falling-project",
       live: "https://solmyst.github.io/Sand-falling-project/",
@@ -381,7 +380,7 @@ export const projects: Project[] = [
     decisions: [
       {
         id: "ac-ts-choice",
-        date: "July 2024",
+        date: "Oct 2024",
         context: "build",
         statement: "TypeScript vs. JavaScript",
         optionA: { label: "TypeScript", why: "Type safety for complex pixel buffer manipulations." },
@@ -392,7 +391,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["TypeScript", "Canvas API", "Webcam API", "CSS Grid"],
-    image: "/projects/ASCII.png",
+    image: "/projects/studio/ASCII.webp",
     links: {
       github: "https://github.com/solmyst/ascii-camera",
       live: "https://solmyst.github.io/ascii-camera/",
@@ -422,7 +421,7 @@ export const projects: Project[] = [
       }
     ],
     stack: ["Python", "FastAPI", "SQLite", "JavaScript", "Gnani", "Groq", "Gemini", "Silero VAD"],
-    image: "/projects/relay-voice.png",
+    image: "/projects/studio/relay-voice.webp",
     links: { github: "https://github.com/solmyst/calling-sas", live: "https://solmyst.github.io/calling-sas/" },
     featured: true,
   },
@@ -436,7 +435,7 @@ export const decisionsLog: Decision[] = [
   ),
   {
     id: "global-state-management",
-    date: "Feb 2025",
+    date: "May 2025",
     context: "architecture",
     statement: "Context API vs. Zustand for Global State",
     optionA: { label: "React Context API", why: "No extra dependencies, built-in to React core." },
@@ -447,7 +446,7 @@ export const decisionsLog: Decision[] = [
   },
   {
     id: "ui-styling-strategy",
-    date: "Jan 2025",
+    date: "Feb 2025",
     context: "build",
     statement: "Tailwind CSS vs. Styled Components",
     optionA: { label: "Tailwind CSS", why: "Rapid prototyping, zero runtime overhead, consistent design tokens." },

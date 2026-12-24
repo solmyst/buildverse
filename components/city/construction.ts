@@ -31,9 +31,8 @@ export function createConstruction(parent: THREE.Object3D, kit: SceneKit) {
   kit.label(root, "CURRENTLY BUILDING", [0, 10, 0], "#edca83", 6);
   kit.label(root, currently.learning, [0, 8.8, 0], "#edca83", 8);
   const workers = [0, 1, 2, 3].map((i) => {
-    const look = { ...crowdLook(i + 30), top: "#dc9f3c", accent: "#e8e5ba", hairStyle: "cap" as const };
+    const look = { ...crowdLook(i + 30), top: "#dc9f3c", accent: "#ecc35c", hairStyle: "cap" as const };
     const person = createCharacter(kit, look); root.add(person.root);
-    kit.sphere(person.root, 0.27, [0, 2.22, 0], "#ecc35c");
     const tool = kit.box(person.root, [0.08, 0.65, 0.08], [0.45, 1.1, 0.2], "#788a8b");
     return { person, tool, i };
   });
