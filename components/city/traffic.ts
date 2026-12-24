@@ -130,8 +130,19 @@ export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
   parent.add(beams);
   const matrix = new THREE.Matrix4(), wheel = new THREE.Matrix4(), turn = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const upright = new THREE.Euler(0, 0, 0, "YXZ"), brakeOn = new THREE.Color(1.5, 0.05, 0.06), brakeOff = new THREE.Color(0.34, 0.012, 0.016);
+  // The ring road is closed to traffic during a race.
+  let closed = false;
+  const away = (car: { laneIndex: number }) => closed && car.laneIndex < 2;
+  const gone = new THREE.Matrix4().makeScale(0, 0, 0);
   function place() {
     cars.forEach((car, i) => {
+      if (away(car)) {
+        for (const { mesh } of styles[Number(car.hatch)].parts) mesh.setMatrixAt(car.slot, gone);
+        for (let k = 0; k < 4; k++) for (const { mesh } of wheelParts) mesh.setMatrixAt(i * 4 + k, gone);
+        beams.setMatrixAt(i, gone);
+        shadow(i, car.x, car.z, car.heading, false);
+        return;
+      }
       const { parts, scale } = styles[Number(car.hatch)];
       turn.setFromEuler(upright.set(0, car.heading, 0));
       beams.setMatrixAt(i, matrix.compose(at.set(car.x, 0.14, car.z), turn, one));
@@ -157,11 +168,20 @@ export function createTraffic(parent: THREE.Object3D, kit: SceneKit) {
   }
   place();
   return {
-    positions: () => cars.map(({ x, z, heading }) => ({ x, z, heading })),
+    // Opening again, nobody reappears on top of the visitor.
+    closeRing(value: boolean, visitor: CityPoint) {
+      closed = value;
+      for (const car of cars)
+        for (let tries = 0; !closed && car.laneIndex < 2 && tries < 60 && Math.hypot(car.x - visitor.x, car.z - visitor.z) < 9; tries++)
+          Object.assign(car, carPose(car.path, (car.s += 3)));
+      place();
+    },
+    positions: () => cars.filter((car) => !away(car)).map(({ x, z, heading }) => ({ x, z, heading })),
     update(delta: number, obstacles: (CityPoint & { heading?: number })[]) {
       beamMaterial.opacity = world.night.value * 0.42;
       beams.visible = world.night.value > 0.02;
       for (const car of cars) {
+        if (away(car)) continue;
         const { length } = car.path;
         // Gap to the next car in the same lane, measured along the lane.
         let gap = Infinity;

@@ -19,6 +19,8 @@ story: the problem and outcome, the engineering, and the decisions.
 - **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
 - **Project guide:** visitors pick an interest, see what each building holds, and
   are walked there along gold arrows. After each visit it suggests the next stop.
+- **Ring road race:** a timed lap through eight gates against a pace car, then
+  against a ghost of your own best lap, saved in the browser.
 - **Directory:** a searchable list of every address, projects first. It also
   works when WebGL is unavailable.
 - **Deep links:** every floor has a shareable URL, for example
@@ -87,6 +89,7 @@ More detail: [`docs/BUILDVERSE_CITY.md`](docs/BUILDVERSE_CITY.md).
 | ~ | Engine panel |
 | X | Blueprint X-ray |
 | T / N | Walk to the guide's stop / pick the next stop |
+| R | Reset the car, or restart the lap during a race |
 | P | Photo mode |
 | / | Terminal |
 | Esc | Stop the tour, close dialogs |

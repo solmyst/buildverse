@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { createCity } from "./engine";
+import type { City } from "./engine";
 import type { QualityMode, QualityTier } from "@/lib/render-quality";
-type Stats = ReturnType<ReturnType<typeof createCity>["stats"]>;
+type Stats = ReturnType<City["stats"]>;
 const history = 48;
 const number = new Intl.NumberFormat("en");
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });

@@ -312,7 +312,7 @@ export function createSceneKit() {
   // the root, a pick target (userData.buildingId/action), or anything marked
   // userData.batch = "live" because code moves, swaps or toggles it after build.
   // "skip" and hidden objects keep their whole subtree as built.
-  function batch(root: THREE.Object3D) {
+  function* batchSteps(root: THREE.Object3D) {
     root.updateWorldMatrix(true, true);
     const batches = new Map<string, { anchor: THREE.Object3D; material: THREE.Material; mesh: THREE.Mesh; geometries: THREE.BufferGeometry[] }>();
     const frozen: Array<{ object: THREE.Object3D; matrix: THREE.Matrix4; visible: boolean; material?: unknown }> = [];
@@ -320,7 +320,7 @@ export function createSceneKit() {
     const removed: Array<[THREE.Mesh, THREE.Object3D]> = [];
     const combined: THREE.Mesh[] = [];
     let before = 0;
-    const visit = (object: THREE.Object3D, anchor: THREE.Object3D) => {
+    function* visit(object: THREE.Object3D, anchor: THREE.Object3D): Generator<void> {
       for (const child of [...object.children]) {
         const { batch: mode, buildingId, action } = child.userData;
         if (mode === "skip" || !child.visible) continue;
@@ -347,12 +347,13 @@ export function createSceneKit() {
           batches.set(key, entry);
           removed.push([mesh, object]);
           mesh.removeFromParent();
+          yield;
           continue;
         }
-        visit(child, isAnchor ? child : anchor);
+        yield* visit(child, isAnchor ? child : anchor);
       }
-    };
-    visit(root, root);
+    }
+    yield* visit(root, root);
     for (const { anchor, material, mesh, geometries } of Array.from(batches.values())) {
       const merged = geometries.length > 1 ? mergeGeometries(geometries, false) : geometries[0];
       if (merged !== geometries[0]) geometries.forEach((geometry) => geometry.dispose());
@@ -363,6 +364,7 @@ export function createSceneKit() {
       batchMesh.receiveShadow = mesh.receiveShadow;
       anchor.add(batchMesh);
       combined.push(batchMesh);
+      yield;
     }
     return {
       before,
@@ -383,6 +385,19 @@ export function createSceneKit() {
         }).map(({ object }) => object),
     };
   }
+  function batch(root: THREE.Object3D) {
+    const steps = batchSteps(root);
+    for (;;) { const step = steps.next(); if (step.done) return step.value; }
+  }
+  // The same work in slices of a few milliseconds, so the page stays responsive.
+  async function batchGently(root: THREE.Object3D, breathe: () => Promise<void>) {
+    const steps = batchSteps(root);
+    for (let since = performance.now(); ;) {
+      const step = steps.next();
+      if (step.done) return step.value;
+      if (performance.now() - since > 10) { await breathe(); since = performance.now(); }
+    }
+  }
   return {
     world,
     lamps,
@@ -390,6 +405,7 @@ export function createSceneKit() {
     leaves,
     track,
     batch,
+    batchGently,
     indexedCopy,
     box,
     cylinder,

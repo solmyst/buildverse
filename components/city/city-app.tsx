@@ -33,12 +33,13 @@ import {
 } from "@/lib/city-layout";
 import { labProjects, personal, projects } from "@/lib/data";
 import { guideStop } from "@/lib/city-content";
-import type { createCity, CitySnapshot } from "./engine";
+import type { City, CitySnapshot } from "./engine";
 import DiscoveryJournal from "./discovery-journal";
 import { isDiscovery, restoreDiscoveries, advanceSecret, type DiscoveryId } from "@/lib/city-discoveries";
 import CityDirectory from "./directory";
 import CityDialog from "./dialog";
 import { activities, type ActivityId } from "@/lib/city-activities";
+import RaceHud from "./race-hud";
 import dynamic from "next/dynamic";
 import Dossier from "./dossier";
 import SuitHud from "./suit-hud";
@@ -75,7 +76,7 @@ const TestDrive = dynamic(() => import("./test-drive"));
 const InterviewStudio = dynamic(() => import("./interview-studio"));
 export default function CityApp({ film = false, parked = false, onReady }: { film?: boolean; parked?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const engine = useRef<ReturnType<typeof createCity>>();
+  const engine = useRef<City>();
   const actions = useRef<{
     activity: (id: ActivityId) => void;
     enter: (id: string, floor: number, reading?: boolean) => void;
@@ -128,6 +129,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const [hire, setHire] = useState(false);
   const [copied, setCopied] = useState(false);
   const perfStats = useCallback(() => engine.current?.stats(), []);
+  const raceClock = useCallback(() => engine.current?.raceClock() ?? null, []);
   const perfBatching = useCallback((value: boolean) => engine.current?.setBatching(value), []);
   const tier = snapshot.quality?.tier;
   const [travel, setTravel] = useState<"overview" | "walk">("overview");
@@ -194,6 +196,15 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     // Repeating the current address must not add a Back step.
     window.history[replace || url === window.location.hash ? "replaceState" : "pushState"](null, "", url);
   }
+  // A finished interest is celebrated back on the street, where it can be seen.
+  const finishedTopic = useRef<string | null>(null);
+  useEffect(() => {
+    if (route || !finishedTopic.current) return;
+    announce("Trail complete", `You have seen everything in ${finishedTopic.current}.`);
+    finishedTopic.current = null;
+    const timer = setTimeout(() => engine.current?.celebrate(), 700);
+    return () => clearTimeout(timer);
+  }, [route]);
   function visit(id: string, level = 0, reading = false) {
     setPlace(null);
     const building = cityBuildings.find((item) => item.id === id);
@@ -206,6 +217,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     updateRoute({ id, floor: level, reading: reading || unavailable || entering });
     setEnterVersion((current) => current + 1);
     advanceGuide([...visited, id]);
+    const finished = !visited.includes(id) && guideTopics.find(({ stops }) => stops.includes(id) && stops.every((stop) => stop === id || visited.includes(stop)));
+    if (finished) finishedTopic.current = finished.label;
     if (
       !visited.includes(id) &&
       hireLevel(visited.length + 1) > hireLevel(visited.length)
@@ -260,6 +273,11 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setTravel("overview");
     updateRoute(null);
     engine.current?.overview();
+  }
+  function launchRace() {
+    setActivityMenu(false); setPaused(false); goWalking(); setBanner(null);
+    // A closing dialog hands focus back to its button first; the wheel needs it after that.
+    requestAnimationFrame(() => engine.current?.startRace());
   }
   function launchActivity(id: ActivityId) {
     setActivityMenu(false); goWalking(); setBanner(null); setActivityRequest({ id });
@@ -341,6 +359,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       case "storm": setSky("storm"); break;
       case "calm": setSky(snapshot.weatherMode === "storm" ? "auto" : "clear"); break;
       case "perf": setPerf((value) => !value); break;
+      case "race": setTerminal(false); launchRace(); break;
       case "overview": if (routeRef.current) goOverview(); break;
       case "highlight": world?.setHighlight(action.ids); break;
       case "unhighlight": world?.setHighlight([]); break;
@@ -410,24 +429,23 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   useEffect(() => {
     let cancelled = false;
     import("./engine")
-      .then(({ createCity }) => {
+      .then(async ({ createCity }) => {
         if (cancelled) return;
-        try {
-          engine.current = createCity(canvas.current!, {
-            onEnter: (id) => actions.current.enter(id, 0, true),
-            onActivity: (id) => actions.current.activity(id),
-            onRead: () => actions.current.read(),
-            onDiscover: (id) => actions.current.discover(id),
-            onExit: () => actions.current.exit(),
-            onUpdate: setSnapshot,
-            onHover: setHover,
-            onUnavailable: () => setUnavailable(true),
-            onRestored: () => { setUnavailable(false); setDirectory(false); },
-          });
-          setReady(true);
-        } catch {
-          setUnavailable(true);
-        }
+        const world = await createCity(canvas.current!, {
+          onEnter: (id) => actions.current.enter(id, 0, true),
+          onActivity: (id) => actions.current.activity(id),
+          onRead: () => actions.current.read(),
+          onDiscover: (id) => actions.current.discover(id),
+          onExit: () => actions.current.exit(),
+          onUpdate: (state) => { if (!cancelled) setSnapshot(state); },
+          onHover: setHover,
+          onUnavailable: () => setUnavailable(true),
+          onRestored: () => { setUnavailable(false); setDirectory(false); },
+        });
+        // The page may have moved on while the city was being built.
+        if (cancelled) return world.dispose();
+        engine.current = world;
+        setReady(true);
       })
       .catch(() => {
         if (!cancelled) setUnavailable(true);
@@ -500,7 +518,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     return () => clearTimeout(timer);
   }, [banner]);
   const suited = !!(snapshot.gear?.hunt || snapshot.gear?.suit);
-  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !suited
+  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !snapshot.race && !suited
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
@@ -848,7 +866,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         active={active?.id ?? null}
         car={snapshot.car}
         driving={snapshot.driving}
-        waypoint={snapshot.gear?.target ?? (guideShown ? door : null)}
+        waypoint={snapshot.gear?.target ?? (snapshot.race && snapshot.race.time === null ? snapshot.race.target : guideShown ? door : null)}
         onOpen={() => setDirectory(true)}
       />
       {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
@@ -936,7 +954,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
               <span className="city-interact-hint">
                 SHIFT BOOST · SPACE HANDBRAKE
               </span>
-            </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> Reset car</button></>
+            </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> {snapshot.race ? "Restart lap" : "Reset car"}</button></>
           ) : snapshot.nearCar && !nearby && snapshot.mode === "street" ? (
             <button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Get in the car
@@ -974,6 +992,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           <kbd>E</kbd> {activities.find(a => a.id === snapshot.nearbyActivity)?.name}
         </button>
       )}
+      {snapshot.race && <RaceHud race={snapshot.race} clock={raceClock} onAgain={launchRace} onLeave={() => engine.current?.endRace()} />}
       {snapshot.activity && (
         <aside className="city-ride-hud" data-manual={snapshot.activity.manual} aria-label="Current activity">
           <small>{snapshot.activity.id==="plane"?"WEST RUNWAY":snapshot.activity.id==="boat"?"EAST PIER":"ISLAND ACTIVITIES"} · {snapshot.activity.stage==="calling"?"ARRIVING":snapshot.activity.stage==="ready"?"READY":snapshot.activity.manual?"MANUAL":"ON BOARD"}</small>
@@ -999,6 +1018,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           <small>AFTER HOURS / MAKE YOURSELF AT HOME</small>
           <h2>A city you can live in.</h2>
           <p>Fly from the west runway or steer a boat from the east pier. Both also offer sightseeing rides.</p>
+          <button type="button" onClick={launchRace}><strong>Race the ring road ↗</strong><span>One timed lap through eight gates. Beat the pace car, then your own ghost.</span></button>
           {activities.map(item => <button type="button" key={item.id} onClick={() => {
             launchActivity(item.id);
           }}><strong>{item.name} ↗</strong><span>{item.detail}</span></button>)}

@@ -57,10 +57,10 @@ function bubble(kit: SceneKit, text: string) {
   sprite.visible = false;
   return sprite;
 }
-export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
+export async function createCrowd(parent: THREE.Object3D, kit: SceneKit, breathe: () => Promise<void>, count = 24) {
   const lines = crowdLines();
   const shadow = contactShadows(kit, parent, count, 1.03, 0.84, 0.134);
-  const people = Array.from({ length: count }, (_, i) => {
+  const person = (i: number) => {
     const promenade = i >= 16;
     const local = i === 0 || i === 1 || i === 9 || i === 10;
     const lane = local
@@ -101,17 +101,42 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
       direction: local ? (i < 2 ? 1 : -1) : i % 2 ? 1 : -1,
       speed: 1.1 + (i % 5) * 0.12,
     };
+  };
+  const people: ReturnType<typeof person>[] = [];
+  for (let i = 0; i < count; i++) {
+    people.push(person(i));
+    if (i % 4 === 3) await breathe();
+  }
+  // From afar a person is a few pixels: legs, body and head shared by the whole crowd cost
+  // three draw calls instead of ten each.
+  const looks = people.map((_, i) => crowdLook(i + 3)), tint = new THREE.Color();
+  const figures = ([
+    [new THREE.CylinderGeometry(0.15, 0.13, 0.95, 6).translate(0, 0.48, 0), "bottom"],
+    [new THREE.CapsuleGeometry(0.21, 0.32, 3, 8).scale(1.15, 1, 0.8).translate(0, 1.24, 0), "top"],
+    [new THREE.SphereGeometry(0.15, 8, 6).translate(0, 1.8, 0), "skin"],
+  ] as const).map(([geometry, part]) => {
+    const mesh = kit.track(new THREE.InstancedMesh(kit.track(geometry), kit.material("#ffffff"), count));
+    mesh.frustumCulled = false;
+    looks.forEach((look, i) => mesh.setColorAt(i, tint.set(look[part])));
+    parent.add(mesh);
+    return mesh;
   });
+  const far = people.map(() => false), pose = new THREE.Matrix4(), nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
   const center=new THREE.Vector3(),closest=new THREE.Vector3();
   return {
     clearView(line:THREE.Line3,street:boolean){
-      for(const {character:{root}} of people){
+      people.forEach(({character:{root}},i)=>{
+        far[i]=root.position.distanceToSquared(line.start)>42*42;
+        const figure=far[i]?pose.compose(root.position,root.quaternion,root.scale):nowhere;
+        for(const mesh of figures)mesh.setMatrixAt(i,figure);
+        if(far[i]){root.visible=false;return}
         center.copy(root.position);
         center.y+=1.32;
         line.closestPointToPoint(center,true,closest);
         // Also hide anyone close enough to the camera to fill a corner of the picture.
         root.visible=!street || (closest.distanceToSquared(center)>.52 && center.distanceToSquared(line.start)>7) || center.distanceToSquared(line.end)<.49;
-      }
+      });
+      for(const mesh of figures)mesh.instanceMatrix.needsUpdate=true;
     },
     update(
       delta: number,
@@ -160,7 +185,7 @@ export function createCrowd(parent: THREE.Object3D, kit: SceneKit, count = 24) {
         // Leap clear and land again; never teleport.
         person.lift += ((scared ? 0.6 : 0) - person.lift) * (1 - Math.exp(-delta * (scared ? 14 : 8)));
         root.position.set(x, 0.1 + person.lift, z);
-        shadow(i, x, z, 0, root.visible);
+        shadow(i, x, z, 0, root.visible || far[i]);
       });
     },
   };

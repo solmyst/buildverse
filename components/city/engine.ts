@@ -41,11 +41,15 @@ import { buildDistrict, createFloorRoom } from "./architecture";
 import { buildGardens } from "./gardens";
 import { createCharacter, heroLook } from "./characters";
 import { createCrowd } from "./crowd";
+import { createFireworks } from "./fireworks";
+import { createRaceTrack } from "./race-track";
+import { advanceRace, createRace, gatePose, gridPose, isRecord, loadLap, saveLap, type Lap, type Race } from "@/lib/race";
 import { buildBoulevard,plantPalm } from "./boulevard";
 import { createHeroCar } from "./vehicles";
 import { buildIsland } from "./island";
 import { createTraffic } from "./traffic";
 import { createSky } from "./sky";
+export type City = Awaited<ReturnType<typeof createCity>>;
 export type CitySnapshot = {
   gear?: SuitStatus;
   mouseLook?: boolean;
@@ -59,6 +63,8 @@ export type CitySnapshot = {
   escorted?: boolean;
   nearCar: boolean;
   car: CarState;
+  // time is null until the lap is finished.
+  race?: { gate: number; target: CityPoint; gap: number | null; rival: number; best: boolean; time: number | null; record: boolean } | null;
   activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; guidance?:string; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
   nearbyActivity?: ActivityId | null;
   weather?: ReturnType<typeof cityWeather>;
@@ -76,7 +82,9 @@ type Options = {
   onUnavailable: () => void;
   onRestored?: () => void;
 };
-export function createCity(canvas: HTMLCanvasElement, options: Options) {
+// Builds the city in short steps, so the page keeps scrolling and answering while it loads.
+export async function createCity(canvas: HTMLCanvasElement, options: Options) {
+  const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -163,12 +171,16 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   sun.shadow.normalBias = 0.035;
   sun.shadow.radius = 3;
   scene.add(sun, sun.target);
+  await breathe();
   const kit = createSceneKit();
   const city = new THREE.Group();
   scene.add(city);
   buildWaterfront(scene,kit);
+  await breathe();
   const island = buildIsland(city, scene, kit);
+  await breathe();
   const blocks = buildDistrict(city, kit);
+  await breathe();
   for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"),kit.world.night);
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
@@ -193,19 +205,24 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   const park = kit.box(city, [10, 0.13, 10], [23, 0.16, 23], "#719b85");
   park.receiveShadow = true;
+  await breathe();
   buildGardens(city, kit);
   for (const offset of [-2, 2]) {
     kit.box(city, [2, 0.18, 0.7], [23 + offset, 0.6, 28], "#b8a380");
     for (const x of [-0.7, 0.7])
       kit.box(city, [0.1, 0.5, 0.5], [23 + offset + x, 0.3, 28], "#3d5a5e");
   }
+  await breathe();
   const hero = createCharacter(kit, heroLook);
   const player = hero.root;
   scene.add(player);
   const gear = suitKit(scene,kit,hero);
+  await breathe();
   createArrivalStreet(city, kit);
   buildBoulevard(city, kit);
-  const crowd = createCrowd(city, kit);
+  await breathe();
+  const crowd = await createCrowd(city, kit, breathe);
+  await breathe();
   const heroCar = createHeroCar(kit);
   city.add(heroCar.root);
   // Parked on the plaza, clear of the traffic lanes.
@@ -213,6 +230,9 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let driving = false;
   heroCar.root.position.set(carState.x, 0.1, carState.z);
   heroCar.root.rotation.y = carState.heading;
+  const raceTrack = createRaceTrack(scene, kit, heroCar.root);
+  const fireworks = createFireworks(scene, kit);
+  let race: Race | null = null, bestLap: Lap | null = loadLap();
   // GTA-style checkpoint: a glowing column at the current mission stop.
   const checkpoint = new THREE.Mesh(
     kit.track(new THREE.CylinderGeometry(1.3, 1.3, 7, 40, 1, true)),
@@ -306,18 +326,24 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     sprinting = false,
     lastDrag = -Infinity;
   player.position.set(position.x, groundY, position.z);
+  await breathe();
   const traffic = createTraffic(city, kit);
   const sky = createSky(scene, kit);
   const construction = createConstruction(city, kit);
+  await breathe();
   const courtyard = createPersonalCourtyard(city, kit);
+  await breathe();
   const sakuraValley = createSakuraValley(city, scene, kit);
+  await breathe();
   const showRain = createWeather(scene, kit);
   const lamplight = createLamplight(scene, kit);
   const lightning = createLightning();
   const rides = createActivities(city, kit, sakuraValley.plane, sakuraValley.boat, island.gondola, island.asphalt);
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
-  const batched = kit.batch(city);
+  await breathe();
+  const batched = await kit.batchGently(city, breathe);
+  await breathe();
   const clearSightline=loadCityModels(scene,kit);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
@@ -475,6 +501,10 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       driving,
       nearCar: !activity && !driving && carDistance() < 3.4,
       car: { ...carState },
+      race: race && {
+        gate: race.gate, target: gatePose(race.gate), gap: race.gap, rival: race.rival.time, best: !!race.best,
+        time: race.lap?.time ?? null, record: isRecord(race),
+      },
       weather: living ? cityWeather(worldSeconds, weatherMode) : undefined,
       weatherMode,
       quality: { tier, mode: quality },
@@ -492,6 +522,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   // Step out on whichever side of the car is clear.
   function parkHero() {
     if (!driving) return;
+    endRace();
     driving = false;
     player.visible = true;
     carState.speed = 0;
@@ -503,8 +534,30 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     position = spot ?? { x: carState.x, z: carState.z };
     player.rotation.y = carState.heading;
   }
+  function startRace() {
+    walk();
+    placeCar(gridPose());
+    driving = true;
+    player.visible = false;
+    race = createRace(bestLap);
+    traffic.closeRing(true, position);
+    raceTrack.update(race);
+    canvas.focus({ preventScroll: true });
+    update();
+  }
+  function endRace() {
+    if (!race) return;
+    race = null;
+    raceTrack.hide();
+    traffic.closeRing(false, carState);
+    update();
+  }
+  function celebrate() {
+    if (!preference.matches) fireworks.launch(camera);
+  }
   function recoverCar(){
     if(!driving||blocked||activity)return;
+    if(race){startRace();return}
     const cars=traffic.positions();
     const candidates:CarState[]=[];
     for(const lane of [-1.5,1.5]) for(let along=-37;along<=37;along+=3){
@@ -514,7 +567,10 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     const distance=(a:CityPoint)=>Math.hypot(a.x-carState.x,a.z-carState.z);
     const spot=candidates.sort((a,b)=>distance(a)-distance(b)).find(c=>
       carFits(c.x,c.z,c.heading)&&cars.every(other=>vehicleGap(c,other)>3));
-    if(!spot)return;
+    if(spot)placeCar(spot);
+  }
+  // Puts the car and the camera behind it on a clear spot.
+  function placeCar(spot:CarState){
     keys.clear(); pad={x:0,z:0};
     flight=null;controls.enabled=true;cameraPulled=false;
     carState=spot; position={x:spot.x,z:spot.z};
@@ -767,6 +823,8 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   let inkPass: ReturnType<typeof createIllustrationPass> | null = null;
   let illustrated = false;
   applySky();
+  // The graphics driver prepares every shader in the background; drawing first would freeze the page until it is done.
+  await Promise.race([renderer.compileAsync(scene, camera), new Promise((resolve) => setTimeout(resolve, 6000))]);
   function dropEffects() {
     composer?.passes.forEach(pass => pass.dispose());
     composer?.dispose();
@@ -939,7 +997,8 @@ void main() {
     fog.far=Math.min(575,(224+lift*1.95)*(1-overcast*.22));
     fog.near=Math.min(fog.far-130,(39+lift*1.55)*(1-overcast*.3));
     const now=performance.now();
-    if(now-shadowTime>=qualityTiers[tier].shadowInterval){
+    // From high up shadows move less than a pixel between frames.
+    if(now-shadowTime>=Math.max(qualityTiers[tier].shadowInterval,mode==="overview"?100:0)){
       aimShadow();
       sun.shadow.needsUpdate=true;
       shadowTime=now;
@@ -1042,7 +1101,7 @@ void main() {
       gestureStart=-10;
       const before=carState;
       const steer = THREE.MathUtils.clamp(raw.x, -1, 1);
-      if (canMove)
+      if (canMove && !(race && race.clock < 0))
         carState = driveCar(
           carState,
           {
@@ -1063,6 +1122,16 @@ void main() {
       heroCar.root.rotation.y = carState.heading;
       position = { x: carState.x, z: carState.z };
       facing = carState.heading;
+      if (race && canMove) {
+        const lap = advanceRace(race, carState, delta);
+        raceTrack.update(race);
+        // The result card has buttons, so the pointer comes back.
+        if (lap) releaseLook();
+        if (lap && isRecord(race)) {
+          saveLap((bestLap = lap));
+          celebrate();
+        }
+      }
       moved = carState.speed !== 0;
       sprinting = keys.has("shift") && Math.abs(carState.speed) > 15;
     } else {
@@ -1231,6 +1300,7 @@ void main() {
     controls.autoRotate = preview && !preference.matches;
     if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
     if (mode === "street" && !flight && !activity && !cinematic) avoidWalls(delta);
+    fireworks.update(delta, renderer.domElement.height, camera);
     draw();
     frames++;
     busy += performance.now() - started;
@@ -1600,6 +1670,10 @@ void main() {
     enter,
     leave,
     recoverCar,
+    startRace,
+    endRace,
+    raceClock: () => race?.clock ?? null,
+    celebrate,
     suitAction,
     toggleCar,
     // Marks one address: a column at its door and arrows on the way there.
