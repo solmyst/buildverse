@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight, Building2, Search } from "lucide-react";
-import { floorContent } from "@/lib/city-content";
+import Image from "next/image";
+import { guideStop } from "@/lib/city-content";
 import { cityBuildings, holdsProjects } from "@/lib/city-layout";
 import { valleyPlaces } from "@/lib/valley-motion";
 import CityDialog from "./dialog";
@@ -31,7 +32,7 @@ export default function CityDirectory({
         (filter === "Projects"
           ? holdsProjects(building)
           : !holdsProjects(building))) &&
-      `${building.name} ${building.floors.join(" ")}`
+      `${building.name} ${Object.values(guideStop(building.id)).join(" ")} ${building.floors.join(" ")}`
         .toLowerCase()
         .includes(query.toLowerCase()),
   ).sort((a, b) => Number(holdsProjects(b)) - Number(holdsProjects(a)));
@@ -57,7 +58,7 @@ export default function CityDirectory({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find a building or a floor"
+            placeholder="Try AI, camera, containers or résumé"
             aria-label="Search city destinations"
           />
         </label>
@@ -78,8 +79,9 @@ export default function CityDirectory({
         {results.length + places.length} destinations
       </p>
       <div className="directory-buildings">
-        {results.map((building) => (
-          <button
+        {results.map((building) => {
+          const { name, what, line, image } = guideStop(building.id);
+          return <button
             type="button"
             key={building.id}
             onClick={() => onVisit(building.id)}
@@ -88,24 +90,19 @@ export default function CityDirectory({
             }
             aria-label={`Visit ${building.name}`}
           >
-            <span className="directory-building-icon">
+            {image ? <Image src={image} alt="" width={96} height={60} className="directory-thumb" /> : <span className="directory-building-icon">
               <Building2 size={20} />
-            </span>
+            </span>}
             <span>
-              <strong>{building.name}</strong>
+              <strong>{name}<i>{what}</i></strong>
               <small>
-                {building.floors.length} floors ·{" "}
-                {building.kind === "lab"
-                  ? "Daykit, TruthGraph, Context OS, Synapse"
-                  : holdsProjects(building)
-                  ? floorContent(building, 0).subtitle
-                  : "Life & work"}
+                {line}
                 {visited.includes(building.id) ? " · Visited" : ""}
               </small>
             </span>
             <ArrowUpRight size={16} />
-          </button>
-        ))}
+          </button>;
+        })}
         {places.map(place => <button type="button" key={place.id} onClick={() => onExplore?.(place.id)} aria-label={`Explore ${place.name}`}><span className="directory-building-icon">✿</span><span><strong>{place.name}</strong><small>{place.detail}</small></span><ArrowUpRight size={16}/></button>)}
       </div>
       {results.length === 0 && places.length === 0 && (

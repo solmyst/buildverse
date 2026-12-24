@@ -292,7 +292,7 @@ export default function Showcase({
         )}
         {project && !onStory && (
           <button className="sc-next" onClick={onNext}>
-            <small>{next ? "Next project" : "That was the last one"}</small>
+            <small>{next ? "Up next" : "That was the last one"}</small>
             {next ?? "Get in touch"}
             <ArrowRight size={18} />
           </button>

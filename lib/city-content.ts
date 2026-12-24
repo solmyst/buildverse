@@ -24,6 +24,32 @@ export function nextProject(id: string): CityBuilding | null {
   const index = list.findIndex((building) => building.id === id);
   return index >= 0 ? (list[index + 1] ?? null) : null;
 }
+// What a visitor finds at an address, in words that need no knowledge of the city.
+const guideWords: Record<string, [name: string, what: string, line: string]> = {
+  lab: ["The Lab", `${labProjects.length} more builds`, `Smaller builds: ${labProjects.map((lab) => lab.name).join(", ")}.`],
+  experience: ["Experience", "My Park+ internships", "Four product internships at Park+: insurance, car discovery and growth."],
+  skills: ["Skills", "Tools I use", "Product, data, design and engineering tools I work with."],
+  decisions: ["Decisions", "Why I chose what", "The trade-offs behind my projects, and what I would change."],
+  about: ["About me", "Who I am", "My story so far, what I am learning now and life outside work."],
+  jecrc: ["College", "My degree", "Computer science and AI at JECRC University, class of 2027."],
+  contact: ["Contact", "Talk to me", "Email, LinkedIn, GitHub and my résumé."],
+};
+const projectWords: Record<string, string> = {
+  "interview-ace": "Interview practice",
+  "relay-voice": "AI voice calls",
+  krate: "Container runtime",
+  "resume-tailor": "Résumé matching",
+  memeforge: "AI memes",
+  "f1-dashboard": "F1 race widget",
+  "trip-helper": "Road trip costs",
+  "sand-art": "Falling sand art",
+  "ascii-camera": "Webcam to ASCII",
+};
+export function guideStop(id: string) {
+  const project = projects.find((item) => item.id === id);
+  const [name, what, line] = project ? [project.name.replace(/ \(.*/, ""), projectWords[id], project.tagline] : guideWords[id];
+  return { id, name, what, line, image: project?.image };
+}
 // First sentence, trimmed to one readable line.
 export function firstSentence(text: string, max = 150) {
   const sentence = text.trim().split(/(?<=[.!?])\s/)[0];

@@ -17,6 +17,8 @@ story: the problem and outcome, the engineering, and the decisions.
 - **Terminal:** press <kbd>/</kbd> (or <kbd>Cmd/Ctrl+K</kbd>) for a command line over the city. `ls`, `cat krate`, `cd krate`, `skills react` (lights up the buildings that prove a skill), `repos` and `git log` (live from the GitHub API), `hire`. Every answer is also clickable, so no typing is needed.
 - **The Lab:** one more building for six builds outside the case studies, written from each repository's own README, limits included: Daykit (56 private browser tools, live), Meetingport (hand-sign effects for video calls), AI Chat Analyzer, TruthGraph AI (explainable claim verification), Context OS and Synapse.
 - **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
+- **Project guide:** visitors pick an interest, see what each building holds, and
+  are walked there along gold arrows. After each visit it suggests the next stop.
 - **Directory:** a searchable list of every address, projects first. It also
   works when WebGL is unavailable.
 - **Deep links:** every floor has a shareable URL, for example
@@ -84,6 +86,7 @@ More detail: [`docs/BUILDVERSE_CITY.md`](docs/BUILDVERSE_CITY.md).
 | F | Get in or out of the car |
 | ~ | Engine panel |
 | X | Blueprint X-ray |
+| T / N | Walk to the guide's stop / pick the next stop |
 | P | Photo mode |
 | / | Terminal |
 | Esc | Stop the tour, close dialogs |

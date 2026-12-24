@@ -256,8 +256,9 @@ export const cityProps = [
   { id: "ferris-wheel", x: -28, z: -38.5, width: 13, depth: 2.4 },
   { id: "lighthouse", x: 38.5, z: -38.5, width: 3.4, depth: 3.4 },
 ];
+const solidFootprints = [...cityBuildings, ...cityProps];
 export function isBlocked(point: CityPoint, margin: number) {
-  return [...cityBuildings, ...cityProps].some(
+  return solidFootprints.some(
     (item) =>
       Math.abs(point.x - item.x) < item.width / 2 + margin &&
       Math.abs(point.z - item.z) < item.depth / 2 + margin,
@@ -318,7 +319,6 @@ export function driveCar(car: CarState, input: CarInput, delta: number): CarStat
   return {...car,speed:-speed*.16,steering:0,slip:0};
 }
 
-const solidFootprints=[...cityBuildings,...cityProps];
 function penetration(x:number,z:number,yaw:number){
     let worst=0;
     for (const offset of [-1, 0, 1]) {
@@ -385,17 +385,13 @@ export function lanePoint(lane: TrafficLane, s: number) {
     ? corners
     : { ...corners, heading: corners.heading + Math.PI };
 }
-export const cityMissions = [
-  {
-    id: "recruiter",
-    title: "Project trail",
-    stops: ["interview-ace", "relay-voice", "about", "contact"],
-  },
-  {
-    id: "engineer",
-    title: "Under the Hood",
-    stops: ["krate", "skills", "decisions"],
-  },
+// What a visitor may be looking for, and the addresses that answer it.
+export const guideTopics = [
+  { id: "start", label: "Best work", stops: ["interview-ace", "relay-voice", "krate", "resume-tailor"] },
+  { id: "ai", label: "AI products", stops: ["interview-ace", "relay-voice", "resume-tailor", "memeforge", "lab"] },
+  { id: "code", label: "Engineering", stops: ["krate", "f1-dashboard", "trip-helper", "decisions", "lab"] },
+  { id: "fun", label: "Fun builds", stops: ["sand-art", "ascii-camera", "memeforge", "f1-dashboard"] },
+  { id: "me", label: "About me", stops: ["experience", "about", "jecrc", "skills", "contact"] },
 ];
 export function doorPoint(id: string): CityPoint | null {
   const building = cityBuildings.find((item) => item.id === id);
@@ -420,6 +416,56 @@ export function moveCitizen(
   let z = Math.max(-islandEdge, Math.min(islandEdge, position.z + dz));
   if (blocked(x, z)) z = position.z;
   return { x, z };
+}
+// Walking directions. Steps spread out from the goal once; any position can then read its way there.
+const gridSide = islandEdge * 2 + 1;
+const gridCell = (value: number) => Math.max(0, Math.min(gridSide - 1, Math.round(value) + islandEdge));
+export function clearPath(a: CityPoint, b: CityPoint) {
+  const samples = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) * 2);
+  for (let i = 1; i < samples; i++)
+    if (isBlocked({ x: a.x + ((b.x - a.x) * i) / samples, z: a.z + ((b.z - a.z) * i) / samples }, 0.6)) return false;
+  return true;
+}
+export function directionsTo(goal: CityPoint) {
+  const point = (cell: number) => ({ x: (cell % gridSide) - islandEdge, z: Math.floor(cell / gridSide) - islandEdge });
+  const steps = new Int32Array(gridSide * gridSide).fill(-1);
+  const near = (cell: number) => {
+    const x = cell % gridSide, z = Math.floor(cell / gridSide), cells: number[] = [];
+    if (x > 0) cells.push(cell - 1);
+    if (x < gridSide - 1) cells.push(cell + 1);
+    if (z > 0) cells.push(cell - gridSide);
+    if (z < gridSide - 1) cells.push(cell + gridSide);
+    return cells;
+  };
+  const start = gridCell(goal.z) * gridSide + gridCell(goal.x);
+  const queue = [start];
+  steps[start] = 0;
+  for (const cell of queue)
+    for (const next of near(cell))
+      if (steps[next] < 0) {
+        // A cell beside a wall can be left but never crossed.
+        if (isBlocked(point(next), 0.8)) steps[next] = steps[cell] + 1000;
+        else { steps[next] = steps[cell] + 1; queue.push(next); }
+      }
+  return (from: CityPoint): CityPoint[] => {
+    let cell = gridCell(from.z) * gridSide + gridCell(from.x);
+    const cells: CityPoint[] = [];
+    while (cell !== start) {
+      const next = near(cell).reduce((best, item) => (steps[item] >= 0 && steps[item] < steps[best] ? item : best), cell);
+      if (next === cell) break;
+      cells.push(point((cell = next)));
+    }
+    cells.push(goal);
+    // Keep only the corners: from each one, walk to the farthest point in plain sight.
+    const route: CityPoint[] = [];
+    for (let i = 0, at = from; i < cells.length; i++) {
+      let far = i;
+      for (let j = i + 1; j < cells.length; j++) if (clearPath(at, cells[j])) far = j;
+      route.push((at = cells[far]));
+      i = far;
+    }
+    return route;
+  };
 }
 export function nearestDoor(position: CityPoint): CityBuilding | null {
   let nearest: CityBuilding | null = null,

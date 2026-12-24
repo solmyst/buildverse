@@ -25,14 +25,14 @@ import {
 } from "lucide-react";
 import {
   cityBuildings,
-  cityMissions,
+  guideTopics,
   cityRoute,
   doorPoint,
   parseCityRoute,
   type CityRoute,
 } from "@/lib/city-layout";
 import { labProjects, personal, projects } from "@/lib/data";
-import { nextProject } from "@/lib/city-content";
+import { guideStop } from "@/lib/city-content";
 import type { createCity, CitySnapshot } from "./engine";
 import DiscoveryJournal from "./discovery-journal";
 import { isDiscovery, restoreDiscoveries, advanceSecret, type DiscoveryId } from "@/lib/city-discoveries";
@@ -52,6 +52,7 @@ import Story from "./story";
 import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
 import PhotoMode from "./photo-mode";
+import Guide from "./guide";
 import { filmShots } from "@/lib/city-film";
 import { filmBus } from "@/lib/film-bus";
 const initialSnapshot: CitySnapshot = {
@@ -67,8 +68,6 @@ const initialSnapshot: CitySnapshot = {
 const visitKey = "anush-buildverse-city-addresses";
 // Addresses discovered to reach each Hire Level star.
 const hireSteps = [1, 3, 6, 9, 12];
-const buildingName = (id: string) =>
-  cityBuildings.find((building) => building.id === id)?.name ?? id;
 const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
 const Showcase = dynamic(() => import("./showcase"));
@@ -85,6 +84,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     exit: () => void;
     play: () => void;
     photo: () => void;
+    walkThere: () => void;
+    nextStop: () => void;
   }>({
     activity: () => {},
     enter: () => {},
@@ -93,6 +94,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     exit: () => {},
     play: () => {},
     photo: () => {},
+    walkThere: () => {},
+    nextStop: () => {},
   });
   const filmRef = useRef(film);
   filmRef.current = film;
@@ -139,13 +142,48 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   } | null>(null);
   const announce = (title: string, sub: string, stars?: number) =>
     setBanner({ id: Date.now(), title, sub, stars });
-  const [mission, setMission] = useState<{ index: number; stop: number } | null>(
-    null,
-  );
+  // The guide always has one stop picked, so there is always a next thing to look at.
+  const [guide, setGuide] = useState({ topic: guideTopics[0], stop: guideTopics[0].stops[0] });
+  const [guideOpen, setGuideOpen] = useState(true);
+  const guideOpenedAt = useRef(initialSnapshot.position);
+  const pins = useRef<HTMLDivElement>(null);
+  function openGuide(open: boolean) {
+    guideOpenedAt.current = snapshot.position;
+    setGuideOpen(open);
+  }
+  function pickTopic(id: string) {
+    const topic = guideTopics.find((item) => item.id === id)!;
+    setGuide({ topic, stop: topic.stops.find((stop) => !visited.includes(stop)) ?? topic.stops[0] });
+  }
+  // After a visit: the next unseen stop of this interest, then of any other.
+  function advanceGuide(seen: string[]) {
+    setGuide((current) => {
+      if (!seen.includes(current.stop)) return current;
+      const { topic, stop } = current, at = topic.stops.indexOf(stop);
+      const order = [...topic.stops.slice(at + 1), ...topic.stops.slice(0, at)];
+      const next = order.find((id) => !seen.includes(id));
+      if (next) return { topic, stop: next };
+      const other = guideTopics.find((item) => item.stops.some((id) => !seen.includes(id)));
+      return other ? { topic: other, stop: other.stops.find((id) => !seen.includes(id))! } : { topic, stop: order[0] };
+    });
+  }
+  // What a project studio offers next: the guide's stop, or nothing once every address is seen.
+  const upNext = visited.length < cityBuildings.length
+    ? guide.stop !== route?.id ? guide.stop : guide.topic.stops[(guide.topic.stops.indexOf(guide.stop) + 1) % guide.topic.stops.length]
+    : null;
+  function nextStop() {
+    setGuide(({ topic, stop }) => ({ topic, stop: topic.stops[(topic.stops.indexOf(stop) + 1) % topic.stops.length] }));
+  }
+  function walkThere() {
+    if (!guideShown) return;
+    if (snapshot.escorted) { engine.current?.escort(false); return; }
+    setPaused(false);
+    if (snapshot.mode !== "street") goWalking();
+    engine.current?.escort(true);
+  }
   const active =
     cityBuildings.find((building) => building.id === route?.id) ?? null;
   const floor = route?.floor ?? 0;
-  const upNext = active && nextProject(active.id);
   const driveOpen = active?.id === "experience" && floor === 1;
   const studioOpen = active?.kind === "experience" || active?.kind === "project" || active?.kind === "lab";
   function updateRoute(next: CityRoute | null, replace = false) {
@@ -167,6 +205,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     const entering = routeRef.current?.id !== id;
     updateRoute({ id, floor: level, reading: reading || unavailable || entering });
     setEnterVersion((current) => current + 1);
+    advanceGuide([...visited, id]);
     if (
       !visited.includes(id) &&
       hireLevel(visited.length + 1) > hireLevel(visited.length)
@@ -209,6 +248,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setReturnChapter(null);
     setPlace(null);
     setTravel("walk");
+    guideOpenedAt.current = snapshot.position;
+    setGuideOpen(true);
     updateRoute(null, true);
     if (unavailable) setDirectory(true);
     else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
@@ -226,7 +267,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function leaveStory(){
     setPlace(null);
     setTravel("walk");
-    setMission(current=>current??{index:0,stop:0});
     setBanner(null);
     setResumePaused(false);
     updateRoute(null);
@@ -244,9 +284,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   }
   function goWalking() {
     setPlace(null);
-    if (!mission) {
-      setMission({ index: 0, stop: 0 });
-    }
     setHelp(false);
     setTravel("walk");
     updateRoute(null);
@@ -274,6 +311,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() === "x") setXray((value) => !value);
       if (event.key.toLowerCase() === "p") actions.current.photo();
+      if (event.key.toLowerCase() === "t") actions.current.walkThere();
+      if (event.key.toLowerCase() === "n") actions.current.nextStop();
       if (document.querySelector(".story")) return;
       const result = advanceSecret(progress, event.key); progress = result.progress;
       if (result.unlocked) actions.current.discover("konami");
@@ -316,6 +355,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     exit: goWalking,
     play: startJourney,
     photo: togglePhoto,
+    walkThere,
+    nextStop,
   };
   useEffect(() => {
     let firstLoad = true;
@@ -341,10 +382,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       }
     };
     synchronize();
-    if (window.location.hash === "#city") {
-      setTravel("walk");
-      setMission({ index: 0, stop: 0 });
-    }
+    if (window.location.hash === "#city") setTravel("walk");
     window.addEventListener("hashchange", synchronize);
     window.addEventListener("popstate", synchronize);
     try {
@@ -417,7 +455,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
   }, [film, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
-  const pendingFilmLook = useRef(false);
   const wasFilm = useRef(false);
   useEffect(() => {
     if (!ready) return;
@@ -429,21 +466,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     }
     if (wasFilm.current) {
       wasFilm.current = false;
-      pendingFilmLook.current = location.hash === "#city" && matchMedia("(pointer: fine)").matches;
       engine.current?.film(null);
       setTravel("walk");
-      setMission({ index: 0, stop: 0 });
     }
   }, [ready, film]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (film || !pendingFilmLook.current) return;
-    if (route || tour !== null || location.hash !== "#city") {
-      pendingFilmLook.current = false;
-    } else if (travel === "walk" && !titleScreen) {
-      pendingFilmLook.current = false;
-      if (navigator.userActivation?.isActive && !document.pointerLockElement) engine.current?.toggleLook();
-    }
-  }, [film, route, tour, travel, titleScreen]);
   useEffect(() => {
     if (ready && activityRequest) engine.current?.startActivity(activityRequest.id);
   }, [ready, activityRequest]);
@@ -473,40 +499,18 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     const timer = setTimeout(() => setBanner(null), 3600);
     return () => clearTimeout(timer);
   }, [banner]);
-  const currentMission =
-    mission && mission.index < cityMissions.length
-      ? cityMissions[mission.index]
-      : null;
-  const waypoint =
-    currentMission && mission ? doorPoint(currentMission.stops[mission.stop]) : null;
-  const suited=!!(snapshot.gear?.hunt||snapshot.gear?.suit);
-  const waypointDistance = !suited && waypoint
-    ? Math.hypot(snapshot.position.x - waypoint.x, snapshot.position.z - waypoint.z)
-    : Infinity;
+  const suited = !!(snapshot.gear?.hunt || snapshot.gear?.suit);
+  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !suited
+    && (snapshot.mode === "street" || snapshot.mode === "overview");
+  const door = doorPoint(guide.stop)!;
+  const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
+  useEffect(() => { engine.current?.setGuide(guideShown ? guide.stop : null); }, [guideShown, guide.stop]);
+  useEffect(() => { engine.current?.setPins(guideShown ? pins.current : null); }, [guideShown, guide, snapshot.mode]);
+  // Once the visitor is on their way the guide folds up and leaves the view free.
   useEffect(() => {
-    engine.current?.setCheckpoint(route || suited ? null : waypoint);
-  }, [ready, route, suited, waypoint?.x, waypoint?.z]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Fires once each time the visitor arrives at the current waypoint.
-  useEffect(() => {
-    if (tour!==null || snapshot.mode!=="street" || snapshot.activity || !currentMission || !mission || waypointDistance > 3.4) return;
-    const next = mission.stop + 1;
-    if (next < currentMission.stops.length) {
-      setMission({ index: mission.index, stop: next });
-      announce(
-        "Checkpoint",
-        `${next}/${currentMission.stops.length} · next: ${buildingName(currentMission.stops[next])}`,
-      );
-    } else {
-      setMission({ index: mission.index + 1, stop: 0 });
-      const upcoming = cityMissions[mission.index + 1];
-      announce(
-        "Trail complete",
-        upcoming
-          ? `${currentMission.title} · Next stop · ${upcoming.title}`
-          : `${currentMission.title} · Both trails complete`,
-      );
-    }
-  }, [tour, snapshot.mode, waypointDistance < 3.4]); // eslint-disable-line react-hooks/exhaustive-deps
+    const from = guideOpenedAt.current;
+    if (guideOpen && snapshot.mode === "street" && (snapshot.escorted || Math.hypot(snapshot.position.x - from.x, snapshot.position.z - from.z) > 3)) setGuideOpen(false);
+  }, [guideOpen, snapshot.mode, snapshot.escorted, snapshot.position.x, snapshot.position.z]);
   useEffect(() => { engine.current?.setLiving(living); }, [ready, living]);
   useEffect(() => { engine.current?.setXray(xray); }, [ready, xray]);
   useEffect(() => {
@@ -534,7 +538,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         className="city-canvas"
         tabIndex={0}
         role="application"
-        aria-label="Buildverse City. Click to capture the mouse, move to look around, Escape to release, scroll to zoom, use W A S D or arrow keys to walk, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
+        aria-label="Buildverse City. Click to capture the mouse, move to look around, Escape to release, scroll to zoom, use W A S D or arrow keys to walk, T to be walked to the guide’s next stop, N for another stop, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
       />
       {!ready && !unavailable && (
         <div className="city-loading" role="status">
@@ -844,28 +848,28 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         active={active?.id ?? null}
         car={snapshot.car}
         driving={snapshot.driving}
-        waypoint={snapshot.gear?.target ?? (route || suited ? null : waypoint)}
+        waypoint={snapshot.gear?.target ?? (guideShown ? door : null)}
         onOpen={() => setDirectory(true)}
       />
       {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
         <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
-      {!suited && currentMission && mission && !snapshot.activity && !titleScreen && !route && (
-        <div className="city-objective" role="status">
-          <small>
-            MISSION {mission.index + 1}/{cityMissions.length}
-          </small>
-          <strong>{currentMission.title}</strong>
-          <p>
-            Go to <b>{buildingName(currentMission.stops[mission.stop])}</b>
-            <span>{Math.round(waypointDistance)}m</span>
-          </p>
-          <i
-            style={{
-              width: `${(mission.stop / currentMission.stops.length) * 100}%`,
-            }}
-          />
+      {guideShown && <>
+        <div className="city-pins" ref={pins}>
+          {guide.topic.stops.map((id) => {
+            const { name, what } = guideStop(id);
+            return (
+              <button type="button" key={id} data-id={id} className={id === guide.stop ? "is-target" : ""} aria-label={`${name}: ${what}`}
+                onClick={() => { setGuide({ ...guide, stop: id }); openGuide(true); }}>
+                <strong>{name}</strong>
+                <span>{id === guide.stop && snapshot.mode === "street" ? `${metres} m` : what}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+        <Guide topic={guide.topic} stop={guide.stop} open={guideOpen} metres={metres} walking={!!snapshot.escorted} visited={visited}
+          onTopic={pickTopic} onStop={(stop) => setGuide({ ...guide, stop })} onOpen={openGuide}
+          onWalk={walkThere} onVisit={() => visit(guide.stop, 0, true)} />
+      </>}
       {(!snapshot.activity || snapshot.activity.manual) && (snapshot.mode === "street" || snapshot.mode === "room") && (
         <DirectionPad onMove={(point) => engine.current?.setMovement(point)} />
       )}
@@ -1019,13 +1023,13 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           onFloor={next=>visit("experience",next,true)}/>
       ) : active?.id==="interview-ace" ? (
         <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
-          next={upNext?.name} onNext={() => upNext && visit(upNext.id, 0, true)}/>
+          next={upNext ? guideStop(upNext).name : undefined} onNext={() => upNext && visit(upNext, 0, true)}/>
       ) : studioOpen && active && (
         <Showcase key={active.id+floor} id={active.id} floor={floor} onExit={exitStudio}
           onStory={returnChapter!==null ? closeDossier : undefined}
           onFloor={next=>visit(active.id,next,true)}
-          next={upNext?.name}
-          onNext={() => upNext ? visit(upNext.id, 0, true) : (exitStudio(), setHire(true))}/>
+          next={upNext ? guideStop(upNext).name : undefined}
+          onNext={() => upNext ? visit(upNext, 0, true) : (exitStudio(), setHire(true))}/>
       )}
       {photo && <PhotoMode
         capture={() => engine.current?.capture() ?? Promise.resolve(null)}

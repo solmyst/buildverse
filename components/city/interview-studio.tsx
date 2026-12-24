@@ -274,7 +274,7 @@ export default function InterviewStudio({
         )}
         {next && !onStory && (
           <button className="ia-next" onClick={onNext}>
-            Next project: {next}
+            Up next: {next}
             <ChevronRight />
           </button>
         )}

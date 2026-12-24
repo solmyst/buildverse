@@ -21,7 +21,9 @@ const {
   parseCityRoute,
   cityRoute,
   driveCar, blocksDrive, carFits,
-  cityMissions,
+  guideTopics,
+  directionsTo,
+  clearPath,
   doorPoint,
   isBlocked,
   islandEdge,
@@ -179,12 +181,27 @@ test("the car accelerates, steers, respects top speed and never enters a buildin
     assert.ok(!isBlocked(car, 1.1));
   }
 });
-test("missions only visit real addresses", () => {
-  for (const mission of cityMissions) {
-    assert.ok(mission.stops.length > 0);
-    for (const stop of mission.stops) assert.ok(doorPoint(stop));
-  }
+test("the guide reaches every building and names only real ones", () => {
+  const stops = new Set(guideTopics.flatMap((topic) => topic.stops));
+  for (const stop of stops) assert.ok(doorPoint(stop), stop);
+  assert.deepEqual([...stops].sort(), cityBuildings.map((building) => building.id).sort());
   assert.equal(doorPoint("nowhere"), null);
+});
+test("walking directions lead from every door to every other without crossing a wall", () => {
+  const doors = [{ x: 0, z: 7 }, ...cityBuildings.map((building) => doorPoint(building.id))];
+  for (const building of cityBuildings) {
+    const goal = doorPoint(building.id);
+    const directions = directionsTo(goal);
+    for (const from of doors) {
+      let at = from;
+      const route = directions(from);
+      assert.deepEqual(route.at(-1), goal);
+      for (const next of route) {
+        assert.ok(clearPath(at, next), `${building.id}: wall between ${JSON.stringify(at)} and ${JSON.stringify(next)}`);
+        at = next;
+      }
+    }
+  }
 });
 
 test("traffic lanes stay on the road and keep a continuous heading", () => {

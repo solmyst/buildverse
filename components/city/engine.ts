@@ -25,6 +25,9 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import {
   cityBuildings, cityProps,islandEdge,
   moveCitizen,
+  directionsTo,
+  clearPath,
+  doorPoint,
   nearestDoor,
   driveCar, blocksDrive, carFits, vehicleGap,
   isBlocked,
@@ -52,6 +55,8 @@ export type CitySnapshot = {
   heading: number;
   sprinting: boolean;
   driving: boolean;
+  // Walking to the guide's stop by itself.
+  escorted?: boolean;
   nearCar: boolean;
   car: CarState;
   activity?: { id: ActivityId; stage: "calling" | "ready" | "riding"; passenger?: boolean; guidance?:string; manual?:boolean; speed?:number; altitude?:number; airborne?:boolean } | null;
@@ -229,6 +234,22 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   checkpoint.geometry.setAttribute("color", new THREE.BufferAttribute(columnLight, 3));
   checkpoint.visible = false;
   scene.add(checkpoint);
+  // Gold arrows on the ground from the visitor to the guide's stop.
+  const arrow = new THREE.Shape([[0, .42], [.46, -.1], [.46, -.42], [0, .1], [-.46, -.42], [-.46, -.1]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const trailGap = 1.7;
+  const trail = new THREE.InstancedMesh(
+    kit.track(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY(Math.PI)),
+    kit.track(new THREE.MeshBasicMaterial({ color: 0xffc861, transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
+    36,
+  );
+  trail.frustumCulled = false;
+  trail.visible = false;
+  scene.add(trail);
+  let guided: string | null = null, escorted = false, stuck = 0, lastStep: CityPoint = { x: 0, z: 0 };
+  let directions: ReturnType<typeof directionsTo> | null = null;
+  let path: CityPoint[] = [], pathFrom: CityPoint = { x: 0, z: 0 };
+  const arrowPose = new THREE.Object3D(), pinPoint = new THREE.Vector3();
+  let pins: HTMLElement | null = null;
   const shadow=contactMaterial(kit);
   const footShadow=shadow(scene,1.25,1.03,.12);
   shadow(heroCar.root,3.85,6.5,.024);
@@ -438,6 +459,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
       gear: gear.status(),
       mouseLook: looking(),
       mode,
+      escorted,
       activity,
       nearbyActivity: mode === "street" && !activity ? nearestActivity(position.x, position.z) : null,
       position: activity ? { x: player.position.x, z: player.position.z } : { ...position },
@@ -523,6 +545,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     if(!pressed){gear.command(cmd,position,false);return}
     if(blocked||cinematic||mode!=="street"||activity||driving||paused)return;
     if(cmd==="exit"){walk();return}
+    escorted = false;
     gear.command(cmd,position);
     if(cmd==="kestrel"||cmd==="loom"){
       jumpY=jumpSpeed=0;
@@ -538,6 +561,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
   function toggleCar() {
     if(gear.rig||gear.hunting)return;
     if (activity) return;
+    escorted = false;
     if (blocked || mode === "room" || (flight && mode !== "street")) return;
     if (flight && (driving || carDistance()<3.4)) {
       flight=null;
@@ -618,6 +642,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     keys.clear(); pad = { x: 0, z: 0 };
   }
   function startActivity(id: ActivityId) {
+    escorted = false;
     releaseLook();
     stopActivity();
     walk();
@@ -628,6 +653,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function overview() {
+    escorted = false;
     releaseLook();
     stopGear();
     stopActivity();
@@ -672,6 +698,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function inspect(id: string,chapter?:number) {
+    escorted = false;
     releaseLook();
     stopGear();
     stopActivity();
@@ -698,6 +725,7 @@ export function createCity(canvas: HTMLCanvasElement, options: Options) {
     update();
   }
   function enter(id: string, floor: number) {
+    escorted = false;
     releaseLook();
     stopGear();
     stopActivity();
@@ -829,8 +857,75 @@ void main() {
     composer?.setPixelRatio(renderer.getPixelRatio());
     shadowTime=-Infinity;
   }
+  // Moves along the path and lays the arrows on what is left of it.
+  function followPath() {
+    if (!directions) return;
+    if (path.length > 1 && Math.hypot(path[0].x - position.x, path[0].z - position.z) < .9) path.shift();
+    if (!path.length || Math.hypot(position.x - pathFrom.x, position.z - pathFrom.z) > 4 || !clearPath(position, path[0])) {
+      path = directions(position);
+      pathFrom = { ...position };
+    }
+    let count = 0, from = position, along = trailGap * 1.4 - (preference.matches ? 0 : (elapsed * 1.5) % trailGap);
+    for (const to of path) {
+      const length = Math.hypot(to.x - from.x, to.z - from.z);
+      for (; along < length && count < trail.instanceMatrix.count; along += trailGap) {
+        arrowPose.position.set(from.x + ((to.x - from.x) * along) / length, .17, from.z + ((to.z - from.z) * along) / length);
+        arrowPose.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+        arrowPose.updateMatrix();
+        trail.setMatrixAt(count++, arrowPose.matrix);
+      }
+      along -= length;
+      from = to;
+    }
+    trail.count = count;
+    trail.instanceMatrix.needsUpdate = true;
+  }
+  // Name tags are page elements, so they stay sharp and readable. The guide's stop also points the way from off screen.
+  function placePins() {
+    if (!pins || !pins.childElementCount) return;
+    const width = canvas.clientWidth, height = canvas.clientHeight, wide = width > 900;
+    const street = mode === "street";
+    const tags = (Array.from(pins.children) as HTMLElement[]).flatMap((pin) => {
+      const building = cityBuildings.find((item) => item.id === pin.dataset.id);
+      if (!building) return [];
+      const target = building.id === guided;
+      pinPoint.set(building.x, street ? 4.4 : building.floors.length * floorHeight + 3, building.z + (street ? building.depth / 2 : 0)).project(camera);
+      const behind = pinPoint.z > 1;
+      let x = (pinPoint.x * .5 + .5) * width, y = (-pinPoint.y * .5 + .5) * height, side = "";
+      let shown = !behind && x > 0 && x < width && y > (street ? 130 : 0) && y < height
+        && (!street || Math.hypot(building.x - position.x, building.z - position.z) < 34);
+      if (street && target) {
+        const left = wide ? 400 : 84, right = width - (wide ? 230 : 84);
+        if (behind) x = pinPoint.x > 0 ? -1 : width + 1;
+        side = x < left ? "left" : x > right ? "right" : "";
+        x = Math.min(right, Math.max(left, x));
+        y = behind ? height * .42 : Math.min(height * .6, Math.max(height * (wide ? .2 : .4), y));
+        shown = true;
+      }
+      return [{ pin, target, x, y, side, shown, reach: (pin.textContent ?? "").length * 2.6 + 12 }];
+    });
+    // The guide's stop takes its place first, then the nearest. A tag that would cover another rises on a stem or shrinks to a dot.
+    tags.sort((a, b) => Number(b.target) - Number(a.target) || b.y - a.y);
+    const taken: { x: number; y: number; reach: number }[] = [];
+    for (const { pin, x, y, side, reach, shown: inView } of tags) {
+      const covers = (top: number) => taken.some((other) => Math.abs(other.x - x) < other.reach + reach && Math.abs(other.y - top) < 52);
+      let lift = 0;
+      while (wide && !street && lift < 210 && covers(y - lift)) lift += 6;
+      const dot = covers(y - lift);
+      const shown = inView && !(street && dot);
+      if (shown && !dot) taken.push({ x, y: y - lift, reach });
+      pin.toggleAttribute("data-dot", dot);
+      pin.dataset.side = side;
+      pin.style.visibility = shown ? "visible" : "hidden";
+      pin.style.setProperty("--stem", `${lift}px`);
+      pin.style.transform = `translate(${x.toFixed(1)}px, ${(y - (dot ? 0 : lift)).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
   function draw() {
     if (lost || parked) return;
+    trail.visible = !!guided && mode === "street" && !activity && !cinematic && !gear.rig;
+    if (trail.visible) followPath();
+    placePins();
     viewLine.set(camera.position,controls.target);
     crowd.clearView(viewLine,mode==="street"&&!activity);
     for(const trunk of trunks){
@@ -984,6 +1079,17 @@ void main() {
         walk();
         desired.set(0,0);
       }
+      if (desired.length() || keys.has(" ")) escorted = false;
+      if (escorted && canMove && mode === "street" && guided && path.length) {
+        const door = doorPoint(guided)!, next = path[0];
+        // Half a second without progress means something new is in the way: open the door instead of pushing a wall.
+        stuck = velocity.length() > .5 && Math.hypot(position.x - lastStep.x, position.z - lastStep.z) < .01 ? stuck + delta : 0;
+        lastStep = { ...position };
+        if (stuck > .5 || Math.hypot(door.x - position.x, door.z - position.z) < .9) {
+          escorted = false;
+          options.onEnter(guided);
+        } else desired.set(next.x - position.x, next.z - position.z).normalize();
+      }
       if (desired.length() > 1) desired.normalize();
       sprinting = canMove && keys.has("shift") && desired.length() > 0.1;
       velocity.lerp(desired, 1 - Math.exp(-(desired.length() ? 12 : 16) * delta));
@@ -995,7 +1101,7 @@ void main() {
         jumpY = Math.max(0, jumpY + jumpSpeed * delta);
         if (jumpY === 0) jumpSpeed = 0;
       }
-      const pace = velocity.length() * (sprinting ? 1.8 : 1);
+      const pace = velocity.length() * (sprinting ? 1.8 : escorted ? 1.5 : 1);
       if (pace > .1 || jumpY > 0) gestureStart=-10;
       const gesture = cinematic ? (filmT-.925)*62 : elapsed-gestureStart;
       hero.animate(preference.matches ? 0 : delta, preference.matches ? 0 : pace,
@@ -1023,7 +1129,7 @@ void main() {
               active.z + active.depth / 2 - 0.7,
             ),
           };
-        } else position = moveCitizen(position, input, delta, sprinting ? 11 : 6);
+        } else position = moveCitizen(position, input, delta, sprinting ? 11 : escorted ? 9 : 6);
         // Ease the turn instead of snapping to the new heading.
         const turn = wrapAngle(Math.atan2(input.x, input.z) - player.rotation.y);
         player.rotation.y += turn * (1 - Math.exp(-14 * delta));
@@ -1048,11 +1154,11 @@ void main() {
       // Swing the camera behind the hero (or car) unless the visitor is steering it.
       const behind = wrapAngle(facing + Math.PI - azimuth);
       const reversing = driving && carState.speed < 0;
-      if (!looking() && !gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving ? Math.PI : 1.9)) {
+      if (!looking() && !gear.hunting && time - lastDrag > 1200 && !reversing && Math.abs(behind) < (driving || escorted ? Math.PI : 1.9)) {
         const offset = camera.position.clone().sub(controls.target);
         offset.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
-          behind * (1 - Math.exp(-(driving ? 4 : sprinting ? 3 : 1.6) * delta)),
+          behind * (1 - Math.exp(-(driving ? 4 : sprinting || escorted ? 3 : 1.6) * delta)),
         );
         camera.position.copy(controls.target).add(offset);
       }
@@ -1496,10 +1602,26 @@ void main() {
     recoverCar,
     suitAction,
     toggleCar,
-    setCheckpoint(point: CityPoint | null) {
-      checkpoint.visible = !!point;
-      if (point) checkpoint.position.set(point.x, 3.5, point.z);
+    // Marks one address: a column at its door and arrows on the way there.
+    setGuide(id: string | null) {
+      const door = id ? doorPoint(id) : null;
+      guided = door ? id : null;
+      directions = door && directionsTo(door);
+      path = [];
+      if (!door) escorted = false;
+      checkpoint.visible = !!door;
+      if (door) checkpoint.position.set(door.x, 3.5, door.z);
+      draw();
     },
+    // Walks to the guide's stop and opens it. Any movement key hands control back.
+    escort(value: boolean) {
+      if (value && guided && preference.matches) { options.onEnter(guided); return; }
+      escorted = value && !!guided;
+      stuck = 0;
+      if (escorted) { releaseLook(); canvas.focus({ preventScroll: true }); }
+      update();
+    },
+    setPins(root: HTMLElement | null) { pins = root; placePins(); },
     setMovement(value: CityPoint) {
       pad = value;
     },
