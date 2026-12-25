@@ -387,7 +387,7 @@ export function lanePoint(lane: TrafficLane, s: number) {
 }
 // What a visitor may be looking for, and the addresses that answer it.
 export const guideTopics = [
-  { id: "start", label: "Best work", stops: ["interview-ace", "relay-voice", "krate", "resume-tailor"] },
+  { id: "start", label: "Best work", stops: ["experience", "interview-ace", "relay-voice", "krate", "resume-tailor"] },
   { id: "ai", label: "AI products", stops: ["interview-ace", "relay-voice", "resume-tailor", "memeforge", "lab"] },
   { id: "code", label: "Engineering", stops: ["krate", "f1-dashboard", "trip-helper", "decisions", "lab"] },
   { id: "fun", label: "Fun builds", stops: ["sand-art", "ascii-camera", "memeforge", "f1-dashboard"] },

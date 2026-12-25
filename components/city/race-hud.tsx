@@ -31,6 +31,7 @@ export default function RaceHud({ race, clock, onAgain, onLeave }: {
         <strong ref={face} role="timer" aria-label="Lap time" />
         <span>Gate {Math.min(race.gate, gateCount)} / {gateCount}</span>
         <span role="status">{race.gap === null ? `Racing ${rival} · ${lapTime(race.rival)}` : <b data-ahead={race.gap < 0}>{gapText(race.gap)} on {rival}</b>}</span>
+        <span className="race-leave">Esc to leave</span>
       </> : <>
         <small>{race.record ? "New best lap" : "Lap complete"}</small>
         <strong>{lapTime(time)}</strong>

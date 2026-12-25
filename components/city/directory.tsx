@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowUpRight, Building2, Search } from "lucide-react";
 import Image from "next/image";
 import { guideStop } from "@/lib/city-content";
+import { labProjects, projects } from "@/lib/data";
 import { cityBuildings, holdsProjects } from "@/lib/city-layout";
 import { valleyPlaces } from "@/lib/valley-motion";
 import CityDialog from "./dialog";
@@ -25,7 +26,6 @@ export default function CityDirectory({
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All addresses");
-  // Projects lead because they are what most visitors came to see.
   const results = cityBuildings.filter(
     (building) =>
       (filter === "All addresses" ||
@@ -35,7 +35,14 @@ export default function CityDirectory({
       `${building.name} ${Object.values(guideStop(building.id)).join(" ")} ${building.floors.join(" ")}`
         .toLowerCase()
         .includes(query.toLowerCase()),
-  ).sort((a, b) => Number(holdsProjects(b)) - Number(holdsProjects(a)));
+  );
+  // The whole city on one page, in the order a visitor cares about.
+  const groups = [
+    { title: "Work experience", note: "4 internships", items: results.filter((item) => item.kind === "experience") },
+    { title: "Case studies", note: `${projects.length} projects`, items: results.filter((item) => item.kind === "project") },
+    { title: "The Lab", note: `${labProjects.length} smaller builds`, items: results.filter((item) => item.kind === "lab") },
+    { title: "About me", note: "", items: results.filter((item) => !["experience", "project", "lab"].includes(item.kind)) },
+  ].filter((group) => group.items.length);
   const places = onExplore && filter !== "Projects" ? valleyPlaces.filter(place => `${place.name} ${place.detail}`.toLowerCase().includes(query.toLowerCase())) : [];
   return (
     <CityDialog
@@ -47,9 +54,9 @@ export default function CityDirectory({
       <div className="directory-intro">
         <p className="city-kicker">BUILDVERSE ISLAND</p>
         <h2>
-          Projects and places
+          Everything in the city
         </h2>
-        <p>Choose a project for the full case study. Select Life & work for my education, internships and skills.</p>
+        <p>{`Four internships at Park+, ${projects.length} case studies, ${labProjects.length} smaller builds, and a bit about me.`}</p>
         <a href="https://anush.tech/" className="city-recruiter-link">Open my text portfolio ↗</a>
       </div>
       <div className="directory-controls">
@@ -76,10 +83,10 @@ export default function CityDirectory({
         </div>
       </div>
       <p className="city-directory-count" role="status">
-        {results.length + places.length} destinations
+        {results.length + places.length} places
       </p>
       <div className="directory-buildings">
-        {results.map((building) => {
+        {groups.map(({ title, note, items }) => <section key={title} aria-label={title}><h3>{title}{note && <small>{note}</small>}</h3>{items.map((building) => {
           const { name, what, line, image } = guideStop(building.id);
           return <button
             type="button"
@@ -102,7 +109,8 @@ export default function CityDirectory({
             </span>
             <ArrowUpRight size={16} />
           </button>;
-        })}
+        })}</section>)}
+        {places.length > 0 && <h3>Places to visit</h3>}
         {places.map(place => <button type="button" key={place.id} onClick={() => onExplore?.(place.id)} aria-label={`Explore ${place.name}`}><span className="directory-building-icon">✿</span><span><strong>{place.name}</strong><small>{place.detail}</small></span><ArrowUpRight size={16}/></button>)}
       </div>
       {results.length === 0 && places.length === 0 && (

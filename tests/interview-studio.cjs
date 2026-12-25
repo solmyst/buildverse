@@ -56,7 +56,7 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
         await p.locator(".city-travel-controls").waitFor();
         await p
           .locator(".city-travel-controls")
-          .getByText("Project list", { exact: true })
+          .getByText("Everything here", { exact: true })
           .click();
         await p
           .getByRole("button", { name: "Visit InterviewAce Studios" })

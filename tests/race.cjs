@@ -60,7 +60,7 @@ async function lap(page) {
     assert.equal(saved.splits.length, 8);
     await hud.getByRole("button", { name: "Race again" }).click();
     await hud.getByText(new RegExp(`your best · ${saved.time.toFixed(2)} s`)).waitFor();
-    await page.keyboard.press("f");
+    await page.keyboard.press("Escape");
     await hud.waitFor({ state: "detached" });
     await page.locator(".city-guide").waitFor();
     assert.deepEqual(errors, []);
@@ -72,7 +72,7 @@ async function lap(page) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.setDefaultTimeout(20000);
     await page.goto(base + "#city");
-    for (let stop = 0; stop < 4; stop++) {
+    for (let stop = 0; stop < 5; stop++) {
       const next = page.locator(".city-pins .is-target");
       await next.waitFor();
       await next.evaluate((pin) => pin.click()); // Tags still glide with the camera here.

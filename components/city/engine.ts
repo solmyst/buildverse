@@ -76,6 +76,7 @@ export type CitySnapshot = {
 type Options = {
   onEnter: (id: string) => void;
   onActivity: (id: ActivityId) => void;
+  onUnbuilt: () => void;
   onRead: () => void;
   onDiscover: (id: string) => void;
   onExit: () => void;
@@ -427,7 +428,15 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   const raycaster = new THREE.Raycaster();
   const actions: THREE.Object3D[]=[];
   city.traverse(obj=>{if(obj.userData.action)actions.push(obj)});
-  const directoryTargets=[...actions,...Array.from(blocks.values(),block=>block.root)];
+  // The plain housing blocks open the Unbuilt City, so from above every building answers a click.
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({visible:false}));
+  const homes=cityProps.filter(prop=>prop.id.endsWith("-housing")).map(lot=>{
+    const home=housing.clone();
+    home.position.set(lot.x,5,lot.z);home.scale.set(lot.width,10,lot.depth);
+    home.userData.action="unbuilt";home.updateMatrixWorld();
+    return home;
+  });
+  const directoryTargets=[...actions,...homes,...Array.from(blocks.values(),block=>block.root)];
   const looking=()=>document.pointerLockElement===canvas;
   let dx=0,dy=0,lastPick=-Infinity;
   let mousePress=false;
@@ -953,6 +962,7 @@ void main() {
     if (!pins || !pins.childElementCount) return;
     const width = canvas.clientWidth, height = canvas.clientHeight, wide = width > 900;
     const street = mode === "street";
+    const big = width >= 2400 ? 1.45 : width >= 1900 ? 1.2 : 1;
     const tags = (Array.from(pins.children) as HTMLElement[]).flatMap((pin) => {
       const building = cityBuildings.find((item) => item.id === pin.dataset.id);
       if (!building) return [];
@@ -970,23 +980,34 @@ void main() {
         y = behind ? height * .42 : Math.min(height * .6, Math.max(height * (wide ? .2 : .4), y));
         shown = true;
       }
-      return [{ pin, target, x, y, side, shown, reach: (pin.textContent ?? "").length * 2.6 * (width >= 2400 ? 1.45 : width >= 1900 ? 1.2 : 1) + 12 }];
+      return [{ pin, target, x, y, side, shown, reach: (pin.textContent ?? "").length * 2.6 * big + 12 }];
     });
-    // The guide's stop takes its place first, then the nearest. A tag that would cover another rises on a stem or shrinks to a dot.
+    // The guide's stop takes its place first, then the nearest. A tag that would cover another moves to the nearest free spot, with a line back to its roof, or shrinks to a dot. It stays below the message at the top.
     tags.sort((a, b) => Number(b.target) - Number(a.target) || b.y - a.y);
     const taken: { x: number; y: number; reach: number }[] = [];
+    let rank = tags.length; // A line from a far roof passes behind the nearer names.
     for (const { pin, x, y, side, reach, shown: inView } of tags) {
-      const covers = (top: number) => taken.some((other) => Math.abs(other.x - x) < other.reach + reach && Math.abs(other.y - top) < 52);
-      let lift = 0;
-      while (wide && !street && lift < 210 && covers(y - lift)) lift += 6;
-      const dot = covers(y - lift);
+      const covers = (left: number, top: number) => taken.some((other) => Math.abs(other.x - left) < other.reach + reach && Math.abs(other.y - top) < 50 * big);
+      const quiet = pin.dataset.quiet !== undefined;
+      const ceiling = 156 * big;
+      let lift = 0, lean = 0, dot = quiet || covers(x, y) || (wide && !street && y < ceiling);
+      if (dot && !quiet && wide && !street) {
+        let best = Infinity;
+        for (let rise = 0; rise <= 210 * big && y - rise > ceiling; rise += 10)
+          for (let aside = -240 * big; aside <= 240 * big; aside += 20 * big) {
+            const cost = Math.hypot(rise, aside * 1.3);
+            if (cost < best && (rise > 20 || Math.abs(aside) < reach * .8) && !covers(x + aside, y - rise)) { best = cost; lift = rise; lean = aside; dot = false; }
+          }
+      }
       const shown = inView && !(street && dot);
-      if (shown && !dot) taken.push({ x, y: y - lift, reach });
+      if (shown && !dot) taken.push({ x: x + lean, y: y - lift, reach });
       pin.toggleAttribute("data-dot", dot);
       pin.dataset.side = side;
       pin.style.visibility = shown ? "visible" : "hidden";
-      pin.style.setProperty("--stem", `${lift}px`);
-      pin.style.transform = `translate(${x.toFixed(1)}px, ${(y - (dot ? 0 : lift)).toFixed(1)}px) translate(-50%, -100%)`;
+      pin.style.setProperty("--stem", `${Math.hypot(lift, lean)}px`);
+      pin.style.setProperty("--lean", `${Math.atan2(lean, lift)}rad`);
+      pin.style.zIndex = String(rank--);
+      pin.style.transform = `translate(${(x + lean).toFixed(1)}px, ${(y - lift).toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
   function draw() {
@@ -1456,6 +1477,7 @@ void main() {
       }
       return;
     }
+    if(key==="escape"&&race){endRace();return}
     if(key==="r"&&driving&&!event.repeat&&!event.metaKey&&!event.ctrlKey){recoverCar();return}
     if(key==="g" && mode==="street" && !driving && !event.repeat && !event.metaKey && !event.ctrlKey)gestureStart=elapsed;
     if (key === "c" && !event.repeat && !event.metaKey && !event.ctrlKey && mode === "street" && !driving && !flight) {
@@ -1542,6 +1564,8 @@ void main() {
         ? "Take a seat · start activity"
         : String(target?.userData.action ?? "").startsWith("egg:")
         ? "Inspect this courtyard curiosity"
+        : target?.userData.action === "unbuilt"
+        ? "The Unbuilt City · What I chose not to build"
         : target?.userData.action === "read"
         ? "Open this floor’s dossier"
         : building
@@ -1587,6 +1611,7 @@ void main() {
       object = object.parent;
     if (String(object?.userData.action ?? "").startsWith("ride:")) options.onActivity(object!.userData.action.slice(5));
     else if (String(object?.userData.action ?? "").startsWith("egg:")) options.onDiscover(object!.userData.action.slice(4));
+    else if (object?.userData.action === "unbuilt") options.onUnbuilt();
     else if (object?.userData.action === "read") options.onRead();
     else if (object?.userData.action === "exit") options.onExit();
     else if (object?.userData.buildingId) {

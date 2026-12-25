@@ -20,6 +20,7 @@ import {
 import { projects, labProjects, experiences } from "@/lib/data";
 import { journeys, projectStops } from "@/lib/studio-scenes";
 import Demo from "./studio-demo";
+import FloorTabs, { internshipTabs } from "./floor-tabs";
 import "./showcase.css";
 
 function Journey({ id, step }: { id: string; step: number }) {
@@ -95,11 +96,6 @@ export default function Showcase({
     node.showModal();
     return () => node.close();
   }, []);
-  const floors = job
-    ? experiences.map((item) => item.role)
-    : lab
-      ? labProjects.map((item) => item.name)
-      : [];
   const labels = scene?.labels ?? [
     "The problem",
     "The experience",
@@ -153,6 +149,8 @@ export default function Showcase({
         )}
       </header>
       <div className="sc-body">
+        {!main && <FloorTabs label={job ? "My four internships" : "Builds in The Lab"} floor={floor} onFloor={onFloor}
+          tabs={job ? internshipTabs : labProjects.map((item) => [item.name])} />}
         <small>
           {job ? "Experience HQ" : lab ? "The Lab" : "Project studio"} /{" "}
           {main ? main.status : "Floor 0" + (floor + 1)}
@@ -261,36 +259,13 @@ export default function Showcase({
             </div>
           </div>
         )}
-        {!!floors.length && (
-          <nav aria-label="Floors">
-            <button
-              aria-label="Previous floor"
-              disabled={!floor}
-              onClick={() => onFloor(floor - 1)}
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <select
-              aria-label="Choose floor"
-              value={floor}
-              onChange={(e) => onFloor(Number(e.target.value))}
-            >
-              {floors.map((name, i) => (
-                <option key={name} value={i}>
-                  {i + 1} · {name}
-                </option>
-              ))}
-            </select>
-            <button
-              aria-label="Next floor"
-              disabled={floor === floors.length - 1}
-              onClick={() => onFloor(floor + 1)}
-            >
-              <ArrowRight size={18} />
-            </button>
-          </nav>
+        {job && !full && (
+          <article>
+            <h2>What I did</h2>
+            <ul>{job.achievements.map((a) => <li key={a}>{a}</li>)}</ul>
+          </article>
         )}
-        {project && !onStory && (
+        {!onStory && (
           <button className="sc-next" onClick={onNext}>
             <small>{next ? "Up next" : "That was the last one"}</small>
             {next ?? "Get in touch"}

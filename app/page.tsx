@@ -49,13 +49,14 @@ function Records({ tab }: { tab: number }) {
   if (tab === 1)
     return (
       <>
+        <p>{projects.length} case studies first, then {labProjects.length} smaller builds from The Lab.</p>
         {builds.map((p, i) => (
           <details key={p.id}>
             <summary>
               <span> {String(i + 1).padStart(2, "0")}</span>
               <div>
                 {p.name}
-                <small>{p.tagline}</small>
+                <small>{p.status} · {p.tagline}</small>
               </div>
               <ChevronRight />
             </summary>
@@ -217,7 +218,8 @@ export default function Home() {
         {personal.terminalProfile.roles[0]} <strong>×</strong>{" "}
         {personal.terminalProfile.roles[1]}
       </h2>
-      <p className="lead">My projects are buildings in a small city. Step in and open one.</p>
+      <p className="lead">My Park+ internships and {builds.length} builds live in a small city. Step in and open a building.</p>
+      <a className="proof" href="#city/experience/1/read"><span>At Park+, our team grew insurance sales from <b>5 to 60 policies a day</b>. See my part</span> <ChevronRight /></a>
       <div className="actions">
         <a href="#city">
           <Gamepad2 />

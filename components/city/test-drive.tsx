@@ -7,13 +7,12 @@ import {
   ArrowRight,
   BookOpen,
   CarFront,
-  ChevronLeft,
-  ChevronRight,
   Flag,
   Route,
   Search,
 } from "lucide-react";
 import { experiences } from "@/lib/data";
+import FloorTabs, { internshipTabs } from "./floor-tabs";
 import "./test-drive.css";
 
 const internship = experiences.find(
@@ -194,7 +193,11 @@ export default function TestDrive({
   onExit,
   onFloor,
   onStory,
+  next,
+  onNext,
 }: {
+  next?: string;
+  onNext: () => void;
   onExit: () => void;
   onFloor: (floor: number) => void;
   onStory?: () => void;
@@ -231,13 +234,14 @@ export default function TestDrive({
             <ArrowLeft />
             Back to city
           </button>
-          <span>Experience HQ　/　02</span>
+          <span>Experience</span>
           {onStory && <button onClick={onStory}>Resume tour</button>}
           <button onClick={() => setText(!text)}>
             {text ? <CarFront /> : <BookOpen />}
             {text ? "Journey view" : "Text view"}
           </button>
         </header>
+        <FloorTabs label="My four internships" tabs={internshipTabs} floor={1} onFloor={onFloor} />
         <div className="drive-heading">
           <p>
             <b>{internship.company}</b>　{internship.period}　·　
@@ -332,14 +336,8 @@ export default function TestDrive({
           </>
         )}
         <footer>
-          <button onClick={() => onFloor(0)}>
-            <ChevronLeft />
-            Previous floor
-          </button>
-          <span>Floor 2 of 4</span>
-          <button onClick={() => onFloor(2)}>
-            Next floor
-            <ChevronRight />
+          <button onClick={onNext}>
+            {next ? `Up next: ${next}` : "Get in touch"} <ArrowRight />
           </button>
         </footer>
       </div>

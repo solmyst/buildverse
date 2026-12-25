@@ -20,7 +20,7 @@ dialog.drive-room {
   background: #100f1d;
 }
 .drive-wrap {
-  width: min(1160px, 94%, 141vh);
+  width: min(1160px, 94%, 122vh);
   margin: auto;
   min-height: 100%;
   display: flex;
@@ -346,4 +346,9 @@ dialog.drive-room {
   .drive-note p {
     font-size: 14px;
   }
+}
+@media (min-width: 801px) and (max-height: 1100px) {
+  .drive-wrap { width: min(1160px, 94%, 108vh); }
+  .drive-note { min-height: 104px; padding-block: 12px; }
+  .drive-heading { margin: 12px 0; }
 }

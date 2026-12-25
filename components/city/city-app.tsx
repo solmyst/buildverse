@@ -80,6 +80,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const engine = useRef<City>();
   const actions = useRef<{
     activity: (id: ActivityId) => void;
+    unbuilt: () => void;
     enter: (id: string, floor: number, reading?: boolean) => void;
     discover: (id: string) => void;
     read: () => void;
@@ -90,6 +91,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     nextStop: () => void;
   }>({
     activity: () => {},
+    unbuilt: () => {},
     enter: () => {},
     discover: () => {},
     read: () => {},
@@ -177,6 +179,11 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const upNext = visited.length < cityBuildings.length
     ? guide.stop !== route?.id ? guide.stop : guide.topic.stops[(guide.topic.stops.indexOf(guide.stop) + 1) % guide.topic.stops.length]
     : null;
+  const upNextLabel = upNext ? `${guideStop(upNext).name} · ${guideStop(upNext).what}` : undefined;
+  function openNext() {
+    if (upNext) visit(upNext, 0, true);
+    else { exitStudio(); setHire(true); }
+  }
   function nextStop() {
     setGuide(({ topic, stop }) => ({ topic, stop: topic.stops[(topic.stops.indexOf(stop) + 1) % topic.stops.length] }));
   }
@@ -251,16 +258,13 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (routeRef.current) updateRoute({ ...routeRef.current, reading: true });
   }
   const [returnChapter,setReturnChapter]=useState<number|null>(null);
+  // Closing returns to the view the visitor came from.
   function closeDossier() {
-    if(returnChapter!==null){
-      updateRoute(null,true);
-      setResumePaused(true);
-      setTour(returnChapter);
-      setReturnChapter(null);
-      return;
-    }
-    if (routeRef.current)
-      updateRoute({ ...routeRef.current, reading: false }, true);
+    if (returnChapter === null) { exitStudio(); return; }
+    updateRoute(null, true);
+    setResumePaused(true);
+    setTour(returnChapter);
+    setReturnChapter(null);
   }
   function exitStudio() {
     setReturnChapter(null);
@@ -383,6 +387,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   actions.current = {
     discover,
     activity: launchActivity,
+    unbuilt: openUnbuilt,
     enter: visit,
     read: openDossier,
     exit: goWalking,
@@ -420,18 +425,12 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     window.addEventListener("popstate", synchronize);
     try {
       const saved = JSON.parse(sessionStorage.getItem(visitKey) ?? "[]");
-      if (Array.isArray(saved))
-        setVisited(
-          Array.from(
-            new Set(
-              saved.filter(
-                (id: unknown): id is string =>
-                  typeof id === "string" &&
-                  cityBuildings.some((building) => building.id === id),
-              ),
-            ),
-          ),
-        );
+      if (Array.isArray(saved)) {
+        const seen = Array.from(new Set(saved.filter((id: unknown): id is string =>
+          typeof id === "string" && cityBuildings.some((building) => building.id === id))));
+        setVisited(seen);
+        advanceGuide(seen);
+      }
     } catch {
       /* Optional local passport. */
     }
@@ -448,6 +447,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         const world = await createCity(canvas.current!, {
           onEnter: (id) => actions.current.enter(id, 0, true),
           onActivity: (id) => actions.current.activity(id),
+          onUnbuilt: () => actions.current.unbuilt(),
           onRead: () => actions.current.read(),
           onDiscover: (id) => actions.current.discover(id),
           onExit: () => actions.current.exit(),
@@ -536,7 +536,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
-  const pinned = snapshot.mode === "overview" ? Array.from(new Set([...cityBuildings.filter((item) => item.kind === "project").map((item) => item.id), guide.stop])) : guide.topic.stops;
+  const pinned = snapshot.mode === "overview" ? cityBuildings.map((item) => item.id) : guide.topic.stops;
   useEffect(() => { engine.current?.setGuide(guideShown ? guide.stop : null); }, [guideShown, guide.stop]);
   useEffect(() => { engine.current?.setPins(guideShown ? pins.current : null); }, [guideShown, guide, snapshot.mode]);
   // Once the visitor is on their way the guide folds up and leaves the view free.
@@ -817,12 +817,14 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         <div className="city-pins" ref={pins}>
           {pinned.map((id) => {
             const { name, what } = guideStop(id);
-            const next = id === guide.stop;
+            const next = id === guide.stop, seen = visited.includes(id);
+            // Projects and work experience carry their names; the other places are dots that answer to a pointer or the keyboard.
+            const quiet = snapshot.mode === "overview" && !next && !["project", "experience", "lab"].includes(cityBuildings.find((item) => item.id === id)!.kind);
             return (
-              <button type="button" key={id} data-id={id} className={next ? "is-target" : ""} aria-label={`${name}: ${what}`}
+              <button type="button" key={id} data-id={id} data-quiet={quiet || undefined} data-seen={seen || undefined} className={next ? "is-target" : ""} aria-label={`${name}: ${what}${seen ? ", opened" : ""}`}
                 onClick={() => { if (snapshot.mode === "overview") visit(id, 0, true); else { setGuide({ ...guide, stop: id }); openGuide(true); } }}>
-                <strong>{name}</strong>
-                <span>{!next ? what : snapshot.mode === "street" ? `${metres} m` : visited.length ? "Open next" : "Start here"}</span>
+                <strong>{name}{seen && <i aria-hidden="true"> ✓</i>}</strong>
+                <span>{!next ? what : snapshot.mode === "street" ? `${metres} m` : visited.length ? `Open next · ${what}` : `Start here · ${what}`}</span>
               </button>
             );
           })}
@@ -880,7 +882,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           </button>
           <button type="button" onClick={() => setDirectory(true)}>
             <Map size={17} />
-            <span>Project list</span>
+            <span>Everything here</span>
           </button>
         </div>
         <div className="city-interact" style={suited?{display:"none"}:undefined}>
@@ -944,8 +946,11 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       <CityDialog open={activityMenu} onClose={() => setActivityMenu(false)} label="More to do in the city" side="directory">
         <div className="city-activity-menu">
           <h2>More to do</h2>
+          <h3>How I think</h3>
           <button type="button" onClick={openUnbuilt}><strong>The Unbuilt City</strong><span>Three of my real decisions. Which option would you pick?</span></button>
+          <button type="button" onClick={() => { setActivityMenu(false); visit("decisions", 0, true); }}><strong>Decision notes</strong><span>What I chose, what I turned down and what I would change.</span></button>
           <button type="button" onClick={() => { setActivityMenu(false); startTour(); }}><strong>60-second tour</strong><span>Sit back and see the main projects.</span></button>
+          <h3>Just for fun</h3>
           <button type="button" onClick={launchRace}><strong>Race the ring road</strong><span>One timed lap through eight gates.</span></button>
           {([["kestrel", "Fly in a suit", "Find the Kestrel suit and take off."], ["loom", "Swing between buildings", "Find the Loom suit and throw a line."]] as const).map(([id, name, detail]) => (
             <button type="button" key={id} onClick={() => launchSuit(id)}><strong>{name}</strong><span>{detail}</span></button>
@@ -978,16 +983,16 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       <DiscoveryJournal open={journal} onClose={() => setJournal(false)} found={discoveries} selected={selectedDiscovery} onDiscover={discover} />
       {driveOpen ? (
         <TestDrive onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
-          onFloor={next=>visit("experience",next,true)}/>
+          onFloor={next=>visit("experience",next,true)} next={upNextLabel} onNext={openNext}/>
       ) : active?.id==="interview-ace" ? (
         <InterviewStudio onExit={exitStudio} onStory={returnChapter !== null ? closeDossier : undefined}
-          next={upNext ? guideStop(upNext).name : undefined} onNext={() => upNext && visit(upNext, 0, true)}/>
+          next={upNextLabel} onNext={openNext}/>
       ) : studioOpen && active && (
         <Showcase key={active.id+floor} id={active.id} floor={floor} onExit={exitStudio}
           onStory={returnChapter!==null ? closeDossier : undefined}
           onFloor={next=>visit(active.id,next,true)}
-          next={upNext ? guideStop(upNext).name : undefined}
-          onNext={() => upNext ? visit(upNext, 0, true) : (exitStudio(), setHire(true))}/>
+          next={upNextLabel}
+          onNext={openNext}/>
       )}
       {photo && <PhotoMode
         capture={() => engine.current?.capture() ?? Promise.resolve(null)}

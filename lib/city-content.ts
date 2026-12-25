@@ -27,7 +27,7 @@ export function nextProject(id: string): CityBuilding | null {
 // What a visitor finds at an address, in words that need no knowledge of the city.
 const guideWords: Record<string, [name: string, what: string, line: string]> = {
   lab: ["The Lab", `${labProjects.length} more builds`, `Smaller builds: ${labProjects.map((lab) => lab.name).join(", ")}.`],
-  experience: ["Experience", "My Park+ internships", "Four product internships at Park+: insurance, car discovery and growth."],
+  experience: ["Park+", "My 4 internships", "Four product internships at Park+: insurance, car discovery and growth."],
   skills: ["Skills", "Tools I use", "Product, data, design and engineering tools I work with."],
   decisions: ["Decisions", "Why I chose what", "The trade-offs behind my projects, and what I would change."],
   about: ["About me", "Who I am", "My story so far, what I am learning now and life outside work."],
