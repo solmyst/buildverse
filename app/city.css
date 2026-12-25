@@ -2349,3 +2349,71 @@ button.city-recruiter-link {
 @media(max-width:650px){.race-hud{top:112px;padding:8px 14px}.race-hud strong{font-size:32px}}
 .race-hud[data-done]{width:min(360px,calc(100vw - 24px))}
 .race-hud[data-done] span{flex-basis:100%;text-align:center;margin-bottom:6px}
+
+/* The Unbuilt City: painted on the left, paper on the right. */
+.city-comparing > :not(canvas):not(.unbuilt) { display: none !important; }
+.unbuilt { position: absolute; inset: 0; z-index: 30; color: #fff6e6; font-family: var(--font-inter), sans-serif; user-select: none; }
+.unbuilt-drag { position: absolute; inset: 0; cursor: ew-resize; touch-action: none; }
+.unbuilt-cut { position: absolute; inset: 0 auto 0 -22px; width: 44px; cursor: ew-resize; touch-action: none; outline: none; will-change: transform; }
+.unbuilt-cut::before { content: ""; position: absolute; inset: 0 auto 0 21px; width: 2px; background: #14202a; box-shadow: 0 0 0 1px #fff6e6; }
+.unbuilt-cut i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 52px; height: 52px; translate: -50% -50%; border-radius: 50%; background: #ffc861; color: #14202a; font: 700 22px/1 var(--font-inter), sans-serif; border: 3px solid #14202a; }
+.unbuilt-cut:focus-visible i { outline: 3px solid #fff; outline-offset: 3px; }
+.unbuilt :is(h2, h3) { font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.unbuilt :is(button, a):not(.unbuilt-pins button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffffff1a; color: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.unbuilt :is(button, a):not(.unbuilt-pins button):hover { background: #ffffff33; }
+.unbuilt .unbuilt-main.unbuilt-main { background: #ffc861; color: #14202a; }
+.unbuilt .unbuilt-main.unbuilt-main:hover { background: #ffd88c; }
+.unbuilt :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.unbuilt .unbuilt-close.unbuilt-close { position: absolute; top: 24px; left: 24px; background: #0d1f2be6; }
+.unbuilt kbd { font: 600 12px var(--font-jetbrains-mono), monospace; opacity: .75; }
+.unbuilt-panel { position: absolute; z-index: 3; left: 50%; bottom: 40px; translate: -50% 0; width: min(620px, calc(100vw - 48px)); padding: 24px 28px; border-radius: 14px; background: #0d1f2bf2; font-size: 16px; line-height: 1.55; }
+.unbuilt-panel.is-intro { width: min(780px, calc(100vw - 48px)); bottom: 28px; padding: 18px 26px; }
+.unbuilt-panel.is-result { left: 24px; translate: none; width: min(440px, 40vw); }
+.unbuilt-panel h2 { font-size: 32px; margin-bottom: 8px; }
+.unbuilt-panel h3 { font-size: 21px; margin-bottom: 8px; }
+.unbuilt-panel p + p { margin-top: 8px; }
+.unbuilt-panel p b { color: #ffc861; }
+.unbuilt-panel > .unbuilt-main { margin: 14px 16px 0 0; }
+.unbuilt-panel small { font-size: 13px; color: #c9d8df; }
+.unbuilt-panel > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.unbuilt-panel > div span { margin-left: auto; font-size: 14px; color: #c9d8df; }
+.unbuilt-panel.is-verdict { width: min(860px, calc(100vw - 48px)); }
+.unbuilt-panel ul { margin-top: 10px; display: grid; gap: 6px; max-height: 32vh; overflow: auto; }
+.unbuilt-panel li b { display: block; color: #ffc861; }
+.unbuilt-question { position: absolute; top: 24px; left: 50%; translate: -50% 0; width: min(640px, calc(100vw - 480px)); padding: 14px 22px; border-radius: 14px; background: #0d1f2bf2; text-align: center; pointer-events: none; }
+.unbuilt-question small { font-size: 14px; color: #ffc861; }
+.unbuilt-question h2 { font-size: 24px; margin: 2px 0; }
+.unbuilt-question p { font-size: 15px; color: #c9d8df; }
+.unbuilt-options { position: absolute; inset: auto 40px 40px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.unbuilt-option { width: min(400px, 36vw); padding: 20px 22px; border-radius: 14px; background: #0d1f2bf2; font-size: 16px; line-height: 1.5; pointer-events: auto; }
+.unbuilt-option.is-unbuilt { background: #fffdf7f5; color: #14202a; }
+.unbuilt-option small { font-size: 14px; opacity: .8; }
+.unbuilt-option h3 { font-size: 24px; margin: 2px 0 6px; }
+.unbuilt .unbuilt-option > button { margin-top: 14px; }
+.unbuilt .unbuilt-option.is-built > button { background: #ffc861; color: #14202a; }
+.unbuilt .unbuilt-option.is-unbuilt > button { background: #14202a; color: #fff6e6; }
+.unbuilt-pins[hidden] { display: none; }
+.unbuilt-pins [data-world="built"] .pin-unbuilt, .unbuilt-pins [data-world="unbuilt"] .pin-built { display: none; }
+.unbuilt-pins [data-world="unbuilt"] { background: #fffdf7; color: #14202a; }
+.unbuilt-pins [data-world="unbuilt"] span { color: #42505b; }
+.unbuilt-pins [data-world="unbuilt"]::after { border-top-color: #fffdf7; }
+.unbuilt-launch { position: absolute; right: 24px; top: 184px; z-index: 26; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffc861; color: #14202a; font-weight: 700; font-size: 15px; cursor: pointer; }
+.unbuilt-launch:hover { background: #ffd88c; }
+.unbuilt-launch:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.unbuilt-launch i, .unbuilt-link i { width: 18px; height: 18px; border-radius: 4px; border: 2px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.city-perf-open .unbuilt-launch, .city-app:has(.city-ride-hud, .race-hud) .unbuilt-launch { display: none; }
+@media (max-width: 900px) { .unbuilt-launch { display: none; } }
+
+/* Large monitors: panels keep their share of the picture instead of staying laptop-sized. */
+@media (min-width: 1900px) {
+  :is(.city-topbar, .city-guide, .city-minimap, .city-bottom-hud, .city-floor-panel, .city-title, .city-levelup, .city-hover-note, .city-activity-launch, .city-perf, .city-term, .suit-select, .suit-panel, .race-hud, .city-tour, .photo-mode, .unbuilt-launch, .unbuilt-panel, .unbuilt-question, .unbuilt-options, .unbuilt-close, .unbuilt-cut i) { zoom: var(--big); }
+  .city-app { --big: 1.18; }
+  .city-pins strong { font-size: 16px; }
+  .city-pins span { font-size: 14px; }
+}
+@media (min-width: 2400px) { .city-app { --big: 1.45; } .city-pins strong { font-size: 19px; } .city-pins span { font-size: 16px; } }
+@media (min-width: 1900px) {
+  .city-app .showcase { width: min(calc(1140px * var(--big)), 96vw); }
+  .city-app dialog:not(.city-dialog) > * { zoom: var(--big); }
+  .city-app .city-dialog { zoom: var(--big); height: calc(100dvh / var(--big) - 32px); }
+}

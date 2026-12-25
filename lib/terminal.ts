@@ -11,7 +11,7 @@ export type TermLine = {
 };
 export type TermAction =
   | { type: "visit"; id: string; floor?: number }
-  | { type: "tour" | "hire" | "night" | "day" | "xray" | "photo" | "storm" | "calm" | "perf" | "race" | "overview" | "clear" | "unhighlight" }
+  | { type: "tour" | "hire" | "night" | "day" | "xray" | "photo" | "storm" | "calm" | "perf" | "race" | "unbuilt" | "overview" | "clear" | "unhighlight" }
   | { type: "open"; href: string }
   | { type: "highlight"; ids: string[] }
   | { type: "github"; what: "repos" | "log" };
@@ -33,7 +33,7 @@ const allWork = [
 
 export const commands = [
   "help", "whoami", "ls", "cd", "cat", "skills", "stack", "neofetch", "repos", "git", "hire", "resume",
-  "contact", "tour", "night", "day", "storm", "calm", "photo", "xray", "perf", "race", "overview", "clear", "history", "jobs", "certs", "fun",
+  "contact", "tour", "night", "day", "storm", "calm", "photo", "xray", "perf", "race", "unbuilt", "overview", "clear", "history", "jobs", "certs", "fun",
 ] as const;
 
 // The newest push in a public event feed, for the "shipping now" chip.
@@ -204,6 +204,7 @@ function help(): TermResult {
     row("tour", "the 60-second autopilot tour"),
     row("hire", "how to reach me"),
     row("photo", "frame the city and save a postcard"),
+    row("unbuilt", "the options I turned down, as a second city"),
     row("race", "drive a timed lap of the ring road"),
     row("storm / calm", "call the rain, then send it away"),
     row("night / day / xray / perf", "play with the engine"),
@@ -250,6 +251,7 @@ export function runCommand(input: string, history: string[] = []): TermResult {
     case "photo": return out([say("Say cheese. Press P or Esc to put the camera away.", "ok")], { type: "photo" });
     case "xray": return out([say("Blueprint view toggled. Press X in the city to switch back.", "ok")], { type: "xray" });
     case "perf": return out([say("Engine panel toggled. It shows live draw calls, fps and the GPU.", "ok")], { type: "perf" });
+    case "unbuilt": return out([say("Cutting the island in two.", "ok")], { type: "unbuilt" });
     case "race": return out([say("Engines on. W drives, Shift boosts, R restarts.", "ok")], { type: "race" });
     case "overview": return out([say("Back to the skyline.", "ok")], { type: "overview" }, { type: "unhighlight" });
     case "clear": return out([], { type: "clear" });

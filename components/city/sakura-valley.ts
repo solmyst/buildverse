@@ -128,5 +128,5 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     }
   }
   update(0);
-  return { update, plane, boat: boats[0] };
+  return { update, plane, boat: boats[0], boats, cinema };
 }

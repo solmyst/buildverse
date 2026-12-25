@@ -19,6 +19,10 @@ story: the problem and outcome, the engineering, and the decisions.
 - **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
 - **Project guide:** visitors pick an interest, see what each building holds, and
   are walked there along gold arrows. After each visit it suggests the next stop.
+- **The Unbuilt City:** drag a cut across the island to compare the real city with
+  a paper model of the options I turned down. Visitors make nine recorded project
+  decisions themselves, then read what I chose and why. Opens at `#city/unbuilt`;
+  the right-hand side is imagined and labelled that way.
 - **Ring road race:** a timed lap through eight gates against a pace car, then
   against a ghost of your own best lap, saved in the browser.
 - **Directory:** a searchable list of every address, projects first. It also

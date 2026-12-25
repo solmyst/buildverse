@@ -228,6 +228,10 @@ export default function Home() {
           60-second tour <ChevronRight />
         </a>
       </div>
+      <a className="unbuilt-link" href="#city/unbuilt">
+        <i aria-hidden="true" />
+        New: walk the city I decided not to build
+      </a>
       <GithubPulse />
     </>
   );

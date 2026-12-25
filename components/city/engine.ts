@@ -42,6 +42,8 @@ import { buildGardens } from "./gardens";
 import { createCharacter, heroLook } from "./characters";
 import { createCrowd } from "./crowd";
 import { createFireworks } from "./fireworks";
+import { createUnbuiltCity } from "./unbuilt-city";
+import { unbuiltStops } from "@/lib/unbuilt";
 import { createRaceTrack } from "./race-track";
 import { advanceRace, createRace, gatePose, gridPose, isRecord, loadLap, saveLap, type Lap, type Race } from "@/lib/race";
 import { buildBoulevard,plantPalm } from "./boulevard";
@@ -221,7 +223,11 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   createArrivalStreet(city, kit);
   buildBoulevard(city, kit);
   await breathe();
-  const crowd = await createCrowd(city, kit, breathe);
+  // People and traffic: the only things missing from the city that was never built.
+  const life = new THREE.Group();
+  life.userData.batch = "skip";
+  city.add(life);
+  const crowd = await createCrowd(life, kit, breathe);
   await breathe();
   const heroCar = createHeroCar(kit);
   city.add(heroCar.root);
@@ -327,7 +333,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     lastDrag = -Infinity;
   player.position.set(position.x, groundY, position.z);
   await breathe();
-  const traffic = createTraffic(city, kit);
+  const traffic = createTraffic(life, kit);
   const sky = createSky(scene, kit);
   const construction = createConstruction(city, kit);
   await breathe();
@@ -345,6 +351,8 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   const batched = await kit.batchGently(city, breathe);
   await breathe();
   const clearSightline=loadCityModels(scene,kit);
+  await breathe();
+  const unbuilt = createUnbuiltCity(scene, kit, [life, player, heroCar.root, sakuraValley.plane, ...sakuraValley.boats, ...unbuiltStops.map(({ id }) => blocks.get(id)!.root)]);
   const gl = renderer.getContext(), gpuInfo = gl.getExtension("WEBGL_debug_renderer_info");
   // "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, …)" reads as "Apple M2".
   const gpu = String(gl.getParameter(gpuInfo ? gpuInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
@@ -412,7 +420,9 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
   let cinematic=false,filmT=0,gestureStart=-10;
   let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
-  const still = () => blocked && !cinematic;
+  // The unbuilt city: which stop is compared (null for the whole island), and where the picture is cut.
+  let comparing: { id: string | null } | null = null, split = 1, splitGoal = 1, splitHeld = false, cut: HTMLElement | null = null;
+  const still = () => blocked && !cinematic && !comparing;
   let flight: { position: THREE.Vector3; target: THREE.Vector3; startPosition: THREE.Vector3; startTarget: THREE.Vector3; elapsed: number; duration: number; lift: number } | null = null;
   const raycaster = new THREE.Raycaster();
   const actions: THREE.Object3D[]=[];
@@ -960,7 +970,7 @@ void main() {
         y = behind ? height * .42 : Math.min(height * .6, Math.max(height * (wide ? .2 : .4), y));
         shown = true;
       }
-      return [{ pin, target, x, y, side, shown, reach: (pin.textContent ?? "").length * 2.6 + 12 }];
+      return [{ pin, target, x, y, side, shown, reach: (pin.textContent ?? "").length * 2.6 * (width >= 2400 ? 1.45 : width >= 1900 ? 1.2 : 1) + 12 }];
     });
     // The guide's stop takes its place first, then the nearest. A tag that would cover another rises on a stem or shrinks to a dot.
     tags.sort((a, b) => Number(b.target) - Number(a.target) || b.y - a.y);
@@ -973,6 +983,7 @@ void main() {
       const shown = inView && !(street && dot);
       if (shown && !dot) taken.push({ x, y: y - lift, reach });
       pin.toggleAttribute("data-dot", dot);
+      if (comparing) pin.dataset.world = x < split * width ? "built" : "unbuilt";
       pin.dataset.side = side;
       pin.style.visibility = shown ? "visible" : "hidden";
       pin.style.setProperty("--stem", `${lift}px`);
@@ -1004,11 +1015,67 @@ void main() {
       shadowTime=now;
     }
     renderer.info.reset();
-    if (xray) {
+    if (comparing) drawBoth();
+    else if (xray) {
       applyXray();
       renderer.render(scene, camera);
     } else if (inked()) effects().render();
     else renderer.render(scene, camera);
+  }
+  // One camera, two cities: each is drawn only on its own side of the cut.
+  function drawBoth() {
+    const width = canvas.clientWidth, height = canvas.clientHeight, edge = Math.round(split * width);
+    if (cut) cut.style.transform = `translateX(${edge}px)`;
+    renderer.setScissorTest(true);
+    if (edge > 0) {
+      renderer.setScissor(0, 0, edge, height);
+      renderer.render(scene, camera);
+    }
+    if (edge < width) {
+      renderer.setScissor(edge, 0, width - edge, height);
+      unbuilt.render(renderer, camera, [ambient, sun]);
+    }
+    renderer.setScissorTest(false);
+  }
+  // Looks at one front door. Whatever stands between it and the camera steps aside, in both cities.
+  function compareView(id: string) {
+    const building = cityBuildings.find((item) => item.id === id)!;
+    const target = new THREE.Vector3(building.x, 5, building.z), across = .42, towards = .91;
+    for (const [object, x, z] of [...standing(), [sakuraValley.cinema, -23, 34] as const])
+      object.visible = (x - building.x) * across + (z - building.z) * towards < 6;
+    setFlight(new THREE.Vector3(across * 22, 9.5, towards * 22).add(target), target);
+  }
+  function clearAside() {
+    for (const [object] of standing()) object.visible = true;
+    sakuraValley.cinema.visible = true;
+  }
+  function standing() {
+    return cityBuildings.flatMap(({ id, x, z }) => [blocks.get(id)!.root, unbuilt.models.get(id)].flatMap((object) => (object ? [[object, x, z] as const] : [])));
+  }
+  // Opens the comparison at one stop or over the whole island; undefined closes it.
+  function compare(id?: string | null) {
+    if (id === undefined) {
+      if (!comparing) return;
+      comparing = null;
+      clearAside();
+      overview();
+      return;
+    }
+    if (!comparing) {
+      overview();
+      unbuilt.prepare();
+      split = splitGoal = 1;
+    }
+    comparing = { id };
+    clearAside();
+    if (id) compareView(id);
+    else {
+      // A little lower in the frame than usual: the panel sits under the island.
+      const target = new THREE.Vector3(7, 0, 8.5);
+      setFlight(overviewPosition().add(target), target);
+    }
+    unbuilt.refresh();
+    update();
   }
   const pacer = createFramePacer();
   const intervals = new Float32Array(120);
@@ -1300,6 +1367,7 @@ void main() {
     controls.autoRotate = preview && !preference.matches;
     if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
     if (mode === "street" && !flight && !activity && !cinematic) avoidWalls(delta);
+    if (comparing) split += (splitGoal - split) * (1 - Math.exp(-delta * (splitHeld ? 30 : 3.2)));
     fireworks.update(delta, renderer.domElement.height, camera);
     draw();
     frames++;
@@ -1334,7 +1402,7 @@ void main() {
   }
   controls.addEventListener("change", drawOnControlChange);
   function overviewPosition() {
-    return new THREE.Vector3(81, 102, 94).multiplyScalar(Math.max(1, 1.25 / camera.aspect));
+    return new THREE.Vector3(81, 102, 94).multiplyScalar(Math.max(.92, 1.25 / camera.aspect));
   }
   const resize = new ResizeObserver(() => {
     const rect = canvas.getBoundingClientRect();
@@ -1343,7 +1411,7 @@ void main() {
     camera.updateProjectionMatrix();
     renderer.setSize(rect.width, rect.height, false);
     composer?.setSize(rect.width, rect.height);
-    if (mode === "overview") {
+    if (mode === "overview" && !comparing) {
       controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
       if (flight) flight.position.copy(overviewPosition());
       else {
@@ -1672,6 +1740,14 @@ void main() {
     recoverCar,
     startRace,
     endRace,
+    compare,
+    // held: the visitor is dragging, so the cut keeps up with the hand.
+    setSplit(value: number, held = false) {
+      splitGoal = THREE.MathUtils.clamp(value, 0, 1);
+      splitHeld = held;
+      if (preference.matches || paused) { split = splitGoal; draw(); }
+    },
+    setCut(line: HTMLElement | null) { cut = line; },
     raceClock: () => race?.clock ?? null,
     celebrate,
     suitAction,
@@ -1776,6 +1852,7 @@ void main() {
       kit.dispose();
       environment?.dispose();
       sun.dispose();
+      unbuilt.dispose();
       dropEffects();
       renderer.dispose();
     },

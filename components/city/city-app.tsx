@@ -40,6 +40,7 @@ import CityDirectory from "./directory";
 import CityDialog from "./dialog";
 import { activities, type ActivityId } from "@/lib/city-activities";
 import RaceHud from "./race-hud";
+import Unbuilt from "./unbuilt";
 import dynamic from "next/dynamic";
 import Dossier from "./dossier";
 import SuitHud from "./suit-hud";
@@ -129,6 +130,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const [hire, setHire] = useState(false);
   const [copied, setCopied] = useState(false);
   const perfStats = useCallback(() => engine.current?.stats(), []);
+  // The unbuilt city has its own address, so it can be shared.
+  const [compare, setCompare] = useState(false);
+  const compareRef = useRef(false);
+  compareRef.current = compare;
   const raceClock = useCallback(() => engine.current?.raceClock() ?? null, []);
   const perfBatching = useCallback((value: boolean) => engine.current?.setBatching(value), []);
   const tier = snapshot.quality?.tier;
@@ -190,6 +195,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const studioOpen = active?.kind === "experience" || active?.kind === "project" || active?.kind === "lab";
   function updateRoute(next: CityRoute | null, replace = false) {
     setTour(null);
+    setCompare(false);
     routeRef.current = next;
     setRoute(next);
     const url = next ? cityRoute(next) : "#city";
@@ -274,6 +280,16 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     updateRoute(null);
     engine.current?.overview();
   }
+  function openUnbuilt() {
+    setActivityMenu(false); setTerminal(false); setBanner(null); setPaused(false); setXray(false); setPerf(false);
+    goOverview();
+    window.history.pushState(null, "", "#city/unbuilt");
+    setCompare(true);
+  }
+  const leaveUnbuilt = useCallback(() => {
+    window.history.replaceState(null, "", "#city");
+    setCompare(false);
+  }, []);
   function launchRace() {
     setActivityMenu(false); setPaused(false); goWalking(); setBanner(null);
     // A closing dialog hands focus back to its button first; the wheel needs it after that.
@@ -323,7 +339,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     const handler = (event: KeyboardEvent) => {
       if (filmRef.current) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setTerminal((value) => !value); return; }
-      if (event.repeat || (event.target as HTMLElement)?.closest("input,textarea,dialog,[contenteditable=true]")) return;
+      if (compareRef.current || event.repeat || (event.target as HTMLElement)?.closest("input,textarea,dialog,[contenteditable=true]")) return;
       if (event.key === "/") { event.preventDefault(); setTerminal(true); return; }
       if (event.key === "~" || event.key === "`") setPerf((value) => !value);
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -359,6 +375,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       case "storm": setSky("storm"); break;
       case "calm": setSky(snapshot.weatherMode === "storm" ? "auto" : "clear"); break;
       case "perf": setPerf((value) => !value); break;
+      case "unbuilt": openUnbuilt(); break;
       case "race": setTerminal(false); launchRace(); break;
       case "overview": if (routeRef.current) goOverview(); break;
       case "highlight": world?.setHighlight(action.ids); break;
@@ -382,6 +399,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     const synchronize = () => {
       setReturnChapter(null);
       setTour(window.location.hash==="#city/story"?0:null);
+      setCompare(window.location.hash === "#city/unbuilt");
       setPlace(null);
       let next = parseCityRoute(window.location.hash);
       // A shared floor link lands on the story, not on an empty room.
@@ -468,10 +486,11 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (film) { setDirectory(false); setPhoto(false); }
   }, [unavailable, film]);
   useEffect(() => { engine.current?.setParked(parked); }, [ready, parked]);
-  const titleScreen = help && !route;
+  const titleScreen = help && !route && !compare;
+  const comparing = compare && ready && !unavailable && !film && !parked;
   useEffect(() => {
-    engine.current?.setBlocked(film || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
-  }, [film, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
+    engine.current?.setBlocked(film || comparing || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
+  }, [film, comparing, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
   const wasFilm = useRef(false);
   useEffect(() => {
@@ -518,12 +537,13 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     return () => clearTimeout(timer);
   }, [banner]);
   const suited = !!(snapshot.gear?.hunt || snapshot.gear?.suit);
-  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !snapshot.race && !suited
+  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !snapshot.race && !suited && !comparing
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
   useEffect(() => { engine.current?.setGuide(guideShown ? guide.stop : null); }, [guideShown, guide.stop]);
-  useEffect(() => { engine.current?.setPins(guideShown ? pins.current : null); }, [guideShown, guide, snapshot.mode]);
+  // While the unbuilt city is open, it owns the tags.
+  useEffect(() => { if (!comparing) engine.current?.setPins(guideShown ? pins.current : null); }, [comparing, guideShown, guide, snapshot.mode]);
   // Once the visitor is on their way the guide folds up and leaves the view free.
   useEffect(() => {
     const from = guideOpenedAt.current;
@@ -545,7 +565,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   return (
     <main
       id="main-content"
-      className={`city-app ${film ? "city-film" : ""} ${parked ? "city-parked" : ""} ${perf ? "city-perf-open" : ""} ${photo ? "city-photo" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
+      className={`city-app ${film ? "city-film" : ""} ${parked ? "city-parked" : ""} ${perf ? "city-perf-open" : ""} ${photo ? "city-photo" : ""} ${comparing ? "city-comparing" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
       tabIndex={-1}
     >
       <h1 className="sr-only">
@@ -871,6 +891,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       />
       {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
         <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
+      {comparing && <Unbuilt city={engine.current!} onLeave={leaveUnbuilt} onRead={(id) => visit(id, 0, true)} />}
       {guideShown && <>
         <div className="city-pins" ref={pins}>
           {guide.topic.stops.map((id) => {
@@ -986,6 +1007,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           <p>ADDRESSES · {discoveries.length}/4 SECRETS</p>
         </button>
       </footer>
+      {guideShown && <button className="unbuilt-launch" type="button" onClick={openUnbuilt}><i aria-hidden="true" />The Unbuilt City</button>}
       {snapshot.mode !== "room" && <button className="city-activity-launch" type="button" onClick={() => setActivityMenu(true)}>✳ Things to do</button>}
       {snapshot.nearbyActivity && !snapshot.activity && !titleScreen && !route && (
         <button className="city-activity-nearby" type="button" onClick={() => { launchActivity(snapshot.nearbyActivity!); }}>
@@ -1018,6 +1040,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           <small>AFTER HOURS / MAKE YOURSELF AT HOME</small>
           <h2>A city you can live in.</h2>
           <p>Fly from the west runway or steer a boat from the east pier. Both also offer sightseeing rides.</p>
+          <button type="button" onClick={openUnbuilt}><strong>The Unbuilt City ↗</strong><span>Cut the island in two and see the options I turned down. Would you have made the same calls?</span></button>
           <button type="button" onClick={launchRace}><strong>Race the ring road ↗</strong><span>One timed lap through eight gates. Beat the pace car, then your own ghost.</span></button>
           {activities.map(item => <button type="button" key={item.id} onClick={() => {
             launchActivity(item.id);
