@@ -33,7 +33,8 @@ const url = process.env.CITY_URL || "http://127.0.0.1:3141/";
     });
     for (const mode of ["drive", "plane", "boat"]) {
       await page.goto(url + "#city");
-      await page.locator(".city-activity-launch").waitFor();
+      await page.locator(".city-hint").waitFor();
+      await page.locator(".city-travel-controls").getByText("Walk", { exact: true }).click();
       const keys = page.keyboard;
       if (mode === "drive") {
         await page.waitForTimeout(1800);
@@ -43,7 +44,7 @@ const url = process.env.CITY_URL || "http://127.0.0.1:3141/";
           .first()
           .waitFor({ timeout: 8000 });
       } else {
-        await page.locator(".city-activity-launch").click();
+        await page.locator(".city-more").click();
         await page
           .locator(".city-activity-menu button")
           .filter({ hasText: "Call the " + mode })

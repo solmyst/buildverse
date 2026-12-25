@@ -11,7 +11,6 @@ import {
   MapPin,
   ArrowUpRight,
   ChevronRight,
-  ChevronLeft,
   Volume2,
   VolumeX,
   FolderOpen,
@@ -29,7 +28,6 @@ import {
 } from "@/lib/data";
 import "./city.css";
 import "./profile.css";
-import GithubPulse from "@/components/city/github-pulse";
 import Film from "@/components/city/film";
 const City = dynamic(() => {
   // Fetched side by side: one after the other doubles the wait on a slow connection. The city reports a failure itself.
@@ -219,6 +217,7 @@ export default function Home() {
         {personal.terminalProfile.roles[0]} <strong>×</strong>{" "}
         {personal.terminalProfile.roles[1]}
       </h2>
+      <p className="lead">My projects are buildings in a small city. Step in and open one.</p>
       <div className="actions">
         <a href="#city">
           <Gamepad2 />
@@ -228,11 +227,6 @@ export default function Home() {
           60-second tour <ChevronRight />
         </a>
       </div>
-      <a className="unbuilt-link" href="#city/unbuilt">
-        <i aria-hidden="true" />
-        New: walk the city I decided not to build
-      </a>
-      <GithubPulse />
     </>
   );
   return (
@@ -305,15 +299,6 @@ export default function Home() {
             );
           })}
         </nav>
-        <div>
-          <button aria-label="Previous section" onClick={() => move(-1)}>
-            <ChevronLeft />
-          </button>
-          0{tab + 1} / 05
-          <button aria-label="Next section" onClick={() => move(1)}>
-            <ChevronRight />
-          </button>
-        </div>
       </footer>
     </main>
       )}

@@ -23,26 +23,7 @@ export default function SuitHud({
       {label}
     </button>
   );
-  if (!id)
-    return (
-      <aside className="suit-select" aria-label="Suit hunts">
-        {(["kestrel", "loom"] as const).map((key, i) => (
-          <button
-            key={key}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              action(key);
-            }}
-          >
-            {i + 1} · {i ? "Loom" : "Kestrel"}
-            <small>
-              {g.unlocked.includes(key) ? "Equip" : "Find"} ·{" "}
-              {i ? "Swing" : "Fly"}
-            </small>
-          </button>
-        ))}
-      </aside>
-    );
+  if (!id) return null;
   return (
     <aside
       className="city-objective suit-panel"

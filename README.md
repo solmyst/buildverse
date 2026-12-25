@@ -5,7 +5,7 @@ procedurally modelled 3D island city, and every floor tells one part of its
 story: the problem and outcome, the engineering, and the decisions.
 
 **Live:** [buildverse.anush.tech](https://buildverse.anush.tech) ·
-**Short on time?** Press *Watch the 60-second autopilot tour* on the title screen.
+**Short on time?** Press *60-second tour* on the first screen.
 
 ![Buildverse City share card](https://buildverse.anush.tech/og.png)
 
@@ -17,11 +17,14 @@ story: the problem and outcome, the engineering, and the decisions.
 - **Terminal:** press <kbd>/</kbd> (or <kbd>Cmd/Ctrl+K</kbd>) for a command line over the city. `ls`, `cat krate`, `cd krate`, `skills react` (lights up the buildings that prove a skill), `repos` and `git log` (live from the GitHub API), `hire`. Every answer is also clickable, so no typing is needed.
 - **The Lab:** one more building for six builds outside the case studies, written from each repository's own README, limits included: Daykit (56 private browser tools, live), Meetingport (hand-sign effects for video calls), AI Chat Analyzer, TruthGraph AI (explainable claim verification), Context OS and Synapse.
 - **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
-- **Project guide:** visitors pick an interest, see what each building holds, and
+- **One clear start:** the city opens from above with one sentence, "Each building is
+  a piece of my work", and every project named on its building. Click one to open
+  it. Rides, the race, the terminal and settings wait behind *More*.
+- **Project guide (Walk):** visitors pick an interest, see what each building holds, and
   are walked there along gold arrows. After each visit it suggests the next stop.
 - **The Unbuilt City:** drag a cut across the island to compare the real city with
-  a paper model of the options I turned down. Visitors make nine recorded project
-  decisions themselves, then read what I chose and why. Opens at `#city/unbuilt`;
+  a paper model of the options I turned down. Visitors make three recorded project
+  decisions themselves (six more if they like), then read what I chose and why. Opens at `#city/unbuilt`;
   the right-hand side is imagined and labelled that way.
 - **Ring road race:** a timed lap through eight gates against a pace car, then
   against a ghost of your own best lap, saved in the browser.

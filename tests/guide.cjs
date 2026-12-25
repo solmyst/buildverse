@@ -15,11 +15,23 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
       await p.locator(".lobby[data-ready]").waitFor();
       await p.getByRole("link", { name: "Enter city" }).first().click();
       const guide = p.locator(".city-guide");
+      // The first screen says one thing, names the projects, and one click opens one.
+      await p.getByRole("heading", { name: "Each building is a piece of my work." }).waitFor();
+      assert.equal(await p.locator(".city-pins button").count(), 9);
+      assert.equal(await guide.count(), 0, "the walking guide waits for the street");
+      if (width > 900) {
+        await p.waitForTimeout(3500);
+        await p.locator(".city-pins .is-target").click();
+        await p.getByRole("button", { name: "Back to city" }).click();
+        await p.getByText("Click one to look inside.").waitFor();
+      }
+      await p.locator(".city-travel-controls").getByText("Walk", { exact: true }).click();
+      await guide.locator(".guide-summary").click();
       await guide.getByRole("heading", { name: "What do you want to see?" }).waitFor();
       await guide.getByRole("button", { name: "Engineering" }).click();
       assert.match(await guide.innerText(), /krate/);
       assert.ok(await guide.evaluate((e) => e.scrollWidth <= e.clientWidth));
-      assert.equal(await p.locator(".city-pins button").count(), 5);
+      assert.equal(await p.locator(".city-pins button").count(), 5, "the street shows only this interest");
       await guide.getByRole("button", { name: "Walk me there" }).click();
       await guide.getByText("Walking to").waitFor();
       await p.getByRole("heading", { name: "krate" }).waitFor();

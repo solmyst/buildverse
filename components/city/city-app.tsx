@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Menu,
   ArrowDown,
   ArrowUpRight,
   BookOpen,
@@ -19,7 +20,6 @@ import {
   Moon,
   Pause,
   Play,
-  Star,
   SquareTerminal,
   Sun,
 } from "lucide-react";
@@ -136,7 +136,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   compareRef.current = compare;
   const raceClock = useCallback(() => engine.current?.raceClock() ?? null, []);
   const perfBatching = useCallback((value: boolean) => engine.current?.setBatching(value), []);
-  const tier = snapshot.quality?.tier;
   const [travel, setTravel] = useState<"overview" | "walk">("overview");
   const [enterVersion, setEnterVersion] = useState(0);
   const [visited, setVisited] = useState<string[]>([]);
@@ -151,7 +150,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setBanner({ id: Date.now(), title, sub, stars });
   // The guide always has one stop picked, so there is always a next thing to look at.
   const [guide, setGuide] = useState({ topic: guideTopics[0], stop: guideTopics[0].stops[0] });
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const guideOpenedAt = useRef(initialSnapshot.position);
   const pins = useRef<HTMLDivElement>(null);
   function openGuide(open: boolean) {
@@ -266,9 +265,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function exitStudio() {
     setReturnChapter(null);
     setPlace(null);
-    setTravel("walk");
-    guideOpenedAt.current = snapshot.position;
-    setGuideOpen(true);
     updateRoute(null, true);
     if (unavailable) setDirectory(true);
     else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
@@ -295,16 +291,17 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     // A closing dialog hands focus back to its button first; the wheel needs it after that.
     requestAnimationFrame(() => engine.current?.startRace());
   }
+  function launchSuit(id: "kestrel" | "loom") {
+    setActivityMenu(false); setPaused(false); goWalking(); setBanner(null);
+    requestAnimationFrame(() => engine.current?.suitAction(id));
+  }
   function launchActivity(id: ActivityId) {
     setActivityMenu(false); goWalking(); setBanner(null); setActivityRequest({ id });
   }
   function leaveStory(){
-    setPlace(null);
-    setTravel("walk");
     setBanner(null);
     setResumePaused(false);
-    updateRoute(null);
-    engine.current?.exitStory();
+    goOverview();
   }
   function startTour() {
     setResumePaused(false);
@@ -410,7 +407,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         next?.floor !== routeRef.current?.floor
       )
         setEnterVersion((value) => value + 1);
-      if (!next) setTravel(window.location.hash === "#city" ? "walk" : "overview");
+      if (!next) setTravel("overview");
       routeRef.current = next;
       setRoute(next);
       if (next) {
@@ -419,7 +416,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       }
     };
     synchronize();
-    if (window.location.hash === "#city") setTravel("walk");
     window.addEventListener("hashchange", synchronize);
     window.addEventListener("popstate", synchronize);
     try {
@@ -504,7 +500,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (wasFilm.current) {
       wasFilm.current = false;
       engine.current?.film(null);
-      setTravel("walk");
     }
   }, [ready, film]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -541,9 +536,9 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
+  const pinned = snapshot.mode === "overview" ? Array.from(new Set([...cityBuildings.filter((item) => item.kind === "project").map((item) => item.id), guide.stop])) : guide.topic.stops;
   useEffect(() => { engine.current?.setGuide(guideShown ? guide.stop : null); }, [guideShown, guide.stop]);
-  // While the unbuilt city is open, it owns the tags.
-  useEffect(() => { if (!comparing) engine.current?.setPins(guideShown ? pins.current : null); }, [comparing, guideShown, guide, snapshot.mode]);
+  useEffect(() => { engine.current?.setPins(guideShown ? pins.current : null); }, [guideShown, guide, snapshot.mode]);
   // Once the visitor is on their way the guide folds up and leaves the view free.
   useEffect(() => {
     const from = guideOpenedAt.current;
@@ -559,6 +554,17 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   useEffect(() => setCopied(false), [route?.id, route?.floor]);
   useEffect(() => { engine.current?.setIllustrated(illustrated); }, [ready, illustrated]);
   useEffect(() => { engine.current?.setShowLabels(showLabels); }, [ready, showLabels]);
+  const dark = !!(living ? snapshot.weather?.night : night), stormy = snapshot.weatherMode === "storm";
+  const settings: [typeof Sun, string, () => void][] = [
+    [dark ? Sun : Moon, dark ? "Switch to day" : "Switch to night", () => { setLiving(false); setNight(!dark); engine.current?.setNight(!dark); }],
+    [CloudLightning, stormy ? "Stop the storm" : "Start a storm", () => setSky(stormy ? "auto" : "storm")],
+    [paused ? Play : Pause, paused ? "Resume animation" : "Pause animation", () => setPaused(!paused)],
+    [Camera, "Take a photo", togglePhoto],
+    [SquareTerminal, "Open the terminal", () => setTerminal(true)],
+    [Gauge, "Performance", () => setPerf(true)],
+    [Info, "Controls", () => setHelp(true)],
+  ];
+  if (!living) settings.splice(1, 0, [Sun, "Let time pass again", () => setLiving(true)]);
   const nearby = cityBuildings.find(
     (building) => building.id === snapshot.nearby,
   );
@@ -623,106 +629,14 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             {`F${String(floor + 1).padStart(2, "0")} / ${snapshot.mode === "building" ? "EXTERIOR" : "INTERIOR"}`}
           </small>
         </div>}
-        <button
-          type="button"
-          className="city-hire"
-          aria-label={`Exploration progress ${hireLevel(visited.length)} of 5. Open contact card`}
-          onClick={() => setHire(true)}
-        >
-          <span>
-            {hireSteps.map((step, index) => (
-              <Star
-                key={step}
-                size={15}
-                className={index < hireLevel(visited.length) ? "is-earned" : ""}
-              />
-            ))}
-          </span>
-          <small>CONTACT</small>
-        </button>
-          <button type="button" className="city-weather-control" aria-pressed={living} aria-label="Automatic simulated weather and day cycle" onClick={() => setLiving(!living)}>
-            {living && snapshot.weather ? `SIM · ${String(Math.floor(snapshot.weather.hour)).padStart(2, "0")}:${String(Math.floor(snapshot.weather.hour % 1 * 60)).padStart(2, "0")} · ${snapshot.weather.temperature}°C · ${snapshot.weather.condition}` : "Live world"}
-          </button>
         <div className="city-top-actions">
-
-          <button
-            type="button"
-            className="city-icon"
-            onClick={() => { const target = !(living ? snapshot.weather?.night : night); setLiving(false); setNight(target); engine.current?.setNight(target); }}
-            aria-label={(living ? snapshot.weather?.night : night) ? "Switch to daylight" : "Switch to night"}
-          >
-            {(living ? snapshot.weather?.night : night) ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <button
-            type="button"
-            className="city-icon"
-            aria-label={
-              paused ? "Resume city animation" : "Pause city animation"
-            }
-            aria-pressed={paused}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <Play size={17} /> : <Pause size={17} />}
-          </button>
-          <button
-            type="button"
-            className="city-icon city-storm"
-            aria-label={snapshot.weatherMode === "storm" ? "Clear the storm" : "Start a storm"}
-            aria-pressed={snapshot.weatherMode === "storm"}
-            onClick={() => setSky(snapshot.weatherMode === "storm" ? "auto" : "storm")}
-          >
-            <CloudLightning size={18} />
-          </button>
-          <button
-            type="button"
-            className="city-icon"
-            aria-label="Photo mode (P)"
-            title="Photo mode (P)"
-            onClick={togglePhoto}
-          >
-            <Camera size={18} />
-          </button>
-          <button
-            type="button"
-            className="city-icon"
-            aria-label="Open the terminal (/)"
-            title="Terminal ( / )"
-            aria-pressed={terminal}
-            onClick={() => setTerminal(!terminal)}
-          >
-            <SquareTerminal size={18} />
-          </button>
-          <button
-            type="button"
-            className="city-icon"
-            aria-label={`Show engine performance (~). Quality: ${tier ?? "loading"}`}
-            title={tier && `Quality: ${tier}${snapshot.quality?.mode === "auto" ? " (auto)" : ""}`}
-            aria-pressed={perf}
-            onClick={() => setPerf(!perf)}
-          >
-            <Gauge size={18} />
-            {tier && <span className={`city-quality-dot city-quality-${tier}`} aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            className="city-icon"
-            onClick={() => setHelp(!help)}
-            aria-label="Show game controls"
-            aria-pressed={help}
-          >
-            <Info size={18} />
-          </button>
-          <button className="city-quick-portfolio" onClick={startTour}><Play size={14}/>Tour<span className="city-quick-label"> · 60s</span></button>
-          <a
-            href={personal.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="city-resume"
-          >
-            Résumé
-            <ArrowUpRight size={14} />
-            <span className="sr-only">(opens in a new tab)</span>
+          <button type="button" onClick={() => setHire(true)}>Contact</button>
+          <a href={personal.resume} target="_blank" rel="noopener noreferrer">
+            Résumé<span className="sr-only"> (opens in a new tab)</span>
           </a>
+          <button type="button" className="city-more" aria-haspopup="dialog" onClick={() => setActivityMenu(true)}>
+            <Menu size={17} aria-hidden="true" />More
+          </button>
         </div>
       </header>
       {!titleScreen && <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />}
@@ -880,7 +794,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           </div>
         </aside>
       )}
-      <CityMinimap
+      {snapshot.mode !== "overview" && <CityMinimap
         position={snapshot.position}
         heading={snapshot.heading}
         active={active?.id ?? null}
@@ -888,26 +802,34 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         driving={snapshot.driving}
         waypoint={snapshot.gear?.target ?? (snapshot.race && snapshot.race.time === null ? snapshot.race.target : guideShown ? door : null)}
         onOpen={() => setDirectory(true)}
-      />
+      />}
       {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
         <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
       {comparing && <Unbuilt city={engine.current!} onLeave={leaveUnbuilt} onRead={(id) => visit(id, 0, true)} />}
+      {guideShown && snapshot.mode === "overview" && (
+        <div className="city-hint">
+          <h2>Each building is a piece of my work.</h2>
+          {visited.length < 2 ? <p>Click one to look inside.</p>
+            : <button type="button" onClick={openUnbuilt}>Would you have built it the same way? Try 3 choices</button>}
+        </div>
+      )}
       {guideShown && <>
         <div className="city-pins" ref={pins}>
-          {guide.topic.stops.map((id) => {
+          {pinned.map((id) => {
             const { name, what } = guideStop(id);
+            const next = id === guide.stop;
             return (
-              <button type="button" key={id} data-id={id} className={id === guide.stop ? "is-target" : ""} aria-label={`${name}: ${what}`}
-                onClick={() => { setGuide({ ...guide, stop: id }); openGuide(true); }}>
+              <button type="button" key={id} data-id={id} className={next ? "is-target" : ""} aria-label={`${name}: ${what}`}
+                onClick={() => { if (snapshot.mode === "overview") visit(id, 0, true); else { setGuide({ ...guide, stop: id }); openGuide(true); } }}>
                 <strong>{name}</strong>
-                <span>{id === guide.stop && snapshot.mode === "street" ? `${metres} m` : what}</span>
+                <span>{!next ? what : snapshot.mode === "street" ? `${metres} m` : visited.length ? "Open next" : "Start here"}</span>
               </button>
             );
           })}
         </div>
-        <Guide topic={guide.topic} stop={guide.stop} open={guideOpen} metres={metres} walking={!!snapshot.escorted} visited={visited}
+        {snapshot.mode === "street" && <Guide topic={guide.topic} stop={guide.stop} open={guideOpen} metres={metres} walking={!!snapshot.escorted} visited={visited}
           onTopic={pickTopic} onStop={(stop) => setGuide({ ...guide, stop })} onOpen={openGuide}
-          onWalk={walkThere} onVisit={() => visit(guide.stop, 0, true)} />
+          onWalk={walkThere} onVisit={() => visit(guide.stop, 0, true)} />}
       </>}
       {(!snapshot.activity || snapshot.activity.manual) && (snapshot.mode === "street" || snapshot.mode === "room") && (
         <DirectionPad onMove={(point) => engine.current?.setMovement(point)} />
@@ -946,7 +868,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             className={snapshot.mode === "overview" ? "active" : ""}
           >
             <Home size={17} />
-            <span>City overview</span>
+            <span>City view</span>
           </button>
           <button
             type="button"
@@ -956,16 +878,9 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             <Footprints size={17} />
             <span>Walk</span>
           </button>
-          {snapshot.mode==="street"&&!snapshot.activity&&<button type="button" className="city-camera-mode" aria-pressed={!!snapshot.mouseLook} onClick={()=>engine.current?.toggleLook()}>
-            <span>{snapshot.mouseLook?"Esc · Free cursor":"M · Mouse look"}</span>
-          </button>}
           <button type="button" onClick={() => setDirectory(true)}>
             <Map size={17} />
-            <span>Projects</span>
-          </button>
-          <button type="button" className="city-mobile-activities" onClick={() => setActivityMenu(true)}>
-            <Star size={17} />
-            <span>Activities</span>
+            <span>Project list</span>
           </button>
         </div>
         <div className="city-interact" style={suited?{display:"none"}:undefined}>
@@ -986,7 +901,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
               <kbd>E</kbd>Read this floor
               <ArrowUpRight size={14} />
             </button>
-          ) : nearby ? (
+          ) : nearby && snapshot.mode !== "overview" ? (
             <button type="button" onClick={() => visit(nearby.id, 0, true)}>
               <kbd>E</kbd>Enter {nearby.name}
               <ArrowUpRight size={14} />
@@ -994,21 +909,12 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           ) : (
             <span>
               {snapshot.mode === "street"
-                ? "WASD MOVE · E ENTER · F DRIVE"
-                : "SELECT A BUILDING TO EXPLORE ITS FLOORS"}
+                ? "W A S D to walk · E to enter · M to look around"
+                : ""}
             </span>
           )}
         </div>
-        <button type="button" className="city-passport" aria-label={`Open discovery journal, ${discoveries.length} secrets found`} onClick={() => { setSelectedDiscovery(null); setJournal(true); }}>
-          <span>
-            {String(visited.length).padStart(2, "0")}
-            <small> / {cityBuildings.length}</small>
-          </span>
-          <p>ADDRESSES · {discoveries.length}/4 SECRETS</p>
-        </button>
       </footer>
-      {guideShown && <button className="unbuilt-launch" type="button" onClick={openUnbuilt}><i aria-hidden="true" />The Unbuilt City</button>}
-      {snapshot.mode !== "room" && <button className="city-activity-launch" type="button" onClick={() => setActivityMenu(true)}>✳ Things to do</button>}
       {snapshot.nearbyActivity && !snapshot.activity && !titleScreen && !route && (
         <button className="city-activity-nearby" type="button" onClick={() => { launchActivity(snapshot.nearbyActivity!); }}>
           <kbd>E</kbd> {activities.find(a => a.id === snapshot.nearbyActivity)?.name}
@@ -1035,16 +941,25 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           <button type="button" onClick={() => engine.current?.leaveActivity()}>{snapshot.activity.stage === "riding" ? "Leave activity" : "Cancel pickup"} · Esc</button>
         </aside>
       )}
-      <CityDialog open={activityMenu} onClose={() => setActivityMenu(false)} label="Things to do in Buildverse" side="directory">
+      <CityDialog open={activityMenu} onClose={() => setActivityMenu(false)} label="More to do in the city" side="directory">
         <div className="city-activity-menu">
-          <small>AFTER HOURS / MAKE YOURSELF AT HOME</small>
-          <h2>A city you can live in.</h2>
-          <p>Fly from the west runway or steer a boat from the east pier. Both also offer sightseeing rides.</p>
-          <button type="button" onClick={openUnbuilt}><strong>The Unbuilt City ↗</strong><span>Cut the island in two and see the options I turned down. Would you have made the same calls?</span></button>
-          <button type="button" onClick={launchRace}><strong>Race the ring road ↗</strong><span>One timed lap through eight gates. Beat the pace car, then your own ghost.</span></button>
+          <h2>More to do</h2>
+          <button type="button" onClick={openUnbuilt}><strong>The Unbuilt City</strong><span>Three of my real decisions. Which option would you pick?</span></button>
+          <button type="button" onClick={() => { setActivityMenu(false); startTour(); }}><strong>60-second tour</strong><span>Sit back and see the main projects.</span></button>
+          <button type="button" onClick={launchRace}><strong>Race the ring road</strong><span>One timed lap through eight gates.</span></button>
+          {([["kestrel", "Fly in a suit", "Find the Kestrel suit and take off."], ["loom", "Swing between buildings", "Find the Loom suit and throw a line."]] as const).map(([id, name, detail]) => (
+            <button type="button" key={id} onClick={() => launchSuit(id)}><strong>{name}</strong><span>{detail}</span></button>
+          ))}
           {activities.map(item => <button type="button" key={item.id} onClick={() => {
             launchActivity(item.id);
-          }}><strong>{item.name} ↗</strong><span>{item.detail}</span></button>)}
+          }}><strong>{item.name}</strong><span>{item.detail}</span></button>)}
+          <button type="button" onClick={() => { setActivityMenu(false); setSelectedDiscovery(null); setJournal(true); }}><strong>Hidden secrets</strong><span>{discoveries.length} of 4 found · {visited.length} of {cityBuildings.length} buildings opened</span></button>
+          <h3>Settings</h3>
+          <div className="city-settings">
+            {settings.map(([Icon, label, act]) => (
+              <button type="button" key={label} onClick={() => { setActivityMenu(false); act(); }}><Icon size={17} aria-hidden="true" />{label}</button>
+            ))}
+          </div>
         </div>
       </CityDialog>
       <CityDirectory

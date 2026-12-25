@@ -53,10 +53,10 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
       await studio.waitFor({ state: "detached" });
       if (width === 320) await p.locator(".city-directory[open]").waitFor();
       else {
-        await p.locator(".city-camera-mode").waitFor({ state: "attached" });
+        await p.locator(".city-travel-controls").waitFor();
         await p
           .locator(".city-travel-controls")
-          .getByText("Projects", { exact: true })
+          .getByText("Project list", { exact: true })
           .click();
         await p
           .getByRole("button", { name: "Visit InterviewAce Studios" })

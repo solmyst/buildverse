@@ -52,12 +52,12 @@ const { chromium } = require("playwright");
     });
     for (let mode of ["Drive", "Fly", "Swing"]) {
       await p.goto(process.env.CITY_URL || "http://127.0.0.1:3138/#city");
-      await p.waitForSelector(".city-camera-mode", { state: "attached" });
+      await p.waitForSelector(".city-hint");
+      await p.locator(".city-travel-controls").getByText("Walk", { exact: true }).click();
       await wait(700);
-      const hud = p.locator('[aria-label^="Show engine performance"]');
-      await hud.click();
+      await k.press("`");
       await p.getByRole("button", { name: /^high$/i }).click({ timeout: 3000 });
-      await hud.click();
+      await k.press("`");
       await wait(900);
       await k.press({ Drive: "f", Fly: "1", Swing: "2" }[mode]);
       await wait(mode == "Drive" ? 800 : 2700);

@@ -44,8 +44,8 @@ async function lap(page) {
     const shot = (name) => shots && page.screenshot({ path: `${shots}/race-${name}-${width}.png` });
     const hud = page.locator(".race-hud");
     await page.goto(base + "#city");
-    await page.waitForSelector(".city-guide");
-    await page.locator(".city-activity-launch:visible, .city-mobile-activities:visible").first().click();
+    await page.waitForSelector(".city-hint");
+    await page.locator(".city-more").click();
     await page.getByRole("button", { name: /Race the ring road/ }).click();
     await hud.getByText("Gate 1 / 8").waitFor();
     assert.match(await hud.innerText(), /pace car · 27\.08 s/);
@@ -67,16 +67,15 @@ async function lap(page) {
     await context.close();
     console.log(`race ok at ${width}px, ${reducedMotion}: ${saved.time.toFixed(2)} s`);
   };
-  // A finished interest is celebrated on the street.
+  // A finished interest is celebrated back in the city.
   const trail = async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.setDefaultTimeout(20000);
     await page.goto(base + "#city");
     for (let stop = 0; stop < 4; stop++) {
-      await page.locator(".city-guide").waitFor();
-      const summary = page.locator(".guide-summary");
-      if (await summary.count()) await summary.click();
-      await page.locator(".city-guide").getByRole("button", { name: /^Open/ }).click();
+      const next = page.locator(".city-pins .is-target");
+      await next.waitFor();
+      await next.evaluate((pin) => pin.click()); // Tags still glide with the camera here.
       await page.locator("dialog[open]").waitFor();
       await page.keyboard.press("Escape");
       await page.locator("dialog[open]").waitFor({ state: "detached" });

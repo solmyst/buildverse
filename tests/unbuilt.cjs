@@ -15,11 +15,12 @@ const base = process.env.CITY_URL || "http://localhost:3100/";
   }
   async function visitor() {
     const page = await open({}, "#city");
-    await page.locator(".unbuilt-launch").click();
+    await page.locator(".city-more").click();
+    await page.getByRole("button", { name: /^The Unbuilt City/ }).click();
     assert.match(page.url(), /#city\/unbuilt$/);
     const cut = page.getByRole("slider"), at = async () => (await cut.boundingBox()).x + 22;
+    await cut.waitFor(); // The menu answers while the city is still loading.
     await page.waitForFunction(() => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector(".unbuilt-cut")).transform).e - 720) < 6);
-    assert.deepEqual(await page.locator(".unbuilt-pins button").evaluateAll((tags) => [...new Set(tags.map((tag) => tag.dataset.world))].sort()), ["built", "unbuilt"], "tags name the option on their own side");
     // Both cities are really drawn: sea on the left edge, paper on the right.
     const colours = async () => {
       const shot = `data:image/png;base64,${(await page.screenshot()).toString("base64")}`;
@@ -36,26 +37,30 @@ const base = process.env.CITY_URL || "http://localhost:3100/";
     await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(1600);
     assert.ok(Math.abs((await at()) - 928) < 12, "arrow keys move the cut");
     assert.equal(await cut.getAttribute("aria-valuenow"), "64");
-    await page.getByRole("button", { name: "Make the calls" }).click();
+    await page.getByRole("button", { name: "Start" }).click();
     await page.locator(".is-built button").click();
-    await page.getByRole("heading", { name: /^Same call\./ }).waitFor();
-    await page.getByRole("button", { name: "Next decision" }).click();
+    await page.getByRole("heading", { name: /^Same choice\./ }).waitFor();
+    await page.getByRole("button", { name: "Next" }).click();
     await page.locator(".is-unbuilt button").click();
-    await page.getByRole("heading", { name: /argue about this one/ }).waitFor();
-    await page.getByRole("button", { name: "Finish here" }).click();
-    await page.getByRole("heading", { name: "We agree on 1 of 2." }).waitFor();
-    assert.match(await page.getByRole("link", { name: /Debate/ }).getAttribute("href"), /^mailto:.+agreed%20on%201%20of%202/);
+    await page.getByRole("heading", { name: /another way/ }).waitFor();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.locator(".is-built button").click();
+    await page.getByRole("button", { name: "See the result" }).click();
+    await page.getByRole("heading", { name: "We agree on 2 of 3." }).waitFor();
+    assert.match(await page.getByRole("link", { name: /Talk to me/ }).getAttribute("href"), /^mailto:.+agreed%20on%202%20of%203/);
+    await page.getByRole("button", { name: "Try 6 more" }).click();
+    await page.getByText("Choice 4 of 9").waitFor();
     await page.keyboard.press("Escape");
-    await page.locator(".city-guide").waitFor();
+    await page.locator(".city-hint").waitFor();
     assert.match(page.url(), /#city$/);
     assert.equal(await page.locator(".unbuilt").count(), 0);
   }
   async function shared() {
     const page = await open({ reducedMotion: "reduce" }, "#city/unbuilt");
-    await page.getByRole("button", { name: /^krate: Go or Rust/ }).click();
+    await page.getByRole("button", { name: "Start" }).click();
     await page.locator(".is-unbuilt button").click();
-    await page.getByRole("button", { name: "Open krate" }).click();
-    await page.waitForURL(/#city\/krate\/1\/read/);
+    await page.getByRole("button", { name: "Open InterviewAce" }).click();
+    await page.waitForURL(/#city\/interview-ace\/1\/read/);
     assert.equal(await page.locator(".unbuilt").count(), 0, "opening a project ends the comparison");
   }
   await Promise.all([visitor(), shared()]);

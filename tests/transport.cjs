@@ -15,7 +15,7 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
     await p.goto(base + "#city");
     const hud = p.locator(".city-ride-hud");
     for (const id of ["plane", "boat"]) {
-      await p.locator(".city-mobile-activities").tap();
+      await p.locator(".city-more").tap();
       await p
         .locator(".city-activity-menu button")
         .filter({ hasText: "Call the " + id })

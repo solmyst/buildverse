@@ -983,7 +983,6 @@ void main() {
       const shown = inView && !(street && dot);
       if (shown && !dot) taken.push({ x, y: y - lift, reach });
       pin.toggleAttribute("data-dot", dot);
-      if (comparing) pin.dataset.world = x < split * width ? "built" : "unbuilt";
       pin.dataset.side = side;
       pin.style.visibility = shown ? "visible" : "hidden";
       pin.style.setProperty("--stem", `${lift}px`);
@@ -1698,14 +1697,14 @@ void main() {
       draw();
     },
     overview,
-    // Start (shots) or end (null) the scroll film. Ending glides to the walking camera.
+    // Start (shots) or end (null) the scroll film. Ending glides up to the overview.
     film(shots: { pos: number[]; look: number[] }[] | null) {
       if (!shots) {
         if (!cinematic) return;
         cinematic = false;
         filmPos = filmLook = null;
-        controls.minDistance = 5; controls.maxDistance = 32;
-        setFlight(new THREE.Vector3(0, 2.18, 1.6), new THREE.Vector3(0, 1.4, 7));
+        // A project, the tour or the unbuilt city may already have taken the camera.
+        if (mode === "street") overview();
         return;
       }
       stopActivity();
@@ -1720,19 +1719,6 @@ void main() {
       cinematic = true;
     },
     filmAt(t: number) { filmT = Math.min(1, Math.max(0, t)); },
-    exitStory(){
-      active=null;
-      position={x:0,z:7};
-      player.rotation.y=0;
-      velocity.set(0,0);
-      walk();
-      flight=null;
-      camera.position.set(0,2.18,1.6);
-      controls.target.set(0,1.4,7);
-      controls.enabled=!blocked;
-      controls.update();
-      draw();
-    },
     walk,
     inspect,
     enter,

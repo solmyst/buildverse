@@ -155,16 +155,6 @@
   background: #b9e5ce14;
   color: var(--mint);
 }
-.city-resume {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-  font-size: 0.6875rem;
-  padding: 0.5rem 1rem;
-  color: var(--mint);
-  border-left: 1px solid var(--hud-line);
-}
 .city-loading,
 .city-unavailable {
   position: absolute;
@@ -452,30 +442,6 @@
   font-size: 0.6875rem;
   letter-spacing: 0;
   color: #dcece3;
-}
-.city-passport {
-  border-left: 1px solid var(--hud-line);
-  padding-left: 1rem;
-  margin-left: 0.25rem;
-  flex-shrink: 0;
-}
-.city-passport > span {
-  font:
-    1.125rem var(--font-jetbrains-mono),
-    monospace;
-  color: var(--mint);
-}
-.city-passport small {
-  font-size: 0.625rem;
-  color: var(--muted);
-}
-.city-passport p {
-  font:
-    0.375rem var(--font-jetbrains-mono),
-    monospace;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-top: 0.375rem;
 }
 .city-hover-note {
   position: absolute;
@@ -1238,36 +1204,6 @@
   align-items: center;
   gap: 0.4rem;
 }
-.city-hire {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
-  margin-left: auto;
-  padding: 0.5rem 0.75rem;
-  background: var(--hud);
-  border: 1px solid var(--hud-line);
-  border-radius: 0.75rem;
-  backdrop-filter: blur(18px);
-}
-.city-hire span {
-  display: flex;
-  gap: 2px;
-}
-.city-hire svg {
-  color: #4b6370;
-  fill: transparent;
-}
-.city-hire svg.is-earned {
-  color: #f2c46d;
-  fill: #f2c46d;
-  filter: drop-shadow(0 0 6px #f2c46d88);
-}
-.city-hire small {
-  font: 0.5rem var(--font-jetbrains-mono), monospace;
-  letter-spacing: 0.2em;
-  color: var(--muted);
-}
 .city-levelup {
   position: absolute;
   top: 26%;
@@ -1366,15 +1302,6 @@
   .city-title-controls {
     display: none;
   }
-  .city-hire {
-    position: absolute;
-    top: 60px;
-    left: 0;
-    padding: 0.375rem 0.5rem;
-  }
-  .city-hire small {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .city-title,
@@ -1469,23 +1396,6 @@
   }
 }
 
-.city-weather-control {
-  position: fixed;
-  top: 85px;
-  right: 24px;
-  padding: 3px 10px;
-  border: 1px solid var(--hud-line);
-  border-radius: 8px;
-  background: var(--hud);
-  color: var(--text);
-  font: 11px/1.4 var(--font-jetbrains-mono), monospace;
-  cursor: pointer;
-}
-.city-weather-control:focus-visible { outline: 2px solid #b9e5ce; outline-offset: 3px; }
-@media (max-width: 650px) {
-  .city-weather-control { top: 76px; right: 12px; padding: 6px 8px; font-size: 10px; }
-}
-
 .city-journal-body { padding: 28px; }
 .city-journal-body h2 { scroll-margin-top: 80px; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.1; margin: 12px 0 20px; }
 .city-journal-body p { line-height: 1.7; color: var(--muted); }
@@ -1495,15 +1405,11 @@
 .city-journal-list strong { color: #e5c78d; }
 .city-journal-list p { margin: 8px 0 12px; }
 .city-journal-list button { padding: 10px 14px; min-height: 44px; }
-.city-passport:focus-visible { outline: 2px solid #b9e5ce; outline-offset: 4px; border-radius: 6px; }
 
 .city-view-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 12px; }
 .city-view-options button { min-height: 44px; padding: 10px 14px; font-size: 12px; }
 .city-view-options button[aria-pressed="true"] { border-color: #b9e5ce; color: #b9e5ce; }
 .city-view-options button:disabled { opacity: 0.45; cursor: default; }
-
-
-.city-activity-launch { position:absolute; right:24px; top:125px; z-index:26; padding:12px 18px; min-height:44px; color:#fff0d1; background:#284e47; border:1px solid #8ea89b; border-radius:4px; cursor:pointer; }
 .city-ride-hud { position:absolute; z-index:30; left:24px; bottom:105px; width:min(360px,calc(100% - 48px)); padding:22px; color:#243e37; background:#f3efdf; border:1px solid #aeb49b; border-radius:4px; }
 .city-ride-hud small,.city-activity-menu > small { font-size:10px; letter-spacing:1.5px; color:#667a69; }
 .city-ride-hud h2 { margin:10px 0; font-size:24px; } .city-ride-hud p { font-size:13px; line-height:1.5; }
@@ -1512,22 +1418,15 @@
 .city-activity-menu { padding:28px; } .city-activity-menu h2 { font-size:32px; margin:14px 0; } .city-activity-menu > p { line-height:1.6; color:#b2c8c0; }
 .city-activity-menu > button { display:block; width:100%; text-align:left; padding:18px 0; border:0; border-bottom:1px solid #66877655; background:transparent; color:#f0dfba; cursor:pointer; }
 .city-activity-menu > button strong { display:block; font-size:18px; margin-bottom:6px; } .city-activity-menu > button span { color:#b2c8c0; font-size:13px; }
-.city-activity-launch:focus-visible,.city-ride-hud button:focus-visible,.city-activity-menu button:focus-visible { outline:3px solid #e0ad69; outline-offset:3px; }
-@media(max-width:650px) { .city-activity-launch { top:105px; right:12px; padding:8px 12px; } .city-ride-hud { bottom:100px; left:12px; padding:16px; } .city-activity-nearby { bottom:150px; } }
-
-.city-quick-portfolio { display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:8px 12px; color:#172f2d; background:#e8d5a7; border-radius:4px; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap; }
+.city-ride-hud button:focus-visible,.city-activity-menu button:focus-visible { outline:3px solid #e0ad69; outline-offset:3px; }
+@media(max-width:650px) { .city-ride-hud { bottom:100px; left:12px; padding:16px; } .city-activity-nearby { bottom:150px; } }
 .city-recruiter-link { display:inline-block; margin:12px 0; color:#f1d49c; font-size:13px; line-height:1.5; text-decoration:underline; text-underline-offset:4px; }
-.city-quick-portfolio:focus-visible,.city-recruiter-link:focus-visible { outline:3px solid #e8b779; outline-offset:4px; }
-@media(max-width:650px) { .city-quick-label { display:none; } .city-quick-portfolio { padding:6px 8px; font-size:10px; min-height:40px; } }
+.city-recruiter-link:focus-visible { outline:3px solid #e8b779; outline-offset:4px; }
 
 /* The title is a preview; gameplay controls appear only after entering. */
 .city-preview .city-minimap,
 .city-preview .city-bottom-hud,
-.city-preview .city-activity-launch,
-.city-preview .city-hire,
-.city-preview .city-weather-control,
-.city-preview .city-hover-note,
-.city-preview .city-top-actions > .city-icon { display:none; }
+.city-preview .city-hover-note { display:none; }
 .city-perf {
   position: absolute;
   top: 84px;
@@ -1629,18 +1528,6 @@
     width: auto;
   }
 }
-.city-icon:has(.city-quality-dot) {
-  position: relative;
-}
-.city-quality-dot {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1.5px solid #102431;
-}
 .city-quality-high {
   background: var(--mint);
 }
@@ -1713,14 +1600,6 @@
     text-align: center;
   }
 }
-button.city-hire {
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-button.city-hire:hover {
-  border-color: #f2c46d66;
-}
 button.city-recruiter-link {
   display: inline-flex;
   align-items: center;
@@ -1787,9 +1666,6 @@ button.city-recruiter-link {
 .city-title-steps { display: grid; gap: 8px; margin: 1rem 0; padding: 0; list-style: none; font-size: 0.9375rem; font-weight: 500; color: #f2f7f6; text-shadow: 0 1px 8px #0b1722cc; }
 .city-title-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: #e2bb72; color: #1b2a2a; font-size: 11px; }
 @media (max-height: 820px) { .city-title-controls { display: none; } }
-.city-travel-controls .city-mobile-activities {
-  display: none;
-}
 
 @media (max-width: 650px) {
   .city-title {
@@ -1821,10 +1697,7 @@ button.city-recruiter-link {
 
   .city-title-actions kbd,
   .city-minimap,
-  .city-passport,
-  .city-weather-control,
-  .city-hover-note,
-  .city-activity-launch {
+  .city-hover-note {
     display: none;
   }
 
@@ -1837,8 +1710,7 @@ button.city-recruiter-link {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .city-travel-controls button,
-  .city-travel-controls .city-mobile-activities {
+  .city-travel-controls button {
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1863,8 +1735,7 @@ button.city-recruiter-link {
 }
 
 @media (max-width: 650px) {
-  .city-brand > div > span,
-  .city-top-actions > .city-icon[aria-label="Show game controls"] {
+  .city-brand > div > span {
     display: none;
   }
 
@@ -1890,10 +1761,6 @@ button.city-recruiter-link {
 @media (max-width: 360px) {
   .city-brand {
     padding-inline: 8px;
-  }
-
-  .city-top-actions > .city-icon[aria-label^="Switch to"] {
-    display: none;
   }
 }
 
@@ -2023,9 +1890,6 @@ button.city-recruiter-link {
 }
 
 @media (max-width: 650px) {
-  .city-top-actions > .city-icon[aria-label^="Switch to"] {
-    display: none;
-  }
 
   .city-interact button {
     padding: 8px 12px;
@@ -2042,7 +1906,6 @@ button.city-recruiter-link {
 .city-building-focus .city-minimap,
 .city-building-focus .city-dpad,
 .city-building-focus .city-thumbstick,
-.city-building-focus .city-activity-launch,
 .city-building-focus .city-hover-note {
   display: none;
 }
@@ -2104,24 +1967,16 @@ button.city-recruiter-link {
 /* Lobby film: only the 3D canvas shows; the lobby supplies all the text. */
 .city-film > :not(canvas):not(.city-loading) { display: none !important; }
 .city-film .city-loading { display: none; }
-.suit-select{position:absolute;z-index:4;top:210px;left:24px;display:flex;gap:6px}
 .suit-select button,.suit-panel button{border:1px solid var(--hud-line);border-radius:8px;background:var(--hud);color:white;font:bold 12px system-ui;padding:9px 13px;touch-action:none;cursor:pointer}
-.suit-select button{width:127px;text-align:left;color:#65ffdf}
-.suit-select button+button{color:#ff9ba4}
-.suit-select small{display:block;color:white;margin-top:3px;font-weight:400}
 .suit-panel div{display:flex;gap:6px;margin-top:8px}
 .suit-panel div button{flex:1}
 .suit-panel .suit-exit{float:right;padding:5px 8px}
 .suit-select button:hover,.suit-panel button:active{border-color:currentColor}
 @media(max-width:760px){.suit-select{left:12px;top:207px}.suit-select button{width:auto;padding:7px}}
 @media(max-height:500px){.suit-select{top:65px;left:40%}.suit-panel.city-objective{top:58px}}
-
-.city-travel-controls .city-camera-mode[aria-pressed=true]{color:#65ffdf}
-@media (pointer:coarse),(max-width:900px){.city-travel-controls .city-camera-mode{display:none}}
 .city-ride-hud[data-manual=true]{left:auto;right:20px;bottom:104px;padding:14px;max-width:310px;background:#091721f2;color:#fff3df;border:1px solid #ffffff35;border-radius:12px}
 .city-ride-hud[data-manual=true] small{color:#8bffda}
 .city-ride-hud[data-manual=true] button{padding:7px;font-size:12px;margin-right:4px}
-.city-app:has(.city-ride-hud) .city-activity-launch{display:none}
 @media(max-width:700px){
  .city-ride-hud[data-manual=true]{top:92px;bottom:auto;right:10px;max-width:245px;padding:9px}
  .city-ride-hud[data-manual=true] h2{font-size:16px;margin:4px 0}
@@ -2131,8 +1986,6 @@ button.city-recruiter-link {
 /* Between lobby tabs the city stays built but unseen. */
 .city-parked { visibility: hidden; }
 /* The engine panel owns the right column while it is open. */
-.city-perf-open .city-activity-launch,
-.city-perf-open .city-weather-control,
 .city-perf-open .city-minimap { display: none; }
 
 /* Photo mode: the picture, a thin frame and one tool row. */
@@ -2208,9 +2061,7 @@ button.city-recruiter-link {
 @media (max-width: 650px) {
   .photo-mode button { padding: 0 11px; }
   .photo-mode button:not(.photo-shutter) span { display: none; }
-  .city-brand-arrow,
-  .city-storm,
-  .city-top-actions > .city-icon[aria-label^="Open the terminal"] { display: none; }
+  .city-brand-arrow { display: none; }
 }
 
 /* Project guide: what to see, and the way there. */
@@ -2271,8 +2122,6 @@ button.city-recruiter-link {
 .city-guide .guide-walk:hover { background: #ffd88c; }
 .city-guide button:focus-visible { outline: 2px solid #ffc861; outline-offset: 2px; }
 /* The suit buttons sit under the folded guide. */
-.suit-select { top: 246px; }
-.city-app:has(.city-guide.is-open) .suit-select { display: none; }
 .city-app:has(.city-floor-panel, .city-tour) .city-guide { display: none; }
 
 .city-pins { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
@@ -2331,10 +2180,9 @@ button.city-recruiter-link {
   .guide-stop > * { grid-column: 1; }
   .guide-stop img { grid-column: 2; grid-row: 1 / 4; width: 108px; height: 72px; margin: 0; }
   .city-guide kbd { display: none; }
-  .suit-select { top: 252px; }
 }
 @media (min-width: 651px) and (max-height: 760px) { .guide-stop img { display: none; } }
-@media (max-width: 360px) { .guide-actions svg:first-child:not(span svg), .city-resume svg { display: none; } }
+@media (max-width: 360px) { .guide-actions svg:first-child:not(span svg) { display: none; } }
 
 /* Ring road race */
 .race-hud{position:absolute;z-index:30;top:92px;left:50%;translate:-50% 0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 16px;width:max-content;max-width:calc(100vw - 24px);padding:12px 20px;color:#fff3df;background:#091721e6;border-radius:12px;font-variant-numeric:tabular-nums}
@@ -2345,7 +2193,6 @@ button.city-recruiter-link {
 .race-hud b[data-ahead=false]{color:#ffb09a}
 .race-hud button{min-height:44px;padding:8px 16px;color:#fff0d1;background:#284e47;border:1px solid #55796a;border-radius:6px;cursor:pointer}
 .race-hud button:focus-visible{outline:3px solid #e0ad69;outline-offset:3px}
-.city-app:has(.race-hud) .city-activity-launch{display:none}
 @media(max-width:650px){.race-hud{top:112px;padding:8px 14px}.race-hud strong{font-size:32px}}
 .race-hud[data-done]{width:min(360px,calc(100vw - 24px))}
 .race-hud[data-done] span{flex-basis:100%;text-align:center;margin-bottom:6px}
@@ -2359,8 +2206,6 @@ button.city-recruiter-link {
 .unbuilt-cut i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 52px; height: 52px; translate: -50% -50%; border-radius: 50%; background: #ffc861; color: #14202a; font: 700 22px/1 var(--font-inter), sans-serif; border: 3px solid #14202a; }
 .unbuilt-cut:focus-visible i { outline: 3px solid #fff; outline-offset: 3px; }
 .unbuilt :is(h2, h3) { font-weight: 700; line-height: 1.2; text-wrap: balance; }
-.unbuilt :is(button, a):not(.unbuilt-pins button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffffff1a; color: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-.unbuilt :is(button, a):not(.unbuilt-pins button):hover { background: #ffffff33; }
 .unbuilt .unbuilt-main.unbuilt-main { background: #ffc861; color: #14202a; }
 .unbuilt .unbuilt-main.unbuilt-main:hover { background: #ffd88c; }
 .unbuilt :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -2392,21 +2237,10 @@ button.city-recruiter-link {
 .unbuilt .unbuilt-option > button { margin-top: 14px; }
 .unbuilt .unbuilt-option.is-built > button { background: #ffc861; color: #14202a; }
 .unbuilt .unbuilt-option.is-unbuilt > button { background: #14202a; color: #fff6e6; }
-.unbuilt-pins[hidden] { display: none; }
-.unbuilt-pins [data-world="built"] .pin-unbuilt, .unbuilt-pins [data-world="unbuilt"] .pin-built { display: none; }
-.unbuilt-pins [data-world="unbuilt"] { background: #fffdf7; color: #14202a; }
-.unbuilt-pins [data-world="unbuilt"] span { color: #42505b; }
-.unbuilt-pins [data-world="unbuilt"]::after { border-top-color: #fffdf7; }
-.unbuilt-launch { position: absolute; right: 24px; top: 184px; z-index: 26; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffc861; color: #14202a; font-weight: 700; font-size: 15px; cursor: pointer; }
-.unbuilt-launch:hover { background: #ffd88c; }
-.unbuilt-launch:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.unbuilt-launch i, .unbuilt-link i { width: 18px; height: 18px; border-radius: 4px; border: 2px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
-.city-perf-open .unbuilt-launch, .city-app:has(.city-ride-hud, .race-hud) .unbuilt-launch { display: none; }
-@media (max-width: 900px) { .unbuilt-launch { display: none; } }
 
 /* Large monitors: panels keep their share of the picture instead of staying laptop-sized. */
 @media (min-width: 1900px) {
-  :is(.city-topbar, .city-guide, .city-minimap, .city-bottom-hud, .city-floor-panel, .city-title, .city-levelup, .city-hover-note, .city-activity-launch, .city-perf, .city-term, .suit-select, .suit-panel, .race-hud, .city-tour, .photo-mode, .unbuilt-launch, .unbuilt-panel, .unbuilt-question, .unbuilt-options, .unbuilt-close, .unbuilt-cut i) { zoom: var(--big); }
+  :is(.city-topbar, .city-guide, .city-minimap, .city-bottom-hud, .city-floor-panel, .city-title, .city-levelup, .city-hover-note, .city-perf, .city-term, .suit-panel, .race-hud, .city-tour, .photo-mode, .unbuilt-panel, .unbuilt-question, .unbuilt-options, .unbuilt-close, .unbuilt-cut i) { zoom: var(--big); }
   .city-app { --big: 1.18; }
   .city-pins strong { font-size: 16px; }
   .city-pins span { font-size: 14px; }
@@ -2417,3 +2251,29 @@ button.city-recruiter-link {
   .city-app dialog:not(.city-dialog) > * { zoom: var(--big); }
   .city-app .city-dialog { zoom: var(--big); height: calc(100dvh / var(--big) - 32px); }
 }
+
+/* One sentence, then the buildings themselves. */
+.city-hint { position: absolute; top: 20px; left: 50%; translate: -50% 0; z-index: 3; width: max-content; max-width: calc(100vw - 32px); padding: 14px 24px; border-radius: 12px; background: #0d1f2be6; color: #fff6e6; text-align: center; }
+.city-hint h2 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.city-hint p { font-size: 16px; color: #c9d8df; }
+.city-hint button { min-height: 44px; font-size: 16px; font-weight: 600; color: #ffc861; text-decoration: underline; text-underline-offset: 4px; }
+.city-hint button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.city-top-actions > * { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; font-weight: 600; color: #fff6e6; }
+.city-top-actions > *:hover { background: #ffffff1c; }
+.city-top-actions > *:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.city-travel-controls button { font-size: 14px; }
+.city-interact, .city-interact > button { font: 500 14px var(--font-inter), sans-serif; }
+.city-interact:empty, .city-interact:has(> span:only-child:empty) { display: none; }
+.city-activity-menu h3 { margin: 26px 0 10px; font-size: 18px; font-weight: 700; }
+.city-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.city-settings button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 8px; background: #ffffff12; font-size: 14px; text-align: left; }
+.city-settings button:hover { background: #ffffff24; }
+.city-preview .city-hint, .city-app:has(.city-tour, .story) .city-hint { display: none; }
+@media (min-width: 1900px) { .city-hint { zoom: var(--big); } }
+@media (hover: hover) and (pointer: fine) { .city-dpad { display: none; } }
+.unbuilt-panel details { margin-top: 10px; color: #c9d8df; }
+.unbuilt-panel summary { cursor: pointer; font-weight: 600; color: #ffc861; }
+.unbuilt :is(button, a) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffffff1a; color: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.unbuilt :is(button, a):hover { background: #ffffff33; }
+.city-app .city-bottom-hud { width: max-content; max-width: calc(100% - 24px); margin-inline: auto; }
+@media (max-width: 1100px) { .city-hint { top: 92px; } }

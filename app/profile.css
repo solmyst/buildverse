@@ -704,6 +704,5 @@ html[data-city] .lobby { visibility: hidden; }
   .lobby .player h2{font-size:clamp(13px,4.05vw,17px)}
 }
 
-.unbuilt-link{display:inline-flex;align-items:center;gap:10px;width:max-content;min-height:44px;margin-top:10px;color:#ffc861;font-size:clamp(15px,1.05vw,20px);font-weight:600;pointer-events:auto}
-.unbuilt-link:hover{text-decoration:underline;text-underline-offset:4px}
 @media (min-width:1100px){.player h2,.lobby .actions a{white-space:nowrap}}
+.lobby .lead{margin-top:1.2vh;max-width:32ch;font-size:clamp(17px,1.35vw,26px);line-height:1.45;color:#fff3dbe6}

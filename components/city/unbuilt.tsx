@@ -3,15 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, MessageCircle, X } from "lucide-react";
 import { debateLink, unbuiltStops, verdict, type Picks, type Side } from "@/lib/unbuilt";
 import type { City } from "./engine";
+const firstRound = 3;
 type Step = "intro" | "result" | number;
 // The visitor cuts the city in two and makes each call themselves before hearing why I made mine.
 export default function Unbuilt({ city, onLeave, onRead }: { city: City; onLeave: () => void; onRead: (id: string) => void }) {
   const [step, setStep] = useState<Step>("intro");
   const [picks, setPicks] = useState<Picks>({});
-  const line = useRef<HTMLDivElement>(null), pins = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null);
+  const line = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null);
   const cut = useRef(0.5);
   const stop = typeof step === "number" ? unbuiltStops[step] : null;
   const pick = stop ? picks[stop.id] : undefined;
+  // Three choices first; the rest only for visitors who ask for them.
+  const last = Number(step) < firstRound ? firstRound - 1 : unbuiltStops.length - 1;
   const { total, agreed, apart } = verdict(picks);
   const slice = (value: number, held = false) => {
     cut.current = Math.min(1, Math.max(0, value));
@@ -21,12 +24,11 @@ export default function Unbuilt({ city, onLeave, onRead }: { city: City; onLeave
   useEffect(() => {
     city.compare(null);
     city.setCut(line.current);
-    return () => { city.setPins(null); city.setCut(null); city.compare(); };
+    return () => { city.setCut(null); city.compare(); };
   }, [city]);
   // Every view opens on the real city, then the cut slides in by itself to show there is something to drag.
   useEffect(() => {
     city.compare(stop?.id ?? null);
-    city.setPins(stop ? null : pins.current);
     if (step === "intro") city.setSplit(1);
     const timer = setTimeout(() => slice(0.5), step === "intro" ? 1700 : 0);
     return () => clearTimeout(timer);
@@ -48,15 +50,15 @@ export default function Unbuilt({ city, onLeave, onRead }: { city: City; onLeave
     setPicks({ ...picks, [stop!.id]: side });
     slice(side === "built" ? 0.86 : 0.14);
   }
-  const advance = () => setStep(typeof step === "number" && step < unbuiltStops.length - 1 ? step + 1 : "result");
+  const advance = () => setStep(step === last ? "result" : Number(step) + 1);
   const option = (side: Side) => {
     const { label, why } = stop![side];
     return (
       <article className={`unbuilt-option is-${side}`} data-picked={pick ? pick === side : undefined}>
-        <small>{side === "built" ? "The city I built" : "The one I didn’t · imagined"}</small>
+        <small>{side === "built" ? "I built this" : "I said no to this · imagined"}</small>
         <h3>{label}</h3>
         <p>{why}</p>
-        {!pick && <button type="button" onClick={() => choose(side)}>I’d choose this</button>}
+        {!pick && <button type="button" onClick={() => choose(side)}>I’d pick this</button>}
       </article>
     );
   };
@@ -74,42 +76,30 @@ export default function Unbuilt({ city, onLeave, onRead }: { city: City; onLeave
         onPointerUp={() => slice(cut.current)}>
         <i aria-hidden="true">‹ ›</i>
       </div>
-      <div className="city-pins unbuilt-pins" ref={pins} hidden={!!stop}>
-        {unbuiltStops.map((item, i) => (
-          <button type="button" key={item.id} data-id={item.id} data-made={picks[item.id]} onClick={() => setStep(i)} aria-label={`${item.name}: ${item.built.label} or ${item.unbuilt.label}`}>
-            <strong>{item.name}</strong>
-            <span className="pin-built">{item.built.label}</span>
-            <span className="pin-unbuilt">{item.unbuilt.label}</span>
-          </button>
-        ))}
-      </div>
       <button type="button" className="unbuilt-close" onClick={onLeave}><X size={18} /> Back to the city <kbd>Esc</kbd></button>
       {step === "intro" && (
         <div className="unbuilt-panel is-intro">
           <h2>The Unbuilt City</h2>
-          <p>Every project here had a road not taken. On the left, the city I built. On the right, the one I decided against.</p>
-          <p>Make each call yourself, then see what I chose and why.</p>
-          <button type="button" className="unbuilt-main" onClick={() => setStep(0)}>Make the calls <ArrowRight size={18} /></button>
-          <small>{unbuiltStops.length} real decisions · stop whenever you like · drag anywhere to move the cut</small>
+          <p>The left is what I built. The right is what I said no to. Which would you pick?</p>
+          <button type="button" className="unbuilt-main" onClick={() => setStep(0)}>Start <ArrowRight size={18} /></button>
+          <small>{firstRound} quick choices. Drag the line to compare.</small>
         </div>
       )}
       {stop && <>
         <header className="unbuilt-question">
-          <small>Decision {Number(step) + 1} of {unbuiltStops.length} · {stop.name}</small>
+          <small>Choice {Number(step) + 1} of {last + 1} · {stop.name}</small>
           <h2>{stop.question}</h2>
           <p>{stop.tagline}</p>
         </header>
         {!pick && <div className="unbuilt-options">{option("built")}{option("unbuilt")}</div>}
         {pick && (
           <div className="unbuilt-panel is-verdict" role="status">
-            <h3>{pick === "built" ? "Same call." : "We’d argue about this one."} I built {stop.built.label}.</h3>
+            <h3>{pick === "built" ? "Same choice." : "You’d go another way."} I built {stop.built.label}.</h3>
             <p>{stop.because}</p>
-            <p><b>What I’d do differently now:</b> {stop.differently}</p>
+            <details><summary>What I’d do differently now</summary>{stop.differently}</details>
             <div>
-              <button type="button" ref={next} className="unbuilt-main" onClick={advance}>{step === unbuiltStops.length - 1 ? "See the result" : "Next decision"} <ArrowRight size={18} /></button>
+              <button type="button" ref={next} className="unbuilt-main" onClick={advance}>{step === last ? "See the result" : "Next"} <ArrowRight size={18} /></button>
               <button type="button" onClick={() => onRead(stop.id)}>Open {stop.name}</button>
-              {step !== unbuiltStops.length - 1 && <button type="button" onClick={() => setStep("result")}>Finish here</button>}
-              <span>Agreed on {agreed} of {total}</span>
             </div>
           </div>
         )}
@@ -118,12 +108,13 @@ export default function Unbuilt({ city, onLeave, onRead }: { city: City; onLeave
         <div className="unbuilt-panel is-result" role="status">
           <h2>We agree on {agreed} of {total}.</h2>
           {apart.length ? <>
-            <p>These are the ones worth talking about:</p>
+            <p>Where we differ:</p>
             <ul>{apart.map((item) => <li key={item.id}><b>{item.name}</b> You: {item.unbuilt.label}. Me: {item.built.label}.</li>)}</ul>
           </> : <p>You would have built the same city. We should probably work together.</p>}
           <div>
-            <a className="unbuilt-main" href={debateLink(picks)}><MessageCircle size={18} /> {apart.length ? "Debate these with me" : "Say hello"}</a>
-            <button type="button" onClick={() => { setPicks({}); setStep(0); }}>Start again</button>
+            <a className="unbuilt-main" href={debateLink(picks)}><MessageCircle size={18} /> {apart.length ? "Talk to me about it" : "Say hello"}</a>
+            {total === firstRound ? <button type="button" onClick={() => setStep(firstRound)}>Try {unbuiltStops.length - firstRound} more</button>
+              : <button type="button" onClick={() => { setPicks({}); setStep(0); }}>Start again</button>}
           </div>
         </div>
       )}
