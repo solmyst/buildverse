@@ -16,8 +16,8 @@ function createWorld() {
 }
 export function createSceneKit() {
   const world = createWorld();
-  // Lamp heads register here; lamplight.ts turns them into pools of light.
-  const lamps: { x: number; y: number; z: number; radius: number }[] = [];
+  // Lamp heads register here; lamplight.ts turns them into pools of light and city-models.ts builds the posts.
+  const lamps: { x: number; y: number; z: number; radius: number; post?: boolean }[] = [];
   const resources: Array<{ dispose: () => void }> = [];
   const textSurfaces: THREE.Material[] = [];
   const track = <T extends { dispose: () => void }>(resource: T): T => {

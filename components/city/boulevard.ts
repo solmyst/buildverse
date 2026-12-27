@@ -44,7 +44,7 @@ export function plantPalm(
   const tree = new THREE.Group();
   tree.position.set(x, 0.1, z);
   if (Math.abs(x) < 42 && Math.abs(z) < 42) {
-    tree.userData.palm = true;
+    tree.userData.seeThrough = true;
     tree.userData.batch = "live";
   }
   city.add(tree);

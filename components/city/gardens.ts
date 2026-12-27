@@ -12,16 +12,22 @@ export function buildGardens(parent: THREE.Group, kit: SceneKit) {
     [-29, 17, 1.2],
     [3, 28, 1.1],
   ] as const) {
-    kit.cylinder(garden, 0.11, 1.8, [x, 1.1, z], "#897365", 16);
+    // Each tree stays its own object, so the follow camera can look past it.
+    const tree = new THREE.Group();
+    tree.position.set(x, 0, z);
+    tree.userData.seeThrough = true;
+    tree.userData.batch = "live";
+    garden.add(tree);
+    kit.cylinder(tree, 0.11, 1.8, [0, 1.1, 0], "#897365", 16);
     for (let i = 0; i < 5; i++) {
       const angle = i * Math.PI * 0.4;
       const crown = canopy(kit, size * 0.78, 310, "#ffdfde", "#b0516d");
       crown.position.set(
-        x + Math.cos(angle) * size * 0.55,
+        Math.cos(angle) * size * 0.55,
         2.4 + (i % 2) * 0.4,
-        z + Math.sin(angle) * size * 0.55,
+        Math.sin(angle) * size * 0.55,
       );
-      garden.add(crown);
+      tree.add(crown);
       crown.scale.y = 0.75;
     }
   }

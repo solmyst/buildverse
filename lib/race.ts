@@ -50,6 +50,12 @@ export function advanceRace(race: Race, car: { x: number; z: number; heading: nu
   if (race.gate++ < gateCount) return null;
   return (race.lap = { time: race.clock, splits: race.splits, path: race.path });
 }
+// Where the HUD arrow points, clockwise from straight ahead. Close to a gate it already looks at the one after, so a corner is announced before it arrives.
+export function raceTurn(race: Race, car: { x: number; z: number; heading: number }) {
+  const near = gatePose(race.gate);
+  const { x, z } = race.gate < gateCount && Math.hypot(near.x - car.x, near.z - car.z) < 16 ? gatePose(race.gate + 1) : near;
+  return wrap(car.heading - Math.atan2(x - car.x, z - car.z));
+}
 export const isRecord = (race: Race) => !!race.lap && (!race.best || race.lap.time < race.best.time);
 const storageKey = "buildverse-ring-lap";
 // Saved text may be old or edited: anything that is not a whole lap is ignored.

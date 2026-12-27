@@ -97,9 +97,7 @@ export function buildIsland(
       [ringRoad - 3.6, i],
     ]) {
       if (Math.abs(x) < 3.5 || Math.abs(z) < 3.5) continue;
-      kit.cylinder(city, 0.08, 4.4, [x, 2.2, z], "#5b7077", 8);
-      kit.box(city, [0.8, 0.14, 0.5], [x, 4.45, z], "#ffe2a8", true);
-      kit.lamps.push({ x, y: 4.3, z, radius: 4.6 });
+      kit.lamps.push({ x, y: 4.3, z, radius: 4.6, post: true });
     }
   // Paved seaside footpath with a continuous limestone curb.
   for (const side of [-1, 1]) {

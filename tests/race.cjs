@@ -50,6 +50,7 @@ async function lap(page) {
     await hud.getByText("Gate 1 / 8").waitFor();
     assert.match(await hud.innerText(), /pace car · 27\.08 s/);
     assert.equal(await page.locator(".city-guide").count(), 0, "the guide leaves the road free");
+    assert.ok(await hud.locator(".race-arrow").evaluate((arrow) => arrow.style.rotate), "an arrow points to the next gate");
     const box = await hud.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width, "the race panel fits the screen");
     const result = await lap(page);

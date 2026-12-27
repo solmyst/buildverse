@@ -87,6 +87,7 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
     center: THREE.Vector3;
     radius: number;
     hidden: boolean;
+    post?: boolean;
   }[] = [];
   function greenery(model: THREE.Group, spots: number[][], tree = false) {
     kit.batch(model); // Trunk and branches become one instanced mesh.
@@ -191,16 +192,36 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
     ],
     true,
   );
-  // Move only the tree between the follow camera and its subject out of view.
+  // Street lamps are instanced so that one post at a time can step out of the camera's way.
+  const lampPost = new THREE.Group();
+  kit.cylinder(lampPost, 0.08, 1, [0, 0.5, 0], "#5b7077", 8);
+  kit.box(lampPost, [0.75, 0.032, 0.6], [0, 1.015, 0], "#ffe2a8", true);
+  const posts = kit.lamps.filter((lamp) => lamp.post);
+  for (const part of lampPost.children as THREE.Mesh[]) {
+    const mesh = kit.track(new THREE.InstancedMesh(part.geometry, part.material, posts.length));
+    part.updateMatrix();
+    posts.forEach(({ x, y, z }, index) => {
+      const transform = new THREE.Matrix4().makeScale(1, y, 1).setPosition(x, 0, z).multiply(part.matrix);
+      mesh.setMatrixAt(index, transform);
+      trees.push({ mesh, index, transform, center: new THREE.Vector3(x, y, z), radius: 0.5, hidden: false, post: true });
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  // Move only the tree or lamp between the follow camera and its subject out of view.
   const line = new THREE.Line3(),
     closest = new THREE.Vector3();
   const hiddenMatrix = new THREE.Matrix4().makeTranslation(0, -100, 0);
+  const flatLine = new THREE.Line3();
   return (eye: THREE.Vector3, target: THREE.Vector3, following: boolean) => {
     line.set(eye, target);
+    flatLine.copy(line);
     for (const tree of trees) {
+      // A post blocks the view along its whole height, so only the distance on the ground counts.
+      if (tree.post) flatLine.start.y = flatLine.end.y = tree.center.y;
       const hidden =
         following &&
-        line
+        (tree.post ? flatLine : line)
           .closestPointToPoint(tree.center, true, closest)
           .distanceToSquared(tree.center) <
           tree.radius ** 2;

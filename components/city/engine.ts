@@ -45,7 +45,7 @@ import { createFireworks } from "./fireworks";
 import { createUnbuiltCity } from "./unbuilt-city";
 import { unbuiltStops } from "@/lib/unbuilt";
 import { createRaceTrack } from "./race-track";
-import { advanceRace, createRace, gatePose, gridPose, isRecord, loadLap, saveLap, type Lap, type Race } from "@/lib/race";
+import { advanceRace, createRace, gatePose, gridPose, isRecord, loadLap, raceTurn, saveLap, type Lap, type Race } from "@/lib/race";
 import { buildBoulevard,plantPalm } from "./boulevard";
 import { createHeroCar } from "./vehicles";
 import { buildIsland } from "./island";
@@ -187,9 +187,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"),kit.world.night);
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
-      kit.cylinder(city, 0.08, 4, [x, 0.0 + 2, z], "#5b7077");
-      kit.box(city, [0.7, 0.12, 0.7], [x, 4.1, z], "#ffe6bd", true);
-      kit.lamps.push({ x, y: 4, z, radius: 4.4 });
+      kit.lamps.push({ x, y: 4, z, radius: 4.4, post: true });
     }
   for (const [x, z] of [
     [-31, -4],
@@ -300,9 +298,9 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   for(const lot of cityProps.filter(prop=>prop.id.endsWith("-housing"))){
     blockers.push(new THREE.Box3(new THREE.Vector3(lot.x-lot.width/2,0,lot.z-lot.depth/2),new THREE.Vector3(lot.x+lot.width/2,10,lot.z+lot.depth/2)));
   }
-  // Keep boulevard palms out of the follow camera sightline.
+  // Keep palms and blossom trees out of the follow camera sightline.
   const trunks:THREE.Object3D[]=[];
-  city.traverse(obj=>{if(obj.userData.palm)trunks.push(obj)});
+  city.traverse(obj=>{if(obj.userData.seeThrough)trunks.push(obj)});
   const viewLine=new THREE.Line3(), closest=new THREE.Vector3();
   const cameraRay = new THREE.Ray();
   const cameraHit = new THREE.Vector3();
@@ -1518,8 +1516,22 @@ void main() {
       else {
         const building = nearestDoor(position);
         if (building) options.onEnter(building.id);
+        else if (mode === "street" && !event.repeat && carDistance() >= 3.4) pointToDoor();
       }
     }
+  }
+  // E away from any door names the closest one, seen from the camera.
+  let doorNote = 0;
+  function pointToDoor() {
+    const [door] = cityBuildings
+      .map(({ name, x, z, depth }) => ({ name, dx: x - position.x, dz: z + depth / 2 + 1 - position.z }))
+      .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz));
+    const view = Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z);
+    const side = wrapAngle(view - Math.atan2(door.dx, door.dz));
+    const where = Math.abs(side) < Math.PI / 4 ? "ahead" : Math.abs(side) > Math.PI * 0.75 ? "behind you" : side > 0 ? "to your right" : "to your left";
+    options.onHover(`Nearest door: ${door.name} · ${Math.round(Math.hypot(door.dx, door.dz))} m ${where}`);
+    clearTimeout(doorNote);
+    doorNote = window.setTimeout(() => options.onHover(lastHover), 3500);
   }
   function keyUp(event: KeyboardEvent) {
     keys.delete(event.key.toLowerCase());
@@ -1759,7 +1771,7 @@ void main() {
       if (preference.matches || paused) { split = splitGoal; draw(); }
     },
     setCut(line: HTMLElement | null) { cut = line; },
-    raceClock: () => race?.clock ?? null,
+    raceClock: () => race && { time: race.clock, turn: raceTurn(race, carState) },
     celebrate,
     suitAction,
     toggleCar,

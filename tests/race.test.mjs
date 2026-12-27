@@ -6,7 +6,7 @@ const load = (path) => ts.transpileModule(readFileSync(new URL(path, import.meta
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const layoutUrl = url(load("../lib/city-layout.ts"));
 const { driveCar, carFits } = await import(layoutUrl);
-const { advanceRace, createRace, gateCount, gatePose, gridPose, isRecord, lapPose, paceLap, parseLap } = await import(url(load("../lib/race.ts").replaceAll('"@/lib/city-layout"', `"${layoutUrl}"`)));
+const { advanceRace, createRace, gateCount, gatePose, gridPose, isRecord, lapPose, paceLap, parseLap, raceTurn } = await import(url(load("../lib/race.ts").replaceAll('"@/lib/city-layout"', `"${layoutUrl}"`)));
 const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 // Drives the real car physics towards each gate, like a careful visitor.
 function drive(race, top = 17) {
@@ -62,4 +62,12 @@ test("a saved lap survives storage, and damaged ones are ignored", () => {
   assert.deepEqual(parseLap(JSON.stringify(lap)), lap);
   for (const bad of [null, "", "{", "null", "[]", '{"time":3}', JSON.stringify({ ...lap, path: [1, 2, 3, 4] }), JSON.stringify({ ...lap, time: "fast" }), JSON.stringify({ ...lap, splits: [1] })])
     assert.equal(parseLap(bad), null, String(bad).slice(0, 40));
+});
+
+test("the arrow points at the gate, and turns right before each corner", () => {
+  const race = createRace(null), grid = gridPose();
+  assert.ok(Math.abs(raceTurn(race, grid)) < 0.1, "straight ahead from the grid");
+  const corner = gatePose(1);
+  assert.ok(raceTurn(race, { ...grid, x: corner.x + 12, z: corner.z }) > 0.7, "right, before the first corner");
+  assert.ok(raceTurn(race, { ...grid, heading: grid.heading + Math.PI / 2 }) > 1.4, "facing left of the road, the gate is to the right");
 });
