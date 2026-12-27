@@ -25,6 +25,10 @@ story: the problem and outcome, the engineering, and the decisions.
   builds and the pages about me. Rides, the race, the terminal and settings wait behind *More*.
 - **Project guide (Walk):** visitors pick an interest, see what each building holds, and
   are walked there along gold arrows. After each visit it suggests the next stop.
+- **Match a job:** paste a job post and the buildings that prove each need light up, each with a line from the
+  project behind it. Needs with no proof are named too. The text stays in the browser and no AI reads it. The word
+  list and the proofs live in `lib/job-match.ts`; a test checks that every proof is quoted from `lib/data.ts`.
+  Opens at `#city/match`, from **More** or from **Contact**.
 - **The Unbuilt City:** drag a cut across the island to compare the real city with
   a paper model of the options I turned down. Visitors make three recorded project
   decisions themselves (six more if they like), then read what I chose and why. Opens at `#city/unbuilt`, or by

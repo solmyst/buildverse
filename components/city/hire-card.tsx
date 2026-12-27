@@ -1,17 +1,19 @@
 "use client";
 import { useState } from "react";
-import { ArrowUpRight, Copy, Mail, Play } from "lucide-react";
+import { ArrowUpRight, Copy, Mail, Play, Search } from "lucide-react";
 import { personal } from "@/lib/data";
 import CityDialog from "./dialog";
 export default function HireCard({
   open,
   onClose,
   onTour,
+  onMatch,
   stars,
 }: {
   open: boolean;
   onClose: () => void;
   onTour: () => void;
+  onMatch: () => void;
   stars: number;
 }) {
   const [copied, setCopied] = useState(false);
@@ -48,6 +50,9 @@ export default function HireCard({
             GitHub <ArrowUpRight size={14} />
           </a>
         </div>
+        <button type="button" className="city-recruiter-link" onClick={onMatch}>
+          <Search size={13} /> Hiring? Paste your job post and see the proof
+        </button>
         <button type="button" className="city-recruiter-link" onClick={onTour}>
           <Play size={13} /> Watch the 60-second tour
         </button>

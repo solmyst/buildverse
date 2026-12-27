@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { litBuildings, type JobMatch as Match } from "@/lib/job-match";
 import {
   Menu,
   ArrowDown,
@@ -74,6 +75,7 @@ const hireLevel = (count: number) =>
   hireSteps.filter((step) => count >= step).length;
 const Showcase = dynamic(() => import("./showcase"));
 const TestDrive = dynamic(() => import("./test-drive"));
+const JobMatch = dynamic(() => import("./job-match"), { ssr: false });
 const InterviewStudio = dynamic(() => import("./interview-studio"));
 export default function CityApp({ film = false, parked = false, onReady }: { film?: boolean; parked?: boolean; onReady?: () => void } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -134,6 +136,11 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const perfStats = useCallback(() => engine.current?.stats(), []);
   // The unbuilt city has its own address, so it can be shared.
   const [compare, setCompare] = useState(false);
+  // Match a job keeps its answer while the visitor opens the buildings it points to.
+  const [matching, setMatching] = useState(false);
+  const [jobPost, setJobPost] = useState("");
+  const [jobMatch, setJobMatch] = useState<Match | null>(null);
+  const lit = useMemo(() => (matching && jobMatch ? litBuildings(jobMatch) : null), [matching, jobMatch]);
   const compareRef = useRef(false);
   compareRef.current = compare;
   const raceClock = useCallback(() => engine.current?.raceClock() ?? null, []);
@@ -204,7 +211,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setCompare(false);
     routeRef.current = next;
     setRoute(next);
-    const url = next ? cityRoute(next) : "#city";
+    const url = next ? cityRoute(next) : matching && replace ? "#city/match" : "#city";
     // Repeating the current address must not add a Back step.
     window.history[replace || url === window.location.hash ? "replaceState" : "pushState"](null, "", url);
   }
@@ -274,6 +281,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     else requestAnimationFrame(() => canvas.current?.focus({preventScroll:true}));
   }
   function goOverview() {
+    setMatching(false);
     setPlace(null);
     setHelp(false);
     setTravel("overview");
@@ -286,6 +294,17 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     window.history.pushState(null, "", "#city/unbuilt");
     setCompare(true);
   }
+  function openMatch() {
+    setActivityMenu(false); setHire(false); setTerminal(false); setBanner(null); setXray(false); setPerf(false);
+    goOverview();
+    window.history.pushState(null, "", "#city/match");
+    setMatching(true);
+  }
+  const leaveMatch = useCallback(() => {
+    window.history.replaceState(null, "", "#city");
+    setMatching(false);
+    canvas.current?.focus({ preventScroll: true });
+  }, []);
   const leaveUnbuilt = useCallback(() => {
     window.history.replaceState(null, "", "#city");
     setCompare(false);
@@ -318,6 +337,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setBanner(null);
   }
   function goWalking() {
+    setMatching(false);
     setPlace(null);
     setHelp(false);
     setTravel("walk");
@@ -404,6 +424,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       setCompare(window.location.hash === "#city/unbuilt");
       setPlace(null);
       let next = parseCityRoute(window.location.hash);
+      const inside = !!next;
+      setMatching((current) => window.location.hash === "#city/match" || (inside && current));
       // A shared floor link lands on the story, not on an empty room.
       if (next && firstLoad && !next.reading) next = { ...next, reading: true };
       firstLoad = false;
@@ -485,8 +507,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const titleScreen = help && !route && !compare;
   const comparing = compare && ready && !unavailable && !film && !parked;
   useEffect(() => {
-    engine.current?.setBlocked(film || comparing || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
-  }, [film, comparing, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
+    engine.current?.setBlocked(film || comparing || matching || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
+  }, [film, comparing, matching, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
   const wasFilm = useRef(false);
   useEffect(() => {
@@ -536,6 +558,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
+  const matchShown = matching && guideShown && snapshot.mode === "overview";
+  useEffect(() => { if (ready) engine.current?.setHighlight(lit && !route ? Object.keys(lit) : []); }, [ready, lit, route]);
   const pinned = snapshot.mode === "overview" ? cityBuildings.map((item) => item.id) : guide.topic.stops;
   useEffect(() => { engine.current?.setGuide(guideShown ? guide.stop : null); }, [guideShown, guide.stop]);
   useEffect(() => { engine.current?.setPins(guideShown ? pins.current : null); }, [guideShown, guide, snapshot.mode]);
@@ -642,7 +666,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       {!titleScreen && <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />}
       {perf && ready && <PerfHud stats={perfStats} onBatching={perfBatching} onClose={() => setPerf(false)} quality={snapshot.quality} onQuality={(mode) => engine.current?.setQuality(mode)} xray={xray} onXray={setXray} />}
       {tour !== null && cityTour[tour] && <Story index={tour} paused={resumePaused} select={setTour} leave={leaveStory} open={id=>{setReturnChapter(tour);visit(id,tour===1?2:0,true)}}/>}
-      <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} stars={hireLevel(visited.length)} />
+      <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} onMatch={openMatch} stars={hireLevel(visited.length)} />
       {xray && ready && (
         <p className="city-xray-legend" role="status">
           <strong>Blueprint X-ray</strong> Colours mark separate draw calls · <kbd>X</kbd> to exit
@@ -806,7 +830,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
         <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
       {comparing && <Unbuilt city={engine.current!} onLeave={leaveUnbuilt} onRead={(id) => visit(id, 0, true)} />}
-      {guideShown && snapshot.mode === "overview" && (
+      {matchShown && <JobMatch post={jobPost} onPost={setJobPost} match={jobMatch} onMatch={setJobMatch} onOpen={(id, level) => visit(id, level, true)} onLeave={leaveMatch} />}
+      {guideShown && snapshot.mode === "overview" && !matchShown && (
         <div className="city-hint">
           <h2>Each building is a piece of my work.</h2>
           {visited.length < 2 ? <p>Click one to look inside.</p>
@@ -817,14 +842,15 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         <div className="city-pins" ref={pins}>
           {pinned.map((id) => {
             const { name, what } = guideStop(id);
-            const next = id === guide.stop, seen = visited.includes(id);
+            const needs = lit?.[id];
+            const next = !matchShown && id === guide.stop, seen = visited.includes(id);
             // Projects and work experience carry their names; the other places are dots that answer to a pointer or the keyboard.
-            const quiet = snapshot.mode === "overview" && !next && !["project", "experience", "lab"].includes(cityBuildings.find((item) => item.id === id)!.kind);
+            const quiet = matchShown ? !needs : snapshot.mode === "overview" && !next && !["project", "experience", "lab"].includes(cityBuildings.find((item) => item.id === id)!.kind);
             return (
-              <button type="button" key={id} data-id={id} data-quiet={quiet || undefined} data-seen={seen || undefined} className={next ? "is-target" : ""} aria-label={`${name}: ${what}${seen ? ", opened" : ""}`}
+              <button type="button" key={id} data-id={id} data-quiet={quiet || undefined} data-seen={seen || undefined} className={next ? "is-target" : needs ? "is-proof" : ""} aria-label={`${name}: ${needs ? `proof of ${needs.join(", ")}` : what}${seen ? ", opened" : ""}`}
                 onClick={() => { if (snapshot.mode === "overview") visit(id, 0, true); else { setGuide({ ...guide, stop: id }); openGuide(true); } }}>
                 <strong>{name}{seen && <i aria-hidden="true"> ✓</i>}</strong>
-                <span>{!next ? what : snapshot.mode === "street" ? `${metres} m` : visited.length ? `Open next · ${what}` : `Start here · ${what}`}</span>
+                <span>{needs ? `${needs[0]}${needs.length > 1 ? ` +${needs.length - 1}` : ""}` : !next ? what : snapshot.mode === "street" ? `${metres} m` : visited.length ? `Open next · ${what}` : `Start here · ${what}`}</span>
               </button>
             );
           })}
@@ -946,6 +972,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       <CityDialog open={activityMenu} onClose={() => setActivityMenu(false)} label="More to do in the city" side="directory">
         <div className="city-activity-menu">
           <h2>More to do</h2>
+          <button type="button" onClick={openMatch}><strong>Match a job</strong><span>Paste a job post. The buildings that prove each need light up.</span></button>
           <h3>How I think</h3>
           <button type="button" onClick={openUnbuilt}><strong>The Unbuilt City</strong><span>Three of my real decisions. Which option would you pick?</span></button>
           <button type="button" onClick={() => { setActivityMenu(false); visit("decisions", 0, true); }}><strong>Decision notes</strong><span>What I chose, what I turned down and what I would change.</span></button>

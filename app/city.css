@@ -2241,7 +2241,7 @@ button.city-recruiter-link {
 
 /* Large monitors: panels keep their share of the picture instead of staying laptop-sized. */
 @media (min-width: 1900px) {
-  :is(.city-topbar, .city-guide, .city-minimap, .city-bottom-hud, .city-floor-panel, .city-title, .city-levelup, .city-hover-note, .city-perf, .city-term, .suit-panel, .race-hud, .city-tour, .photo-mode, .unbuilt-panel, .unbuilt-question, .unbuilt-options, .unbuilt-close, .unbuilt-cut i) { zoom: var(--big); }
+  :is(.city-topbar, .city-guide, .city-minimap, .city-bottom-hud, .city-floor-panel, .city-title, .city-levelup, .city-hover-note, .city-perf, .city-term, .suit-panel, .race-hud, .city-tour, .photo-mode, .unbuilt-panel, .unbuilt-question, .unbuilt-options, .unbuilt-close, .unbuilt-cut i, .job-match) { zoom: var(--big); }
   .city-app { --big: 1.18; }
   .city-pins strong { font-size: 16px; }
   .city-pins span { font-size: 14px; }
@@ -2302,3 +2302,30 @@ button.city-recruiter-link {
 .city-directory-count { font-size: 13px; }
 .directory-buildings ~ :is(.city-view-options, .city-secondary, .directory-note) { margin-inline: 24px; }
 @media (max-width: 900px) { .race-hud .race-leave { display: none; } }
+
+/* Match a job: a panel beside the city, so the buildings that answer the post stay in view. */
+.job-match { position: absolute; z-index: 30; top: 100px; left: 24px; bottom: 24px; width: min(400px, calc(100vw - 48px)); height: fit-content; max-height: calc((100dvh / var(--big, 1)) - 124px); display: flex; flex-direction: column; padding: 22px 24px; border-radius: 14px; background: #0d1f2bf7; color: #fff6e6; font: 400 15px/1.5 var(--font-inter), sans-serif; }
+.job-match h2 { padding-right: 44px; margin-bottom: 6px; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; outline: none; }
+.job-match h3 { margin: 18px 0 6px; font-size: 16px; font-weight: 700; color: #ffc861; }
+.job-match li:first-child h3 { margin-top: 8px; }
+.job-match form { display: flex; flex-wrap: wrap; gap: 10px; }
+.job-match form > :is(h2, label, textarea, p) { flex-basis: 100%; margin: 0; }
+.job-match textarea { min-height: 200px; padding: 12px 14px; resize: none; border: 1px solid #ffffff40; border-radius: 8px; background: #07151e; color: inherit; font: inherit; }
+.job-match textarea::placeholder { color: #a9bcc5; }
+.job-match #job-note { font-size: 13px; color: #c9d8df; }
+.job-match .job-empty { color: #ffb09a; }
+.job-match :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #ffffff1a; font-weight: 600; cursor: pointer; }
+.job-match :is(button, a):hover { background: #ffffff33; }
+.job-match :is(button, a, textarea):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.job-match .job-main.job-main { background: #ffc861; color: #14202a; }
+.job-match .job-main:disabled { opacity: .5; cursor: default; }
+.job-match .job-close { position: absolute; top: 12px; right: 12px; width: 44px; padding: 0; background: none; }
+.job-results { min-height: 0; margin-right: -12px; padding: 3px 12px 3px 3px; overflow-y: auto; }
+.job-match li button { display: block; width: 100%; margin-top: 6px; padding: 10px 14px; text-align: left; font-weight: 400; line-height: 1.4; }
+.job-match li strong { display: block; font-weight: 700; }
+.job-match li span { display: block; font-size: 14px; color: #c9d8df; }
+.job-match li span::first-letter { text-transform: uppercase; }
+.job-match footer { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+.city-pins .is-proof { background: #ffc861; color: #14202a; }
+.city-pins .is-proof :is(span, strong i) { color: #14202a; }
+.city-pins .is-proof::after { border-top-color: #ffc861; }
