@@ -11,7 +11,8 @@ export const playerShot: Shot = { pos: [0, 2.18, 1.6], look: [0, 1.4, 7] };
 const stands: V3[] = [[31, 13, 47], [1, 11, 12.5], [1.5, 12, -27], [2.5, 9.5, -8], [-3, 10, -8.5], [15, 7, 31.5]];
 // Scrolling moves the sun: 0 is noon, 0.5 sunset, 1 night. One value per stop.
 const daylight = [0.42, 0.08, 0.2, 1, 0.44, 0.15, 0.5, 0.5];
-const insurance = cityTour.findIndex((step) => step.name === "Insurance at Park+") + 1;
+export const insuranceChapter = "Insurance at Park+";
+const insurance = cityTour.findIndex((step) => step.name === insuranceChapter) + 1;
 export const policies = { before: 5, after: 60 };
 
 // What the city shows at a point of the film: how dark it is, and how many policy lights are on.

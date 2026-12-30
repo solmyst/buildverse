@@ -78,10 +78,10 @@ const rules: Rule[] = [
     lab("meetingport", "130 automated tests run in CI."),
     lab("daykit", "Tests, a dependency audit and a deploy run on every push to main.") ] },
   { id: "api", label: "APIs and backends", words: /\bREST(?:ful)?\b|\bAPIs?\b|\bback-?end\b|\bmicroservices\b/i, proofs: [
-    build("krate", "Built a CLI with Cobra, a REST API with Gin"),
+    build("krate", "the REST API uses Go's standard net/http"),
     build("relay-voice", "A FastAPI workspace with SQLite persistence, agent and contact management") ] },
   { id: "systems", label: "Linux and containers", words: /\bLinux\b|\bcontainers?\b|\boperating systems?\b/i, proofs: [
-    build("krate", "Successfully implemented process isolation (UTS/PID/NS/NET), resource limiting (cgroups v2)") ] },
+    build("krate", "Runs a Linux process with its own hostname, process list, mounts and network") ] },
   tool("React", /\breact(?:\.?js)?\b(?! (?:native|to|quickly|fast))/i),
   tool("Next.js", /\bnext\.?js\b/i),
   tool("TypeScript", /\btypescript\b/i),

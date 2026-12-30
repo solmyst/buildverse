@@ -20,6 +20,7 @@ import {
 import { projects, labProjects, experiences } from "@/lib/data";
 import { journeys, projectStops } from "@/lib/studio-scenes";
 import Demo from "./studio-demo";
+import CopyLink from "./copy-link";
 import FloorTabs, { internshipTabs } from "./floor-tabs";
 import "./showcase.css";
 
@@ -137,6 +138,7 @@ export default function Showcase({
         <button onClick={() => setFull(!full)}>
           {full ? "Back to scene" : "Full text"}
         </button>
+        <CopyLink floor={floor} />
         {project?.links.live && (
           <a href={project.links.live} target="_blank" rel="noreferrer">
             Open project ↗
@@ -192,14 +194,17 @@ export default function Showcase({
                 {main?.decisions.map((d) => (
                   <section key={d.id}>
                     <h2>{d.statement}</h2>
+                    {([["A", d.optionA], ["B", d.optionB]] as const).map(([key, option]) => (
+                      <p key={key}>
+                        <b>{d.chose === key ? "I chose" : "I turned down"} {option.label}.</b> {option.why}
+                      </p>
+                    ))}
                     <p>
-                      {d.optionA.label} — {d.optionA.why}
+                      <b>Why:</b> {d.because}
                     </p>
                     <p>
-                      {d.optionB.label} — {d.optionB.why}
+                      <b>What I would do differently:</b> {d.wouldDoDifferently}
                     </p>
-                    <p>{d.because}</p>
-                    <p>{d.wouldDoDifferently}</p>
                   </section>
                 ))}
               </>
@@ -221,7 +226,7 @@ export default function Showcase({
                     fill
                     src={main!.image!}
                     style={{ objectFit: "contain" }}
-                    alt={main!.name + " portfolio preview"}
+                    alt={main!.name + (main!.concept ? ", concept image" : ", running")}
                   />
                 )}
               </div>
@@ -231,7 +236,7 @@ export default function Showcase({
                     ? "Journey illustration"
                     : demo
                       ? "Interactive illustration"
-                      : "Project preview"}
+                      : main!.concept ? "Concept image" : "Project preview"}
                 </small>
                 {main && (
                   <button onClick={() => setDemo(!demo)}>
@@ -255,7 +260,7 @@ export default function Showcase({
                   </button>
                 );
               })}
-              <p role="status">{step < 0 ? job?.description : notes[step]}</p>
+              <p role="status">{step < 0 ? job?.description ?? main?.links.note : notes[step]}</p>
             </div>
           </div>
         )}

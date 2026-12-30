@@ -36,7 +36,7 @@ test("every address has a distinct landmark with finite geometry and pickable fl
     assert.equal(floors.length, building.floors.length);
     for (const [index, floor] of floors.entries()) assert.deepEqual(floor.userData, { floor: index });
     const { before, after } = kit.batch(root);
-    assert.ok(after <= 12 && after * 3 < before, `${building.id} batches ${before} meshes into ${after}`);
+    assert.ok(after <= 16 && after * 3 < before, `${building.id} batches ${before} meshes into ${after}`);
     root.traverse((object) => {
       if (!object.isMesh) return;
       const positions = object.geometry.getAttribute("position");

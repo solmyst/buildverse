@@ -1,6 +1,6 @@
 import { projects, labProjects, personal, skillGroups, experiences, currently } from "@/lib/data";
 import { cityBuildings, holdsProjects } from "@/lib/city-layout";
-import { floorContent, nextProject } from "@/lib/city-content";
+import { floorContent, guideStop, nextProject } from "@/lib/city-content";
 
 export type TermLine = {
   text: string;
@@ -57,7 +57,7 @@ export function findTarget(query: string): { building: (typeof cityBuildings)[nu
   const found =
     cityBuildings.find((building) => building.id === q) ??
     (work && cityBuildings.find((building) => building.id === work.building)) ??
-    cityBuildings.find((building) => building.id.includes(q) || building.name.toLowerCase().replace(/\s+/g, "-").includes(q)) ??
+    cityBuildings.find((building) => building.id.includes(q) || guideStop(building.id).name.toLowerCase().replace(/\s+/g, "-") === q || building.name.toLowerCase().replace(/\s+/g, "-").includes(q)) ??
     null;
   return found ? { building: found, floor: found.kind === "lab" ? (work?.floor ?? 0) : 0 } : null;
 }
@@ -234,7 +234,7 @@ export function runCommand(input: string, history: string[] = []): TermResult {
       if (!target) return out([say(arg ? `cd: ${arg}: no such address. Try 'ls'.` : "usage: cd <project>   e.g. cd krate", "warn")]);
       const { building, floor } = target;
       const next = nextProject(building.id);
-      return out([say(`Flying to ${building.kind === "lab" ? labProjects[floor].name : building.name}…`, "ok"), say(next ? `Up next: ${next.name}` : "That's the last project.", "dim")], { type: "visit", id: building.id, floor });
+      return out([say(`Flying to ${building.kind === "lab" ? labProjects[floor].name : building.name}…`, "ok"), ...(holdsProjects(building) ? [say(next ? `Up next: ${next.name}` : "That's the last project.", "dim")] : [])], { type: "visit", id: building.id, floor });
     }
     case "skills": return skills(arg);
     case "stack": return stack();

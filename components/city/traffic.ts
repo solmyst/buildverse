@@ -45,7 +45,6 @@ export function carPose(path: Path, s: number) {
   const back = path.at(s - 1.3), front = path.at(s + 1.3);
   return { x: (back.x + front.x) / 2, z: (back.z + front.z) / 2, heading: Math.atan2(front.x - back.x, front.z - back.z) };
 }
-export const trafficPaths = lanes.map(({ path }) => path);
 const paints = [
   "#c9c2b4",
   "#9aa5a8",

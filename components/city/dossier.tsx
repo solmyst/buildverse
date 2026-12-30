@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { floorContent } from "@/lib/city-content";
 import type { CityBuilding } from "@/lib/city-layout";
 import CityDialog from "./dialog";
+import CopyLink from "./copy-link";
 export default function Dossier({
   building,
   fromStory,
@@ -67,6 +68,7 @@ export default function Dossier({
               </section>
             ))}
             <div className="dossier-links">
+              <CopyLink floor={floor} />
               {content.links.map((link) => (
                 <a
                   key={link.label}

@@ -11,9 +11,10 @@ story: the problem and outcome, the engineering, and the decisions.
 
 ## For recruiters
 
-- **60-second autopilot tour:** the camera flies through six stops (about me,
-  three flagship projects, skills, contact) and ends on a Hire card with email,
-  resume, LinkedIn and GitHub.
+- **Scroll story:** the first screen scrolls into the city. The sun crosses the sky while six chapters
+  go from campus to contact. In the insurance chapter night falls and sixty windows light up, one for each
+  policy our team sold in a day.
+- **60-second autopilot tour:** the same six chapters with a play button, at `#city/story`.
 - **Terminal:** press <kbd>/</kbd> (or <kbd>Cmd/Ctrl+K</kbd>) for a command line over the city. `ls`, `cat krate`, `cd krate`, `skills react` (lights up the buildings that prove a skill), `repos` and `git log` (live from the GitHub API), `hire`. Every answer is also clickable, so no typing is needed.
 - **The Lab:** one more building for six builds outside the case studies, written from each repository's own README, limits included: Daykit (56 private browser tools, live), Meetingport (hand-sign effects for video calls), AI Chat Analyzer, TruthGraph AI (explainable claim verification), Context OS and Synapse.
 - **Photo mode:** press <kbd>P</kbd>, pick day, sunset, night or a storm, and save the view as a postcard.
@@ -25,8 +26,8 @@ story: the problem and outcome, the engineering, and the decisions.
   builds and the pages about me. Rides, the race, the terminal and settings wait behind *More*.
 - **Project guide (Walk):** visitors pick an interest, see what each building holds, and
   are walked there along gold arrows. After each visit it suggests the next stop.
-- **Match a job:** paste a job post and the buildings that prove each need light up, each with a line from the
-  project behind it. Needs with no proof are named too. The text stays in the browser and no AI reads it. The word
+- **Match a job:** paste a job post and the city goes dark. Only the buildings that prove a need keep their
+  windows lit, each with a line from the project behind it. Point at one need to see only its buildings. Needs with no proof are named too. The text stays in the browser and no AI reads it. The word
   list and the proofs live in `lib/job-match.ts`; a test checks that every proof is quoted from `lib/data.ts`.
   Opens at `#city/match`, from **More** or from **Contact**.
 - **The Unbuilt City:** drag a cut across the island to compare the real city with
@@ -40,7 +41,7 @@ story: the problem and outcome, the engineering, and the decisions.
   works when WebGL is unavailable.
 - **Deep links:** every floor has a shareable URL, for example
   [`#city/interview-ace/2`](https://buildverse.anush.tech/#city/interview-ace/2).
-  Use the *Copy link* button inside a floor.
+  Every building page has a *Copy link* button.
 - **Plain résumé:** [anush.tech](https://anush.tech/) and the
   [PDF](public/Anush-Gupta-Product-Resume.pdf).
 
@@ -52,12 +53,12 @@ from the renderer, so you can check every claim below yourself.
 | Feature | What it does | Where |
 | --- | --- | --- |
 | Static batching | Merges static meshes that share a material into one draw call. Floors keep their own picking identity; moving parts (`userData.batch = "live"`) are batched relative to themselves. A toggle in the engine panel undoes it live. | [`scene-kit.ts`](components/city/scene-kit.ts) |
-| Adaptive quality | Three tiers (pixel ratio, shadows, ink pass). In Auto, a governor drops one tier after a 2 s window under 50 fps. It ignores isolated stalls over 250 ms, but counts repeated ones, and never steps back up, so the city cannot flicker between tiers. | [`render-quality.ts`](lib/render-quality.ts) |
+| Adaptive quality | Three tiers (pixel ratio, shadows, ink pass). In Auto, a governor drops one tier after a 2 s window under 50 fps. It ignores isolated stalls over 250 ms, but counts repeated ones. It steps back up only when the browser itself was holding frames at 30 fps. | [`render-quality.ts`](lib/render-quality.ts) |
 | Blueprint X-ray | Swaps every mesh to a fresnel-rim additive shader, one colour per material. You see through the city, and each colour is a separate draw call. Press <kbd>X</kbd>. | [`engine.ts`](components/city/engine.ts) |
 | Illustrated rendering | A single post-process pass draws ink edges from the colour buffer with five samples, instead of a separate ID/depth/normal pipeline. | [`illustration-pass.ts`](components/city/illustration-pass.ts) |
 | Live renderer stats | `renderer.info` is reset by hand once per frame, so counts include shadow and post-processing passes, not only the last pass. | [`perf-hud.tsx`](components/city/perf-hud.tsx) |
 | Terminal | A command parser in plain TypeScript (`lib/terminal.ts`, unit-tested) drives the city: it flies the camera, opens stories, lights up buildings by technology and reads live repos and commits from GitHub, with an offline fallback. | [`terminal.tsx`](components/city/terminal.tsx) |
-| Build-time share image | The Open Graph image draws the real skyline from the building data, one bar per building scaled by floor count. | [`app/og.png/route.tsx`](app/og.png/route.tsx) |
+| Build-time share image | The Open Graph image puts the project count over a capture of the city (`assets/share-city.jpg`). | [`app/og.png/route.tsx`](app/og.png/route.tsx) |
 
 ### Rendering
 
@@ -85,7 +86,7 @@ flowchart LR
 - **Pure logic lives in `lib/`** with no Three.js imports: car physics,
   collision, camera flights, routes, weather, the tour and the quality governor.
   That is what the tests cover.
-- **Procedural architecture.** Streets and stucco use [CC0 Poly Haven textures](public/textures/credits.txt). Each of the 15
+- **Procedural architecture.** Streets and stucco use [CC0 Poly Haven textures](public/textures/credits.txt). Each of the 16
   addresses has its own massing, built from primitives in
   [`landmarks.ts`](components/city/landmarks.ts) and
   [`architecture.ts`](components/city/architecture.ts).
@@ -113,7 +114,7 @@ Touch devices get an on-screen direction pad.
 
 ### Suit hunts
 
-Choose **Explore freely** and start a hunt on foot. Walk through two glowing
+Choose **Walk** and press <kbd>1</kbd> or <kbd>2</kbd>, or pick a suit under **More**. Walk through two glowing
 signals and the final cache to assemble the suit. The minimap tracks the
 active signal. Unlocks are saved in this browser when storage is available.
 

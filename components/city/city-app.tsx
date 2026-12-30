@@ -14,7 +14,6 @@ import {
   CloudLightning,
   Footprints,
   Gauge,
-  Link2,
   Home,
   Info,
   Map,
@@ -32,7 +31,7 @@ import {
   parseCityRoute,
   type CityRoute,
 } from "@/lib/city-layout";
-import { labProjects, personal, projects } from "@/lib/data";
+import { personal } from "@/lib/data";
 import { guideStop } from "@/lib/city-content";
 import type { City, CitySnapshot } from "./engine";
 import DiscoveryJournal from "./discovery-journal";
@@ -48,15 +47,15 @@ import SuitHud from "./suit-hud";
 import CityMinimap from "./minimap";
 import PerfHud from "./perf-hud";
 import Terminal from "./terminal";
-import GithubPulse from "./github-pulse";
 import type { TermAction } from "@/lib/terminal";
 import HireCard from "./hire-card";
 import Story from "./story";
+import { keyName } from "@/lib/keys";
 import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
 import PhotoMode from "./photo-mode";
 import Guide from "./guide";
-import { filmScene, filmShots } from "@/lib/city-film";
+import { filmScene, filmShots, insuranceChapter } from "@/lib/city-film";
 import { filmBus } from "@/lib/film-bus";
 const initialSnapshot: CitySnapshot = {
   mode: "overview",
@@ -68,6 +67,20 @@ const initialSnapshot: CitySnapshot = {
   nearCar: false,
   car: { x: -1.56, z: 8.8, heading: 0, speed: 0 },
 };
+const controlKeys = [
+  ["W A S D", "Walk or drive. Arrow keys work too"],
+  ["Shift", "Run, or boost in the car"],
+  ["Space", "Jump, or handbrake in the car"],
+  ["E", "Open the building in front of you"],
+  ["F", "Get in or out of the car"],
+  ["M", "Look around with the mouse. Esc lets go"],
+  ["T", "Walk to the next building by itself"],
+  ["N", "Pick another building to go to"],
+  ["1 2", "Put on a suit: fly, or swing on a line"],
+  ["P", "Take a photo"],
+  ["/", "Open the terminal"],
+  ["X", "See how the city is drawn"],
+] as const;
 const visitKey = "anush-buildverse-city-addresses";
 // Addresses discovered to reach each Hire Level star.
 const hireSteps = [1, 3, 6, 9, 12];
@@ -132,12 +145,12 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const [resumePaused,setResumePaused]=useState(false);
   const [tour, setTour] = useState<number | null>(null);
   const [hire, setHire] = useState(false);
-  const [copied, setCopied] = useState(false);
   const perfStats = useCallback(() => engine.current?.stats(), []);
   // The unbuilt city has its own address, so it can be shared.
   const [compare, setCompare] = useState(false);
   // Match a job keeps its answer while the visitor opens the buildings it points to.
   const [matching, setMatching] = useState(false);
+  const [jobNeed, setJobNeed] = useState<string | null>(null);
   const [jobPost, setJobPost] = useState("");
   const [jobMatch, setJobMatch] = useState<Match | null>(null);
   const lit = useMemo(() => (matching && jobMatch ? litBuildings(jobMatch) : null), [matching, jobMatch]);
@@ -226,11 +239,13 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   }, [route]);
   function visit(id: string, level = 0, reading = false) {
     setPlace(null);
+    setPhoto(false);
     const building = cityBuildings.find((item) => item.id === id);
     if (!building || level < 0 || level >= building.floors.length) return;
     setDirectory(false);
-    setHelp(false);
     setExpanded(false);
+    // Keys can start a walk from the overview; closing the page returns to that street.
+    if (snapshot.mode === "street") setTravel("walk");
     // Walking into a different building opens its story at once; no second click is needed.
     const entering = routeRef.current?.id !== id;
     updateRoute({ id, floor: level, reading: reading || unavailable || entering });
@@ -265,6 +280,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (routeRef.current) updateRoute({ ...routeRef.current, reading: true });
   }
   const [returnChapter,setReturnChapter]=useState<number|null>(null);
+  const returnRef = useRef(returnChapter);
+  returnRef.current = returnChapter;
   // Closing returns to the view the visitor came from.
   function closeDossier() {
     if (returnChapter === null) { exitStudio(); return; }
@@ -283,7 +300,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function goOverview() {
     setMatching(false);
     setPlace(null);
-    setHelp(false);
     setTravel("overview");
     updateRoute(null);
     engine.current?.overview();
@@ -295,7 +311,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     setCompare(true);
   }
   function openMatch() {
-    setActivityMenu(false); setHire(false); setTerminal(false); setBanner(null); setXray(false); setPerf(false);
+    setActivityMenu(false); setHire(false); setBanner(null); setXray(false); closeTools();
     goOverview();
     window.history.pushState(null, "", "#city/match");
     setMatching(true);
@@ -309,17 +325,19 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     window.history.replaceState(null, "", "#city");
     setCompare(false);
   }, []);
+  // Nothing may lie over the panel or the ride that opens next.
+  function closeTools() { setTerminal(false); setPerf(false); setPhoto(false); }
   function launchRace() {
-    setActivityMenu(false); setPaused(false); goWalking(); setBanner(null);
+    setActivityMenu(false); closeTools(); setXray(false); goWalking(); setBanner(null);
     // A closing dialog hands focus back to its button first; the wheel needs it after that.
     requestAnimationFrame(() => engine.current?.startRace());
   }
   function launchSuit(id: "kestrel" | "loom") {
-    setActivityMenu(false); setPaused(false); goWalking(); setBanner(null);
+    setActivityMenu(false); closeTools(); goWalking(); setBanner(null);
     requestAnimationFrame(() => engine.current?.suitAction(id));
   }
   function launchActivity(id: ActivityId) {
-    setActivityMenu(false); goWalking(); setBanner(null); setActivityRequest({ id });
+    setActivityMenu(false); closeTools(); goWalking(); setBanner(null); setActivityRequest({ id });
   }
   function leaveStory(){
     setBanner(null);
@@ -328,7 +346,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   }
   function startTour() {
     setResumePaused(false);
-    setHelp(false); setDirectory(false); setHire(false); setBanner(null);setPaused(false);
+    setDirectory(false); setHire(false); setBanner(null);setPaused(false); closeTools();
     if (routeRef.current) updateRoute(null);
     setTour(0);
   }
@@ -339,10 +357,12 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function goWalking() {
     setMatching(false);
     setPlace(null);
-    setHelp(false);
     setTravel("walk");
+    setPaused(false);
     updateRoute(null);
     engine.current?.walk();
+    // Off the button, so Space jumps instead of pressing it again.
+    canvas.current?.focus({ preventScroll: true });
   }
   function discover(id: string) {
     if (!isDiscovery(id)) return;
@@ -359,16 +379,18 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     let progress = 0;
     const handler = (event: KeyboardEvent) => {
       if (filmRef.current) return;
+      if (event.key.toLowerCase() === "k" && document.querySelector("dialog[open], .story")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setTerminal((value) => !value); return; }
       if (compareRef.current || event.repeat || (event.target as HTMLElement)?.closest("input,textarea,dialog,[contenteditable=true]")) return;
+      if (document.querySelector(".story")) return;
       if (event.key === "/") { event.preventDefault(); setTerminal(true); return; }
       if (event.key === "~" || event.key === "`") setPerf((value) => !value);
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key.toLowerCase() === "x") setXray((value) => !value);
-      if (event.key.toLowerCase() === "p") actions.current.photo();
-      if (event.key.toLowerCase() === "t") actions.current.walkThere();
-      if (event.key.toLowerCase() === "n") actions.current.nextStop();
-      if (document.querySelector(".story")) return;
+      const letter = keyName(event);
+      if (letter === "x") setXray((value) => !value);
+      if (letter === "p") actions.current.photo();
+      if (letter === "t") actions.current.walkThere();
+      if (letter === "n") actions.current.nextStop();
       const result = advanceSecret(progress, event.key); progress = result.progress;
       if (result.unlocked) actions.current.discover("konami");
     };
@@ -379,7 +401,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function togglePhoto() {
     if (!photo && (!ready || unavailable || active || tour !== null || snapshot.activity)) return;
     setPhoto(!photo);
-    setTerminal(false); setPerf(false); setHelp(false); setBanner(null);
+    setTerminal(false); setPerf(false); setBanner(null);
   }
   function setSky(mode: "auto" | "clear" | "storm") {
     engine.current?.setWeather(mode);
@@ -419,13 +441,15 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   useEffect(() => {
     let firstLoad = true;
     const synchronize = () => {
+      // Back from a page opened in the tour returns to its chapter.
+      setTour(window.location.hash === "#city/story" ? returnRef.current ?? 0 : null);
       setReturnChapter(null);
-      setTour(window.location.hash==="#city/story"?0:null);
       setCompare(window.location.hash === "#city/unbuilt");
       setPlace(null);
       let next = parseCityRoute(window.location.hash);
       const inside = !!next;
       setMatching((current) => window.location.hash === "#city/match" || (inside && current));
+      if (window.location.hash !== "#city") { setTerminal(false); setPerf(false); setPhoto(false); }
       // A shared floor link lands on the story, not on an empty room.
       if (next && firstLoad && !next.reading) next = { ...next, reading: true };
       firstLoad = false;
@@ -438,7 +462,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       routeRef.current = next;
       setRoute(next);
       if (next) {
-        setHelp(false);
         setExpanded(false);
       }
     };
@@ -482,6 +505,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         if (cancelled) return world.dispose();
         engine.current = world;
         setReady(true);
+        // A click on a building must open at once, and Escape must have a page to close.
+        void Promise.all([import("./showcase"), import("./test-drive"), import("./interview-studio"), import("./job-match")]).catch(() => {});
       })
       .catch(() => {
         if (!cancelled) setUnavailable(true);
@@ -504,11 +529,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (film) { setDirectory(false); setPhoto(false); }
   }, [unavailable, film]);
   useEffect(() => { engine.current?.setParked(parked); }, [ready, parked]);
-  const titleScreen = help && !route && !compare;
   const comparing = compare && ready && !unavailable && !film && !parked;
   useEffect(() => {
-    engine.current?.setBlocked(film || comparing || matching || tour!==null || titleScreen || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
-  }, [film, comparing, matching, tour, ready, titleScreen, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
+    engine.current?.setBlocked(film || comparing || matching || tour!==null || help || directory || journal || activityMenu || hire || terminal || studioOpen || !!route?.reading);
+  }, [film, comparing, matching, tour, ready, help, directory, journal, activityMenu, hire, terminal, studioOpen, route?.reading]);
   // Scroll film: the lobby drives the camera; leaving it hands the player the walking camera.
   const wasFilm = useRef(false);
   useEffect(() => {
@@ -532,30 +556,15 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     engine.current?.setNight(night);
   }, [ready, night]);
   useEffect(() => {
-    engine.current?.setPaused(paused || studioOpen);
-  }, [ready, paused, studioOpen]);
-  useEffect(() => {
-    engine.current?.setPreview(titleScreen);
-  }, [ready, titleScreen]);
-  useEffect(() => {
-    if (!titleScreen) return;
-    const start = (event: KeyboardEvent) => {
-      if (
-        event.key === "Enter" &&
-        !(event.target as HTMLElement)?.closest?.("button,a,input,dialog")
-      )
-        actions.current.play();
-    };
-    window.addEventListener("keydown", start);
-    return () => window.removeEventListener("keydown", start);
-  }, [titleScreen]);
+    engine.current?.setPaused((paused && !film) || studioOpen);
+  }, [ready, paused, film, studioOpen]);
   useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => setBanner(null), 3600);
     return () => clearTimeout(timer);
   }, [banner]);
   const suited = !!(snapshot.gear?.hunt || snapshot.gear?.suit);
-  const guideShown = ready && !unavailable && !film && !parked && !titleScreen && !route && tour === null && !snapshot.activity && !snapshot.race && !suited && !comparing
+  const guideShown = ready && !unavailable && !film && !parked && !route && tour === null && !snapshot.activity && !snapshot.race && !suited && !comparing
     && (snapshot.mode === "street" || snapshot.mode === "overview");
   const door = doorPoint(guide.stop)!;
   const metres = Math.round(Math.hypot(snapshot.position.x - door.x, snapshot.position.z - door.z));
@@ -574,9 +583,19 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   useEffect(() => {
     if (tour === null || !ready) return;
 
-    engine.current?.inspect(cityTour[tour].id,tour);
+    // The tour stands where the scroll story stood, in the same light.
+    const { shots, stops } = filmShots(), stop = stops[tour + 1], scene = filmScene(stop, stops);
+    engine.current?.inspect(cityTour[tour].id, shots[Math.round(stop * (shots.length - 1))]);
+    engine.current?.stage({ ...scene, lights: cityTour[tour].name === insuranceChapter ? scene.lights : 0 });
+    return () => engine.current?.stage(null);
   }, [ready, tour]);
-  useEffect(() => setCopied(false), [route?.id, route?.floor]);
+  const needed = useMemo(() => jobMatch?.proven.find((need) => need.id === jobNeed)?.proofs.map((proof) => proof.building) ?? null, [jobMatch, jobNeed]);
+  // The city goes dark, and only the buildings that prove a need keep their windows lit.
+  useEffect(() => {
+    if (!ready || !lit || route) return;
+    engine.current?.stage({ darkness: 0.94, only: needed ?? Object.keys(lit) });
+    return () => engine.current?.stage(null);
+  }, [ready, lit, route, needed]);
   useEffect(() => { engine.current?.setIllustrated(illustrated); }, [ready, illustrated]);
   useEffect(() => { engine.current?.setShowLabels(showLabels); }, [ready, showLabels]);
   const dark = !!(living ? snapshot.weather?.night : night), stormy = snapshot.weatherMode === "storm";
@@ -595,8 +614,9 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   );
   return (
     <main
-      id="main-content"
-      className={`city-app ${film ? "city-film" : ""} ${parked ? "city-parked" : ""} ${perf ? "city-perf-open" : ""} ${photo ? "city-photo" : ""} ${comparing ? "city-comparing" : ""} ${active ? "city-building-focus" : ""} ${titleScreen ? "city-preview" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
+      id={film || parked ? undefined : "main-content"}
+      aria-hidden={film || parked || undefined}
+      className={`city-app ${film ? "city-film" : ""} ${parked ? "city-parked" : ""} ${perf ? "city-perf-open" : ""} ${photo ? "city-photo" : ""} ${comparing ? "city-comparing" : ""} ${active ? "city-building-focus" : ""} ${ready ? "city-ready" : ""} ${(living ? snapshot.weather?.night : night) ? "city-night" : ""}`}
       tabIndex={-1}
     >
       <h1 className="sr-only">
@@ -605,7 +625,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       <canvas
         ref={canvas}
         className="city-canvas"
-        tabIndex={0}
+        tabIndex={film || parked ? -1 : 0}
         role="application"
         aria-label="Buildverse City. Click to capture the mouse, move to look around, Escape to release, scroll to zoom, use W A S D or arrow keys to walk, T to be walked to the guide’s next stop, N for another stop, hold Shift to sprint, Space to jump, F to get in or out of the car, E to enter a nearby building or read a room display. The city directory provides keyboard navigation to every destination."
       />
@@ -664,7 +684,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           </button>
         </div>
       </header>
-      {!titleScreen && <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />}
+      <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />
       {perf && ready && <PerfHud stats={perfStats} onBatching={perfBatching} onClose={() => setPerf(false)} quality={snapshot.quality} onQuality={(mode) => engine.current?.setQuality(mode)} xray={xray} onXray={setXray} />}
       {tour !== null && cityTour[tour] && <Story index={tour} paused={resumePaused} select={setTour} leave={leaveStory} open={id=>{setReturnChapter(tour);visit(id,tour===1?2:0,true)}}/>}
       <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} onMatch={openMatch} stars={hireLevel(visited.length)} />
@@ -672,68 +692,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         <p className="city-xray-legend" role="status">
           <strong>Blueprint X-ray</strong> Colours mark separate draw calls · <kbd>X</kbd> to exit
         </p>
-      )}
-      {titleScreen && (
-        <aside className="city-title" aria-labelledby="city-title-heading">
-          <p className="city-title-eyebrow">ANUSH GUPTA PRESENTS</p>
-          <h2 id="city-title-heading" className="city-title-logo">
-            <span>BUILD</span>
-            <span>VERSE</span>
-          </h2>
-          <p className="city-title-tagline">
-            {cityBuildings.length} buildings. {projects.length + labProjects.length} projects. One city you can walk.
-          </p>
-          <ol className="city-title-steps">
-            <li><b>1</b> Pick a building</li>
-            <li><b>2</b> Choose a floor</li>
-            <li><b>3</b> Read the details</li>
-          </ol>
-          <a href="https://anush.tech/" className="city-recruiter-link">Short on time? Read my quick portfolio ↗</a>
-          <div className="city-title-actions">
-            <button type="button" className="city-play" onClick={startJourney}>
-              <Play size={18} />
-              Explore the city
-              <kbd>ENTER</kbd>
-            </button>
-            <button
-              type="button"
-              className="city-secondary"
-              onClick={() => setDirectory(true)}
-            >
-              Browse projects
-              <ArrowUpRight size={15} />
-            </button>
-          </div>
-          <button type="button" className="city-recruiter-link" onClick={startTour}>
-            <Play size={13} /> Watch the 60-second tour
-          </button>
-          <p className="city-title-hint">
-            <button type="button" className="city-recruiter-link" onClick={() => { startJourney(); setTerminal(true); }}>
-              <kbd>/</kbd> Open the terminal and type <code>help</code> for commands.
-            </button>
-          </p>
-          <GithubPulse />
-          <ul className="city-title-controls">
-            <li>
-              <kbd>W A S D</kbd>Move
-            </li>
-            <li>
-              <kbd>SHIFT</kbd>Sprint
-            </li>
-            <li>
-              <kbd>SPACE</kbd>Jump
-            </li>
-            <li>
-              <kbd>E</kbd>Enter
-            </li>
-            <li>
-              <kbd>F</kbd>Drive
-            </li>
-            <li>
-              <kbd>Mouse</kbd>Look
-            </li>
-          </ul>
-        </aside>
       )}
       {active && (
         <aside
@@ -806,16 +764,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
               <ArrowDown size={15} />
               Exit to street
             </button>
-            {route && (
-              <button
-                type="button"
-                className="city-secondary"
-                onClick={() => navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true), () => setCopied(false))}
-              >
-                <Link2 size={15} />
-                {copied ? "Copied" : "Copy link"}
-              </button>
-            )}
           </div>
         </aside>
       )}
@@ -828,10 +776,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         waypoint={snapshot.gear?.target ?? (snapshot.race && snapshot.race.time === null ? snapshot.race.target : guideShown ? door : null)}
         onOpen={() => setDirectory(true)}
       />}
-      {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!titleScreen&&!route&&tour===null&&
+      {snapshot.gear && snapshot.mode==="street"&&!snapshot.driving&&!snapshot.activity&&!route&&tour===null&&
         <SuitHud gear={snapshot.gear} position={snapshot.position} action={(cmd,pressed)=>engine.current?.suitAction(cmd,pressed)}/>}
       {comparing && <Unbuilt city={engine.current!} onLeave={leaveUnbuilt} onRead={(id) => visit(id, 0, true)} />}
-      {matchShown && <JobMatch post={jobPost} onPost={setJobPost} match={jobMatch} onMatch={setJobMatch} onOpen={(id, level) => visit(id, level, true)} onLeave={leaveMatch} />}
+      {matchShown && <JobMatch post={jobPost} onPost={setJobPost} match={jobMatch} onMatch={setJobMatch} onNeed={setJobNeed} onOpen={(id, level) => visit(id, level, true)} onLeave={leaveMatch} />}
       {guideShown && snapshot.mode === "overview" && !matchShown && (
         <div className="city-hint">
           <h2>Each building is a piece of my work.</h2>
@@ -846,7 +794,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             const needs = lit?.[id];
             const next = !matchShown && id === guide.stop, seen = visited.includes(id);
             // Projects and work experience carry their names; the other places are dots that answer to a pointer or the keyboard.
-            const quiet = matchShown ? !needs : snapshot.mode === "overview" && !next && !["project", "experience", "lab"].includes(cityBuildings.find((item) => item.id === id)!.kind);
+            const quiet = matchShown ? !needs || !!needed && !needed.includes(id) : snapshot.mode === "overview" && !next && !["project", "experience", "lab"].includes(cityBuildings.find((item) => item.id === id)!.kind);
             return (
               <button type="button" key={id} data-id={id} data-quiet={quiet || undefined} data-seen={seen || undefined} className={next ? "is-target" : needs ? "is-proof" : ""} aria-label={`${name}: ${needs ? `proof of ${needs.join(", ")}` : what}${seen ? ", opened" : ""}`}
                 onClick={() => { if (snapshot.mode === "overview") visit(id, 0, true); else { setGuide({ ...guide, stop: id }); openGuide(true); } }}>
@@ -932,7 +880,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             </button>
           ) : nearby && snapshot.mode !== "overview" ? (
             <button type="button" onClick={() => visit(nearby.id, 0, true)}>
-              <kbd>E</kbd>Enter {nearby.name}
+              <kbd>E</kbd>Enter {guideStop(nearby.id).name}
               <ArrowUpRight size={14} />
             </button>
           ) : (
@@ -944,7 +892,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           )}
         </div>
       </footer>
-      {snapshot.nearbyActivity && !snapshot.activity && !titleScreen && !route && (
+      {snapshot.nearbyActivity && !snapshot.activity && !route && (
         <button className="city-activity-nearby" type="button" onClick={() => { launchActivity(snapshot.nearbyActivity!); }}>
           <kbd>E</kbd> {activities.find(a => a.id === snapshot.nearbyActivity)?.name}
         </button>
@@ -995,11 +943,16 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           </div>
         </div>
       </CityDialog>
+      <CityDialog open={help} onClose={() => setHelp(false)} label="Controls" side="directory">
+        <dl className="city-controls">
+          {controlKeys.map(([keys, what]) => <div key={keys}><dt>{keys.split(" ").map((key) => <kbd key={key}>{key}</kbd>)}</dt><dd>{what}</dd></div>)}
+        </dl>
+      </CityDialog>
       <CityDirectory
         open={directory && !studioOpen}
         onClose={() => setDirectory(false)}
         onVisit={(id) => visit(id, 0, true)}
-        onExplore={unavailable ? undefined : (id) => { setDirectory(false); setHelp(false); setTravel("walk"); setPlace(id); setEnterVersion(value => value + 1); updateRoute(null); }}
+        onExplore={unavailable ? undefined : (id) => { setDirectory(false); setTravel("walk"); setPlace(id); setEnterVersion(value => value + 1); updateRoute(null); }}
         visited={visited}
         illustrated={illustrated}
         showLabels={showLabels}
@@ -1027,7 +980,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         light={(t) => engine.current?.setTimeOfDay(t)}
         storm={snapshot.weatherMode === "storm"}
         onStorm={(on) => setSky(on ? "storm" : "auto")}
-        onClose={() => { engine.current?.setTimeOfDay(null); setPhoto(false); }}
+        onClose={() => setPhoto(false)}
       />}
       <Dossier
         building={active}

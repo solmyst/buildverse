@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import SkipLink from "@/components/skip-link";
 import "./globals.css";
 
 const inter = localFont({
@@ -15,27 +16,30 @@ const jetbrainsMono = localFont({
   display: "swap"
 });
 
+const title = "Anush Gupta · Product portfolio you can walk through";
+const description = "A 3D city where every building is a piece of my work. Four product internships at Park+, where our team took daily insurance sales from 5 to 60, and fifteen projects.";
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://buildverse.anush.tech'),
-  title: "Anush Gupta — Buildverse City",
-  description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
+  title,
+  description: description,
   alternates: {
     canonical: 'https://buildverse.anush.tech',
   },
   openGraph: {
-    title: "Anush Gupta — Buildverse City",
-    description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
+    title,
+    description: description,
     url: "https://buildverse.anush.tech",
     siteName: "Anush Gupta Portfolio",
     locale: "en_US",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Anush Gupta — Buildverse City: a 3D portfolio city rendered in Three.js" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Buildverse: the island city at sunset, with the name Anush Gupta over the sky" }],
   },
   twitter: {
     card: "summary_large_image",
     images: ["/og.png"],
-    title: "Anush Gupta — Buildverse City",
-    description: "Explore Anush Gupta’s interactive portfolio. Take a one-minute tour of his Park+ internships and software projects, or browse the case studies at your own pace.",
+    title,
+    description: description,
   },
 };
 
@@ -53,7 +57,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} antialiased text-text-primary bg-bg-base overflow-x-hidden`}
       >
-        <a href="#main-content" className="skip-link">Skip to content</a>
+        <SkipLink />
         {children}
       </body>
     </html>

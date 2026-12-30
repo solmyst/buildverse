@@ -237,6 +237,7 @@ export default function Home() {
       {tab >= 0 && (
     <main
       id="main-content"
+      tabIndex={-1}
       className={"lobby " + (tab ? "reading" : "") + (film ? " film" : "")}
       data-ready={ready || undefined}
       onClick={(e) => {

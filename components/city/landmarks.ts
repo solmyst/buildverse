@@ -190,16 +190,16 @@ export function createLandmark(kit: SceneKit, root: THREE.Group, b: CityBuilding
   box(root, [w + .12, .16, d + .12], [0, roofY + .08, 0], ivory);
   // The film and the map look down on every roof: a laid deck, planting, solar panels and plant boxes, all low enough to walk on.
   const turn = [...b.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 4;
-  box(root, [w - .7, .03, d - .7], [0, roofY + .165, 0], ["#a97c5b", "#6f8a62", "#5d7276", "#b98a6d"][turn], turn ? "stone" : "wood");
-  for (let i = 1; i < 6; i++) box(root, [w - .7, .012, .035], [0, roofY + .185, -d / 2 + .35 + i * (d - .7) / 6], turn === 1 ? "#5a7550" : "#4d5a58");
+  box(root, [w - .7, .03, d - .7], [0, roofY + .165, 0], ["#a97c5b", "#6f8a62", "#5d7276", "#b98a6d"][turn]);
+  for (let i = 1; i < 6; i++) box(root, [w - .7, .012, .035], [0, roofY + .185, -d / 2 + .35 + i * (d - .7) / 6], "#2c4150");
   const [east, north] = [turn % 2 ? 1 : -1, turn > 1 ? 1 : -1];
-  for (let i = 0; i < 3; i++) box(root, [.62, .05, 1.05], [east * (w / 2 - .85 - i * .72), roofY + .3, north * (d / 2 - 1)], "#1d3f5c", "glass").rotation.x = north * -.16;
+  for (let i = 0; i < 3; i++) box(root, [.62, .05, 1.05], [east * (w / 2 - .85 - i * .72), roofY + .3, north * (d / 2 - 1)], "#2c4150").rotation.x = north * -.16;
   for (let i = 0; i < 2; i++) {
     const at: [number, number] = [-east * (w / 2 - .8 - i * .85), -north * (d / 2 - .85)];
-    box(root, [.62, .42, .62], [at[0], roofY + .37, at[1]], "#aeb6b2", "metal");
-    kit.cylinder(root, .2, .04, [at[0], roofY + .6, at[1]], "#38474a", 16);
+    box(root, [.62, .42, .62], [at[0], roofY + .37, at[1]], ivory);
+    kit.cylinder(root, .2, .04, [at[0], roofY + .6, at[1]], "#2c4150", 16);
   }
-  box(root, [w * .42, .26, .42], [east * w * .1, roofY + .28, -north * (d / 2 - .6)], "#80694f", "wood");
+  box(root, [w * .42, .26, .42], [east * w * .1, roofY + .28, -north * (d / 2 - .6)], "#8b8b6c");
   for (let i = -1; i < 2; i++) {
     const shrub = canopy(kit, .3, 120, "#8fb765", "#24513a");
     shrub.position.set(east * w * .1 + i * w * .13, roofY + .5, -north * (d / 2 - .6));

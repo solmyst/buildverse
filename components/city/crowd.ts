@@ -39,7 +39,8 @@ function bubble(kit: SceneKit, text: string) {
   context.strokeStyle = "#102431";
   context.lineWidth = 5;
   context.beginPath();
-  context.roundRect(6, 6, 628, 40 + rows.length * 40, 22);
+  if (context.roundRect) context.roundRect(6, 6, 628, 40 + rows.length * 40, 22);
+  else context.rect(6, 6, 628, 40 + rows.length * 40);
   context.fill();
   context.stroke();
   context.fillStyle = "#102431";

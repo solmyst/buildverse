@@ -153,7 +153,7 @@ export function floorContent(
       },
       {
         heading: "In context",
-        text: "Choose a project and open its engineering floor to see how I used these tools.",
+        text: "These come from my Park+ work, my degree and my own builds. The engineering floor of a project lists the tools it uses.",
       },
     ];
   } else if (building.kind === "education") {
@@ -175,8 +175,8 @@ export function floorContent(
         { heading: "Connecting the two", text: "The Experience HQ building holds the detailed contributions and outcomes. This floor connects those experiences to my ongoing education." },
       ],
       [
-        { heading: "Class of 2027 / looking ahead", text: `My degree runs from ${personal.educationPeriod}. As I work toward graduation in 2027, I’m continuing to build my product and engineering skills.` },
-        { heading: "Still learning", bullets: Object.entries(currently).map(([key, value]) => `${key}: ${value}`) },
+        { heading: "Class of 2027 / looking ahead", text: `My degree runs from ${personal.educationPeriod.replace(" - ", " to ")}. As I work toward graduation in 2027, I’m continuing to build my product and engineering skills.` },
+        { heading: "Still learning", bullets: Object.entries(currently).map(([key, value]) => `${key[0].toUpperCase()}${key.slice(1)}: ${value}`) },
         { heading: "Outside class", text: "Away from coursework, I play guitar, edit videos and follow Formula 1." },
       ],
     ];
@@ -204,7 +204,7 @@ export function floorContent(
         {
           heading: "Currently",
           bullets: Object.entries(currently).map(
-            ([key, value]) => `${key}: ${value}`,
+            ([key, value]) => `${key[0].toUpperCase()}${key.slice(1)}: ${value}`,
           ),
         },
         { heading: "Continued learning", bullets: personal.certifications },
@@ -263,6 +263,3 @@ export function floorContent(
   );
   return result;
 }
-export const cityProjectCount = cityBuildings.filter(
-  (building) => building.kind === "project",
-).length;

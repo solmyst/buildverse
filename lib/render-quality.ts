@@ -7,11 +7,14 @@ export const qualityTiers: Record<QualityTier, { pixelRatio: number; shadowInter
 };
 const order: QualityTier[] = ["high", "medium", "low"];
 // Drops one tier when a 2 s window of rendered frames averages under 50 fps.
-// It never steps back up, so the city cannot flicker between tiers.
+// It steps back up only once: when even the lowest tier gained nothing over 30 fps, the browser
+// is holding the rate itself (a battery saver), so the sharp picture costs nothing.
 export function createQualityGovernor(tier: QualityTier) {
   let span = 0,
     frames = 0,
     stalls = 0;
+  let first: { tier: QualityTier; fps: number } | null = null,
+    done = false;
   return {
     get tier() {
       return tier;
@@ -26,7 +29,13 @@ export function createQualityGovernor(tier: QualityTier) {
       if (span < 2000) return null;
       const fps = (frames * 1000) / span;
       span = frames = 0;
-      if (fps >= 50 || tier === "low") return null;
+      if (done || fps >= 50) return null;
+      if (tier === "low") {
+        done = true;
+        if (!first || first.fps < 28 || fps > first.fps * 1.15) return null;
+        return (tier = first.tier);
+      }
+      first ??= { tier, fps };
       tier = order[order.indexOf(tier) + 1];
       return tier;
     },

@@ -1,57 +1,30 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { cityBuildings } from "@/lib/city-layout";
-import { labProjects, projects as caseStudies } from "@/lib/data";
+import { labProjects, personal, projects } from "@/lib/data";
 
 export const dynamic = "force-static";
 
-const ink = "#9fc4ff";
-const projects = caseStudies.length + labProjects.length;
+const city = `data:image/jpeg;base64,${readFileSync(join(process.cwd(), "assets/share-city.jpg")).toString("base64")}`;
 
 // Exported as /og.png so static hosts serve it with an image content type.
-// Rendered at build time, so the skyline always matches the city's real buildings and floor counts.
+// The picture is a capture of the city itself; the words are drawn over its sky at build time.
 export function GET() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: 64,
-          color: "#eaf2ff",
-          backgroundColor: "#0b1730",
-          backgroundImage:
-            "linear-gradient(to bottom, #9fc4ff1a 1px, transparent 1px), linear-gradient(to right, #9fc4ff1a 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 22, letterSpacing: 6, color: ink }}>BUILDVERSE CITY · THREE.JS ENGINE</div>
-          <div style={{ fontSize: 84, fontWeight: 700, marginTop: 16 }}>Anush Gupta</div>
-          <div style={{ fontSize: 30, marginTop: 8, color: "#c9d8f2" }}>
-            {`A portfolio you drive through. ${projects} projects, every floor a story.`}
+      <div style={{ width: "100%", height: "100%", display: "flex", color: "#fff6e6" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={city} alt="" width={1200} height={630} style={{ position: "absolute", left: 0, top: 0 }} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 420, display: "flex", backgroundImage: "linear-gradient(to bottom, #0b1a28f2 0%, #0b1a28cc 45%, #0b1a2800 100%)" }} />
+        <div style={{ display: "flex", flexDirection: "column", padding: "44px 56px" }}>
+          <div style={{ fontSize: 78, fontWeight: 700, lineHeight: 1 }}>{personal.name}</div>
+          <div style={{ fontSize: 34, marginTop: 14, color: "#ffc861" }}>Four product internships at Park+</div>
+          <div style={{ fontSize: 27, marginTop: 10 }}>
+            {`A city you can walk through. ${projects.length + labProjects.length} projects, one building at a time.`}
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 190, borderBottom: `2px solid ${ink}`, marginBottom: 20 }}>
-          {cityBuildings.map((building) => (
-            <div
-              key={building.id}
-              style={{
-                flex: building.width,
-                height: 36 + building.floors.length * 18,
-                display: "flex",
-                backgroundColor: `${building.color}33`,
-                border: `2px solid ${building.color}`,
-                borderBottom: "none",
-              }}
-            />
-          ))}
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: ink }}>
-          <span>Static batching · adaptive quality · blueprint X-ray</span>
-          <span>buildverse.anush.tech</span>
+        <div style={{ position: "absolute", right: 40, bottom: 32, display: "flex", padding: "10px 20px", borderRadius: 10, fontSize: 25, backgroundColor: "#0b1a28e6" }}>
+          buildverse.anush.tech
         </div>
       </div>
     ),

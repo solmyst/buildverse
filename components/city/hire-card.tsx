@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowUpRight, Copy, Mail, Play, Search } from "lucide-react";
 import { personal } from "@/lib/data";
 import CityDialog from "./dialog";
+import GithubPulse from "./github-pulse";
 export default function HireCard({
   open,
   onClose,
@@ -50,6 +51,7 @@ export default function HireCard({
             GitHub <ArrowUpRight size={14} />
           </a>
         </div>
+        {open && <GithubPulse />}
         <button type="button" className="city-recruiter-link" onClick={onMatch}>
           <Search size={13} /> Hiring? Paste your job post and see the proof
         </button>

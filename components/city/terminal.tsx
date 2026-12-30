@@ -57,6 +57,7 @@ export default function Terminal({ open, onClose, onAction }: { open: boolean; o
     }
   }
   function run(command: string) {
+    input.current?.focus();
     const result = runCommand(command, history);
     setHistory((list) => (command.trim() ? [...list, command.trim()] : list));
     setCursor(null);
@@ -94,7 +95,7 @@ export default function Terminal({ open, onClose, onAction }: { open: boolean; o
   }
   if (!open) return null;
   return (
-    <section className="city-term" aria-label="Terminal" onClick={() => input.current?.focus()}>
+    <section className="city-term" aria-label="Terminal" onClick={() => input.current?.focus()} onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape") onClose(); }}>
       <header>
         <span aria-hidden="true"><i /><i /><i /></span>
         <b>anush@buildverse: ~</b>

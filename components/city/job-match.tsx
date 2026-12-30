@@ -4,17 +4,22 @@ import { ArrowRight, Mail, X } from "lucide-react";
 import { experienceAnswer, matchJob, roleLink, samplePost, type JobMatch as Match } from "@/lib/job-match";
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 // The visitor pastes a job post and the city answers it: buildings with proof light up, and gaps are named.
-export default function JobMatch({ post, onPost, match, onMatch, onOpen, onLeave }: {
+export default function JobMatch({ post, onPost, match, onMatch, onNeed, onOpen, onLeave }: {
   post: string;
   onPost: (post: string) => void;
   match: Match | null;
   onMatch: (match: Match | null) => void;
+  onNeed: (id: string | null) => void;
   onOpen: (building: string, floor: number) => void;
   onLeave: () => void;
 }) {
   const [empty, setEmpty] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null), heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { (match ? heading.current : field.current)?.focus({ preventScroll: true }); }, [match]);
+  useEffect(() => {
+    // After the frame in which a closing dialog hands focus back to its button.
+    const frame = requestAnimationFrame(() => (match ? heading.current : field.current)?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [match]);
   useEffect(() => {
     const keys = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) onLeave(); };
     // The Escape that closes a building is still travelling when this panel returns; it must not close the panel too.
@@ -48,7 +53,14 @@ export default function JobMatch({ post, onPost, match, onMatch, onOpen, onLeave
         <div className="job-results">
           {match.proven.length > 0 && <ul>
             {match.proven.map((need) => (
-              <li key={need.id}>
+              <li
+                key={need.id}
+                // Moving onto a need, not merely lying under a still mouse, leaves only its buildings lit.
+                onPointerMove={() => onNeed(need.id)}
+                onPointerLeave={() => onNeed(null)}
+                onFocus={() => onNeed(need.id)}
+                onBlur={() => onNeed(null)}
+              >
                 <h3>{need.label}</h3>
                 {need.proofs.map((proof) => (
                   <button type="button" key={proof.where} onClick={() => onOpen(proof.building, proof.floor)}>

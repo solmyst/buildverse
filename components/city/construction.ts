@@ -36,7 +36,7 @@ export function createConstruction(parent: THREE.Object3D, kit: SceneKit) {
     const tool = kit.box(person.root, [0.08, 0.65, 0.08], [0.45, 1.1, 0.2], "#788a8b");
     return { person, tool, i };
   });
-  return { update(time: number, delta: number) {
+  return { root, update(time: number, delta: number) {
     boom.rotation.y = Math.sin(time * 0.08) * 0.5;
     const lift = Math.sin(time * 0.3) * 1.1;
     cable.scale.y = (5 + lift) / 5; cable.position.y = -(5 + lift) / 2;

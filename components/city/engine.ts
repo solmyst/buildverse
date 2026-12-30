@@ -42,6 +42,8 @@ import { buildGardens } from "./gardens";
 import { createCharacter, heroLook } from "./characters";
 import { createCrowd } from "./crowd";
 import { createFireworks } from "./fireworks";
+import { guideStop } from "@/lib/city-content";
+import { keyName } from "@/lib/keys";
 import { createPolicyLights } from "./policy-lights";
 import { createUnbuiltCity } from "./unbuilt-city";
 import { unbuiltStops } from "@/lib/unbuilt";
@@ -185,7 +187,8 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   await breathe();
   const blocks = buildDistrict(city, kit);
   await breathe();
-  for(const tint of ["#254b47","#286471","#173b45"]) glaze(kit.finish(tint,"glass"),kit.world.night);
+  const windows = ["#254b47","#286471","#173b45"].map((tint) => kit.finish(tint, "glass"));
+  for (const glass of windows) glaze(glass, kit.world.night);
   for (const x of [-33, -18, 3.3, 18, 33])
     for (const z of [-30, 30]) {
       kit.lamps.push({ x, y: 4, z, radius: 4.4, post: true });
@@ -374,6 +377,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let overcast = 0, wet = 0, dusk = -1;
   function skyGoal() {
     if (cinematic) return filmDark;
+    if (staged) return staged.darkness;
     return heldTime ?? (living ? cityWeather(worldSeconds).darkness : manualTime);
   }
   // The weather overhead now. Outside the living world only a chosen storm rains.
@@ -394,6 +398,11 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     // Lightning never runs for visitors who asked for less motion, or on a jump in time.
     const flash = calm || !Number.isFinite(dt) ? 0 : lightning(dt, weatherMode === "storm" && overcast > 0.6);
     const night = sky(timeOfDay, { ambient, sun }, overcast, flash);
+    hush += ((staged?.only ? 1 : 0) - hush) * (Number.isFinite(dt) ? 1 - Math.exp(-dt * 1.4) : 1);
+    if (hush > 0.001) {
+      const left = 1 - 0.74 * hush;
+      ambient.intensity *= left; sun.intensity *= left; scene.environmentIntensity *= left;
+    }
     if (Math.abs(night - dusk) > 0.004 || night !== dusk && (night === 0 || night === 1)) {
       dusk = night;
       kit.setNight(night);
@@ -401,7 +410,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
       heroCar.setNight(night);
       island.setNight(timeOfDay > nightDarkness);
     }
-    lamplight(night, wet);
+    lamplight(night * (1 - 0.8 * hush), wet);
     showRain(mode !== "room");
   }
   let mode: CitySnapshot["mode"] = "overview",
@@ -420,6 +429,24 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let pad: CityPoint = { x: 0, z: 0 };
   const keys = new Set<string>();
     // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
+  // The tour and Match a job choose their own light, and which buildings keep theirs on.
+  let staged: { darkness: number; lights: number; only: boolean; clock: number } | null = null;
+  // 1 while a single need is lit: moon, sky light and lamps step back so its windows stand out.
+  let hush = 0;
+  const finishes = windows.map((glass) => {
+    const dark = kit.track(glass.clone()), bright = kit.track(glass.clone());
+    dark.color.multiplyScalar(0.3);
+    glaze(dark, { value: 0 });
+    glaze(bright, kit.world.night, true);
+    return { glass, dark, bright };
+  });
+  function lightOnly(ids: string[] | null) {
+    blocks.forEach((block, id) => block.root.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const finish = finishes.find((item) => Object.values(item).includes(part.material));
+      if (finish) part.material = !ids ? finish.glass : ids.includes(id) ? finish.bright : finish.dark;
+    }));
+  }
   let cinematic=false,filmT=0,filmDark=0,gestureStart=-10;
   let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
   // The unbuilt city: which stop is compared (null for the whole island), and where the picture is cut.
@@ -437,7 +464,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     home.userData.action="unbuilt";home.updateMatrixWorld();
     return home;
   });
-  const directoryTargets=[...actions,...homes,...Array.from(blocks.values(),block=>block.root)];
+  const directoryTargets=[...actions,...homes,construction.root,...Array.from(blocks.values(),block=>block.root)];
   const looking=()=>document.pointerLockElement===canvas;
   let dx=0,dy=0,lastPick=-Infinity;
   let mousePress=false;
@@ -446,7 +473,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let firstLook=true, requestingLook=false;
   function lockFailed(){
     requestingLook=false;
-    if(!looking())options.onHover("Mouse capture unavailable · Drag to look around");
+    if(!looking())note("Mouse capture unavailable · Drag to look around");
   }
   function releaseLook(){
     dx=dy=0;
@@ -457,7 +484,6 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     dx=dy=0;
     if(looking()&&(blocked||paused||mode!=="street"||cinematic||activity)){releaseLook();return}
     controls.enableRotate=!looking();
-    controls.enablePan=!looking();
     if(!looking())keys.clear();
     pointerLeave();
     update();
@@ -500,6 +526,8 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   let lastSnapshot = "";
   function update() {
+    // On the street the camera belongs to the hero, and Shift is for sprinting.
+    controls.enablePan = mode !== "street";
     syncNames();
     const snapshot: CitySnapshot = {
       gear: gear.status(),
@@ -507,7 +535,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
       mode,
       escorted,
       activity,
-      nearbyActivity: mode === "street" && !activity ? nearestActivity(position.x, position.z) : null,
+      nearbyActivity: mode === "street" && !activity && !driving ? nearestActivity(position.x, position.z) : null,
       position: activity ? { x: player.position.x, z: player.position.z } : { ...position },
       nearby:
         mode === "room"
@@ -591,7 +619,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   }
   // Puts the car and the camera behind it on a clear spot.
   function placeCar(spot:CarState){
-    keys.clear(); pad={x:0,z:0};
+    keys.clear(); pad={x:0,z:0}; jumpY=jumpSpeed=0;
     flight=null;controls.enabled=true;cameraPulled=false;
     carState=spot; position={x:spot.x,z:spot.z};
     heroCar.root.position.set(spot.x,.1,spot.z);
@@ -622,6 +650,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     if(blocked||cinematic||mode!=="street"||activity||driving||paused)return;
     if(cmd==="exit"){walk();return}
     escorted = false;
+    controls.minDistance = 5;
     gear.command(cmd,position);
     if(cmd==="kestrel"||cmd==="loom"){
       jumpY=jumpSpeed=0;
@@ -676,14 +705,14 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     }
     update();
   }
-  function setFlight(point: THREE.Vector3, target: THREE.Vector3) {
+  function setFlight(point: THREE.Vector3, target: THREE.Vector3, lift?: number) {
     options.onHover("");
     lastHover = "";
     hoveredBuilding = null;
     controls.enabled = false;
     cameraPulled = false;
     const distance = camera.position.distanceTo(point);
-    flight = { position: point, target, startPosition: camera.position.clone(), startTarget: controls.target.clone(), elapsed: 0, duration: flightDuration(distance), lift: Math.min(3, distance * 0.04) };
+    flight = { position: point, target, startPosition: camera.position.clone(), startTarget: controls.target.clone(), elapsed: 0, duration: flightDuration(distance), lift: lift ?? Math.min(3, distance * 0.04) };
     if (paused || preference.matches) {
       camera.position.copy(point);
       controls.target.copy(target);
@@ -773,7 +802,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     );
     update();
   }
-  function inspect(id: string,chapter?:number) {
+  function inspect(id: string, shot?: { pos: number[]; look: number[] }) {
     escorted = false;
     releaseLook();
     stopGear();
@@ -788,15 +817,16 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     mode = "building";
     blocks.get(id)!.beacon.visible = true;
     blocks.forEach((block, key) => { block.name.visible = key === id; });
-    const height = building.floors.length * floorHeight;
-    const distance = chapter===undefined?Math.max(24,height*1.8):Math.max(11,height*1.33);
-    const offset=chapter===undefined?0:Math.min(camera.aspect*.19,.39)*distance;
-    const side=chapter===2?-.38:.38; // two chapters share a building: show it from both sides
+    const height = building.floors.length * floorHeight, distance = Math.max(24, height * 1.8);
     controls.minDistance = 8;
     controls.maxDistance = 80;
-    setFlight(
-      new THREE.Vector3(building.x + distance * (chapter===undefined?.66:side)-offset, height * .45 + distance * (chapter===undefined?.45:.18), building.z + distance * .85),
-      new THREE.Vector3(building.x-offset, height * .45, building.z),
+    if (shot) {
+      const point = new THREE.Vector3().fromArray(shot.pos);
+      // High enough to pass over the roofs between two chapters.
+      setFlight(point, new THREE.Vector3().fromArray(shot.look), Math.max(3, camera.position.distanceTo(point) * 0.4));
+    } else setFlight(
+      new THREE.Vector3(building.x + distance * .66, height * .45 + distance * .45, building.z + distance * .85),
+      new THREE.Vector3(building.x, height * .45, building.z),
     );
     update();
   }
@@ -832,17 +862,14 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     );
     update();
   }
-  function leave() {
-    if (active)
-      position = { x: active.x, z: active.z + active.depth / 2 + 1.2 };
-    walk();
-  }
   // Only the illustrated finish needs a second pass. Everything else, night included,
   // renders straight to the screen, so day and night share one look and its antialiasing.
   let composer: EffectComposer | null = null;
   let inkPass: ReturnType<typeof createIllustrationPass> | null = null;
   let illustrated = false;
   applySky();
+  // A panel may cover the city from the start; the people still need their places.
+  crowd.update(1 / 60, 0, position, true, null, 0);
   // The graphics driver prepares every shader in the background; drawing first would freeze the page until it is done.
   await Promise.race([renderer.compileAsync(scene, camera), new Promise((resolve) => setTimeout(resolve, 6000))]);
   function dropEffects() {
@@ -1018,11 +1045,13 @@ void main() {
     placePins();
     viewLine.set(camera.position,controls.target);
     crowd.clearView(viewLine,mode==="street"&&!activity);
+    // The tour stands among the trees as the walking camera does.
+    const onFoot = mode === "street" || mode === "building" && !!staged;
     for(const trunk of trunks){
       viewLine.closestPointToPoint(trunk.position,true,closest);
-      trunk.visible=mode!=="street" || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
+      trunk.visible=!onFoot || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
     }
-    clearSightline(camera.position,controls.target,mode==="street"&&!activity);
+    clearSightline(camera.position,controls.target,onFoot&&!activity);
     const fog=scene.fog as THREE.Fog;
     const lift=Math.max(0,camera.position.y-5);
     // The far plane is at 600: fog must close before it, or tall phone views show the sea cut off.
@@ -1083,6 +1112,8 @@ void main() {
       return;
     }
     if (!comparing) {
+      // The paper city is built from the materials on show, so they must be the real ones.
+      if (xray) setXray(false);
       overview();
       unbuilt.prepare();
       split = splitGoal = 1;
@@ -1265,6 +1296,8 @@ void main() {
         jumpY > 0, preference.matches ? 0 : elapsed, jumpSpeed, preference.matches ? -1 : gesture);
       if (velocity.length() && canMove) {
         if (mode === "overview" || mode === "building") {
+          pointerLeave();
+          canvas.style.cursor = "grab";
           mode = "street";
           clearRoom();
           active = null;
@@ -1342,6 +1375,11 @@ void main() {
     }
     if (living && !still() && !preference.matches) worldSeconds += delta;
     applySky(preference.matches ? undefined : delta);
+    // Five lights first, then sixty, once the camera is there and night has fallen.
+    if (staged?.lights) {
+      staged.clock += delta;
+      policyLights.show(preference.matches ? staged.lights : Math.round(5 + (staged.lights - 5) * THREE.MathUtils.clamp((staged.clock - 3.6) / 2.6, 0, 1)));
+    }
     checkpoint.material.visible = mode !== "room";
     if (checkpoint.visible && !preference.matches) {
       checkpoint.scale.set(1 + Math.sin(time * 0.004) * 0.08, 1, 1 + Math.sin(time * 0.004) * 0.08);
@@ -1385,8 +1423,7 @@ void main() {
         hero.legs.forEach(({ hip, knee }) => { hip.rotation.x = ride.stage === "riding" ? -Math.PI / 2 : 0; knee.rotation.x = ride.stage === "riding" ? Math.PI / 2 : 0; });
       }
     }
-    controls.autoRotate = preview && !preference.matches;
-    if (!cinematic && !flight && (controls.enabled || controls.autoRotate)) controls.update(delta);
+    if (!cinematic && !flight && controls.enabled) controls.update(delta);
     if (mode === "street" && !flight && !activity && !cinematic) avoidWalls(delta);
     if (comparing) split += (splitGoal - split) * (1 - Math.exp(-delta * (splitHeld ? 30 : 3.2)));
     fireworks.update(delta, renderer.domElement.height, camera);
@@ -1399,7 +1436,7 @@ void main() {
       update();
     }
   }
-  let preview = false, settled = 0;
+  let settled = 0;
   function sync() {
     renderer.setAnimationLoop(null);
     lastTime = 0;
@@ -1425,17 +1462,24 @@ void main() {
   function overviewPosition() {
     return new THREE.Vector3(81, 102, 94).multiplyScalar(Math.max(.92, 1.25 / camera.aspect));
   }
+  let sized = false;
   const resize = new ResizeObserver(() => {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    // Only an untouched overview is framed again; a view the visitor turned stays as they left it.
+    const untouched = !sized || camera.position.distanceTo(overviewPosition()) < 1;
+    sized = true;
     camera.aspect = rect.width / rect.height;
     camera.updateProjectionMatrix();
+    // The window may have moved to a sharper screen.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, qualityTiers[tier].pixelRatio));
+    composer?.setPixelRatio(renderer.getPixelRatio());
     renderer.setSize(rect.width, rect.height, false);
     composer?.setSize(rect.width, rect.height);
     if (mode === "overview" && !comparing) {
       controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
       if (flight) flight.position.copy(overviewPosition());
-      else {
+      else if (untouched) {
         camera.position.copy(overviewPosition());
         controls.target.set(0, 5, 0);
         controls.update();
@@ -1457,8 +1501,10 @@ void main() {
       )
     )
       return;
-    const key = event.key.toLowerCase();
-    if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.repeat){
+    // Browser shortcuts are not for the hero, and macOS never reports the letter being let go.
+    if (event.metaKey || event.ctrlKey) { keys.clear(); return; }
+    const key = keyName(event);
+    if(!event.altKey&&!event.repeat){
       if(firstLook && /^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|f|1|2)$/.test(key)
         && matchMedia("(any-pointer: fine)").matches)toggleLook();
       if(key==="m"){toggleLook();return}
@@ -1479,9 +1525,9 @@ void main() {
       return;
     }
     if(key==="escape"&&race){endRace();return}
-    if(key==="r"&&driving&&!event.repeat&&!event.metaKey&&!event.ctrlKey){recoverCar();return}
-    if(key==="g" && mode==="street" && !driving && !event.repeat && !event.metaKey && !event.ctrlKey)gestureStart=elapsed;
-    if (key === "c" && !event.repeat && !event.metaKey && !event.ctrlKey && mode === "street" && !driving && !flight) {
+    if(key==="r"&&driving&&!event.repeat){recoverCar();return}
+    if(key==="g" && mode==="street" && !driving && !event.repeat)gestureStart=elapsed;
+    if (key === "c" && !event.repeat && mode === "street" && !driving && !flight) {
       if (controls.minDistance < 2) walk();
       else {
         controls.minDistance = .85;
@@ -1524,20 +1570,23 @@ void main() {
     }
   }
   // E away from any door names the closest one, seen from the camera.
-  let doorNote = 0;
+  let noteTimer = 0;
+  function note(text: string) {
+    options.onHover(text);
+    clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => options.onHover(lastHover), 3500);
+  }
   function pointToDoor() {
     const [door] = cityBuildings
-      .map(({ name, x, z, depth }) => ({ name, dx: x - position.x, dz: z + depth / 2 + 1 - position.z }))
+      .map(({ id, x, z, depth }) => ({ id, dx: x - position.x, dz: z + depth / 2 + 1 - position.z }))
       .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz));
     const view = Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z);
     const side = wrapAngle(view - Math.atan2(door.dx, door.dz));
     const where = Math.abs(side) < Math.PI / 4 ? "ahead" : Math.abs(side) > Math.PI * 0.75 ? "behind you" : side > 0 ? "to your right" : "to your left";
-    options.onHover(`Nearest door: ${door.name} · ${Math.round(Math.hypot(door.dx, door.dz))} m ${where}`);
-    clearTimeout(doorNote);
-    doorNote = window.setTimeout(() => options.onHover(lastHover), 3500);
+    note(`Nearest door: ${guideStop(door.id).name} · ${Math.round(Math.hypot(door.dx, door.dz))} m ${where}`);
   }
   function keyUp(event: KeyboardEvent) {
-    keys.delete(event.key.toLowerCase());
+    keys.delete(keyName(event));
   }
   function blur() {
     releaseLook();
@@ -1714,7 +1763,8 @@ void main() {
     },
     celebrateDiscovery() { courtyard.celebrate(); },
     visitPlace(id: string) {
-    stopGear();
+      escorted = false;
+      stopGear();
       stopActivity();
       const place = valleyPlaces.find(item => item.id === id);
       if (!place) return;
@@ -1727,14 +1777,6 @@ void main() {
       const offset = (id === "courtyard" ? new THREE.Vector3(14, 8, 6) : new THREE.Vector3(9, 7, 16)).multiplyScalar(Math.max(1, 0.95 / camera.aspect));
       setFlight(target.clone().add(offset), target);
       update();
-    },
-    setPreview(value: boolean) {
-      if (value) overview();
-      player.visible = !value && !driving;
-      preview = value;
-      controls.autoRotate = value && !preference.matches;
-      controls.autoRotateSpeed = 0.45;
-      draw();
     },
     overview,
     // Start (shots) or end (null) the scroll film. Ending glides up to the overview.
@@ -1764,10 +1806,17 @@ void main() {
       filmDark = scene.darkness;
       policyLights.show(scene.lights);
     },
+    // The light of one tour chapter or of Match a job; null gives the city its own sky back.
+    stage(scene: { darkness: number; lights?: number; only?: string[] } | null) {
+      staged = scene && { darkness: scene.darkness, lights: scene.lights ?? 0, only: !!scene.only, clock: 0 };
+      policyLights.show(staged && (paused || preference.matches) ? staged.lights : 0);
+      lightOnly(scene?.only ?? null);
+      if (paused || preference.matches) applySky();
+      draw();
+    },
     walk,
     inspect,
     enter,
-    leave,
     recoverCar,
     startRace,
     endRace,
@@ -1797,6 +1846,8 @@ void main() {
     // Walks to the guide's stop and opens it. Any movement key hands control back.
     escort(value: boolean) {
       if (value && guided && preference.matches) { options.onEnter(guided); return; }
+      if (value && driving) toggleCar();
+      controls.minDistance = 5;
       escorted = value && !!guided;
       stuck = 0;
       if (escorted) { releaseLook(); canvas.focus({ preventScroll: true }); }

@@ -15,11 +15,12 @@ export interface Project {
   whatIBuilt: string;        // engineer voice — the technical description
   decisions: Decision[];     // the key architectural/product decisions made
   stack: string[];
-  image?: string;            // path to project mockup/screenshot
+  image?: string;
+  concept?: boolean;         // the image is concept art, not a capture of the running project
   links: {
     live?: string;
+    note?: string;           // what a visitor should know before opening the live page
     github?: string;
-    caseStudy?: string;
   };
   featured?: boolean;
 }
@@ -157,8 +158,8 @@ export const projects: Project[] = [
     name: "krate",
     tagline: "A Go runtime that shows how Linux containers work.",
     userProblem: "I wanted to see how Linux isolates a process, limits its resources and gives it a separate filesystem.",
-    outcome: "Successfully implemented process isolation (UTS/PID/NS/NET), resource limiting (cgroups v2), and copy-on-write filesystem (OverlayFS) with a web dashboard served by a custom Go HTTP daemon.",
-    whatIBuilt: "Written in Go, utilizing raw system calls (clone, pivot_root, mount, unshare). Built a CLI with Cobra, a REST API with Gin, and a minimal Web UI dashboard for monitoring container memory and CPU usage in real-time.",
+    outcome: "Runs a Linux process with its own hostname, process list, mounts and network, limits its memory and CPU with cgroups v2, and gives it a copy-on-write filesystem with OverlayFS. A Go HTTP daemon serves a web dashboard.",
+    whatIBuilt: "Written in Go on raw Linux system calls: clone with namespace flags, mount and chroot. The CLI uses Cobra, the REST API uses Go's standard net/http, and a small web dashboard shows each container's memory and CPU use in real time.",
     decisions: [
       {
         id: "krate-go-vs-rust",
@@ -169,11 +170,12 @@ export const projects: Project[] = [
         optionB: { label: "Rust", why: "Superior safety guarantees and closer mapping to C system interfaces." },
         chose: "A",
         because: "Since standard runtimes like runc are built in Go, using Go allowed me to directly study and implement the same patterns (like the double-fork execution model) while keeping the code accessible to other backend engineers.",
-        wouldDoDifferently: "Implement a proper network bridge (veth pairs) rather than just local unshare to allow containers to talk to the host network."
+        wouldDoDifferently: "Implement a proper network bridge (veth pairs) instead of only loopback, to allow containers to talk to the host network."
       }
     ],
-    stack: ["Go", "Linux Namespaces", "cgroups v2", "OverlayFS", "Cobra", "Gin", "HTML5/JS"],
+    stack: ["Go", "Linux Namespaces", "cgroups v2", "OverlayFS", "Cobra", "net/http", "HTML5/JS"],
     image: "/projects/studio/krate.webp",
+    concept: true,
     links: {
       github: "https://github.com/solmyst/krate",
     },
@@ -226,7 +228,7 @@ export const projects: Project[] = [
     name: "AI Resume Tailor",
     tagline: "Compare a résumé with a job description.",
     userProblem: "Students spend hours tailoring résumés. I wanted to help them see which parts of their experience match a role.",
-    outcome: "Built and launched a platform that improves ATS alignment through automated scoring, job-description-based optimization, and RAG-driven semantic matching.",
+    outcome: "A live tool that scores a résumé against a job description, suggests edits for that role and uses RAG to match experience by meaning, not only by keyword.",
     whatIBuilt: "Designed a resume-tailoring workflow that compares a candidate's experience with a job description, scores alignment, and uses retrieval-augmented generation to support relevant edits.",
     decisions: [
       {
@@ -234,18 +236,19 @@ export const projects: Project[] = [
         date: "Jul 2025",
         context: "build",
         statement: "Python/Flask vs. Node.js for the tailoring engine",
-        optionA: { label: "Python/Flask", why: "Rich NLP ecosystem (spaCy, Transformers) and easy model integration." },
+        optionA: { label: "Python/Flask", why: "Rich NLP ecosystem and easy model integration." },
         optionB: { label: "Node.js", why: "Consistent stack with the frontend, faster for I/O bound tasks." },
         chose: "A",
-        because: "The core value of this app is NLP accuracy. Python's mature libraries for PDF parsing and semantic analysis saved months of dev time compared to building equivalent logic in Node.",
+        because: "The core value of this app is NLP accuracy. Python already had mature libraries for PDF parsing and semantic search, which I would have had to write or wrap in Node.",
         wouldDoDifferently: "Use a task queue like Celery for the tailoring process to avoid blocking the API worker during heavy AI inference."
       }
     ],
-    stack: ["React 18", "Python Flask", "spaCy", "Tailwind CSS", "OpenAI GPT", "TypeScript"],
+    stack: ["React 18", "Python Flask", "ChromaDB", "Tailwind CSS", "OpenAI GPT", "TypeScript"],
     image: "/projects/studio/AI-resume-tailor.webp",
     links: {
       github: "https://github.com/solmyst/ai-resume-tailor",
       live: "https://solmyst.github.io/ai-resume-tailor/",
+      note: "The free server sleeps when nobody uses it, so the first try can take a minute.",
     },
     featured: true,
   },
@@ -276,6 +279,7 @@ export const projects: Project[] = [
     links: {
       github: "https://github.com/solmyst/MemeForge-AI",
       live: "https://solmyst.github.io/MemeForge-AI/",
+      note: "Anyone can open the page. Writing memes needs Ollama running on your own computer.",
     },
     featured: true,
   },
@@ -286,7 +290,7 @@ export const projects: Project[] = [
     name: "F1 Pit Wall Dashboard",
     tagline: "Follow a simulated F1 race in a floating desktop widget.",
     userProblem: "Following a race while working meant switching windows. I wanted a compact display that could stay above other apps.",
-    outcome: "Engineered a unique 'Morphing Window' that shrinks from a full dashboard to a compact desktop widget. Implemented dynamic team-based theming for all 11 F1 teams.",
+    outcome: "A 'Morphing Window' shrinks from a full dashboard to a compact desktop widget. The colours change to match any of the 11 F1 teams.",
     whatIBuilt: "Native desktop app via Electron. Built a high-fidelity UI with vanilla JS and CSS keyframe animations for that 'racing feel'. Integrated a live race simulation and team radio ticker.",
     decisions: [
       {
@@ -333,6 +337,7 @@ export const projects: Project[] = [
     ],
     stack: ["Flutter", "Dart", "Spring Boot", "MySQL", "Java", "Provider"],
     image: "/projects/studio/trip-optimizer.webp",
+    concept: true,
     links: {
       github: "https://github.com/solmyst/Trip_Helper",
     },
@@ -386,7 +391,7 @@ export const projects: Project[] = [
         optionA: { label: "TypeScript", why: "Type safety for complex pixel buffer manipulations." },
         optionB: { label: "JavaScript", why: "Zero build step, faster 'edit-and-refresh' cycle." },
         chose: "A",
-        because: "Pixel manipulation code is notoriously buggy. Having types for the `Uint8ClampedArray` and canvas contexts saved countless hours of debugging 'undefined' values in the render loop.",
+        because: "Pixel manipulation code is notoriously buggy. Types for the `Uint8ClampedArray` and canvas contexts catch 'undefined' values before they reach the render loop.",
         wouldDoDifferently: "Use WebGL shaders to perform the ASCII mapping on the GPU for even higher resolution support."
       }
     ],
@@ -441,7 +446,7 @@ export const decisionsLog: Decision[] = [
     optionA: { label: "React Context API", why: "No extra dependencies, built-in to React core." },
     optionB: { label: "Zustand", why: "Minimal boilerplate, optimized re-renders out of the box." },
     chose: "B",
-    because: "For complex apps like the AI Interview Coach, managing state transitions (listening, processing, speaking) with Context led to unnecessary re-renders of the entire UI. Zustand's selector-based approach kept the 60FPS requirement intact.",
+    because: "For complex apps like the AI Interview Coach, managing state transitions (listening, processing, speaking) with Context led to unnecessary re-renders of the entire UI. With Zustand's selectors, only the part that changed re-renders.",
     wouldDoDifferently: "Use a more structured state machine (like XState) for the interview flow to handle edge cases in voice interruption better."
   },
   {
@@ -582,8 +587,8 @@ export const proofAttribution = "In eight weeks, our motor insurance team at Par
 
 export const currently = {
   building: "InterviewAce, Relay Voice and Meetingport",
-  learning: "System design at scale, Advanced Go patterns, LLM Agents",
-  reading: "Inspired by Marty Cagan and Clean Architecture",
+  learning: "System design, LLM integration and RAG",
+  reading: "Inspired (Marty Cagan) and Clean Architecture",
   listening: "Lofi Beats for deep work",
 };
 
@@ -634,9 +639,14 @@ export const timeline = [
     description: "Part of the core team that grew DAU from 2,000 to 14,000 and daily policy sales from 5 to 60 in eight weeks. Connected customer research, funnel improvements, and re-engagement."
   },
   {
+    year: "2025",
+    title: "Test drives & reviews @ Park+",
+    description: "Helped double daily test-drive bookings and built the dealer and vehicle review flows with designers and engineers."
+  },
+  {
     year: "2024",
-    title: "Discovery, trust & growth @ Park+",
-    description: "Helped double daily test-drive bookings, built the review ecosystem with cross-functional teams, and launched Phonebook, scaling it to 4,000+ DAU."
+    title: "First internships @ Park+",
+    description: "Followed a feature from early research through development, then launched Phonebook and scaled it to 4,000+ DAU."
   },
   {
     year: "August 2023 - April 2027",
@@ -651,111 +661,4 @@ export const heroData = {
   roles: ["PRODUCT MANAGER", "FULL-STACK BUILDER"],
   tagline: "Thinks in funnels. Builds in code. Measures in outcomes.",
   description: "Across four internships at Park+, I worked on test drives, dealer reviews and motor insurance. I also build software, including tools for voice interviews and AI calls.",
-};
-
-export const dualIdentityData = {
-  title: "What I Am",
-  subtitle: "Two mindsets. One builder.",
-  engineer: {
-    title: "Engineer Mode",
-    intro: "When I see a problem, I think:",
-    bullets: [
-      "What's the data model?",
-      "Where are the failure points?",
-      "What's the O(n) here?",
-      "Can this be stateless?",
-    ],
-    stack: "C++ / Python / TypeScript / React / Next.js / PostgreSQL / Docker",
-    learning: "system design, LLM integration, retrieval-augmented generation",
-  },
-  product: {
-    title: "Product Mode",
-    intro: "When I see a problem, I think:",
-    bullets: [
-      "Who is this actually for?",
-      "What does success look like in 90 days?",
-      "What's the riskiest assumption?",
-      "What's the MVP surface area?",
-    ],
-    tools: "PRDs, funnel optimization, user research, GTM, feature rollout, stakeholder management",
-    reading: "Inspired (Cagan), shaped thinking, outcome-based roadmaps",
-  },
-};
-
-export const dualBrainData = {
-  codeLines: [
-    { text: "// memeforge — local inference", type: "comment" },
-    { text: "import { Ollama } from 'ollama'", type: "import" },
-    { text: "", type: "blank" },
-    { text: "const generateMeme = async (", type: "code" },
-    { text: "  image: File,", type: "code" },
-    { text: "  context: string", type: "code" },
-    { text: ") => {", type: "code" },
-    { text: "  const model = new Ollama()", type: "code" },
-    { text: "  // zero api cost. always.", type: "comment" },
-    { text: "  return model.vision({", type: "code" },
-    { text: "    model: 'llava',", type: "code" },
-    { text: "    image, context", type: "code" },
-    { text: "  })", type: "code" },
-    { text: "}", type: "code" },
-  ],
-  pmItems: [
-    { text: "User problem identified", done: true },
-    { text: "Riskiest assumption: GPU availability", done: true },
-    { text: "MVP scope locked", done: true },
-    { text: "Privacy req: local-only", done: true },
-    { text: "Success metric: zero API cost", done: true },
-    { text: "Ship. Iterate.", done: false, active: true },
-  ],
-};
-
-export const loadingScreenData = {
-  lines: [
-    { delay: 0, dur: 0, type: 'spacer' },
-    { delay: 100, dur: 400, prefix: 'SYS', cls: 'text-white/20', text: 'initializing runtime environment...' },
-    { delay: 560, dur: 280, prefix: 'OK', cls: 'text-emerald-400', text: 'product thinking · engineering depth' },
-    { delay: 900, dur: 0, type: 'spacer' },
-    { delay: 950, dur: 340, prefix: 'LOAD', cls: 'text-white/20', text: 'reading subject profile...' },
-    { delay: 1340, dur: 220, prefix: 'FIELD', cls: 'text-white/50', text: `name           anush gupta` },
-    { delay: 1600, dur: 220, prefix: 'FIELD', cls: 'text-white/50', text: `alias          sol / solmyst` },
-    { delay: 1860, dur: 220, prefix: 'FIELD', cls: 'text-white/50', text: `degree         b.tech cse — graduating 2027` },
-    { delay: 2120, dur: 220, prefix: 'FIELD', cls: 'text-white/50', text: 'location       india' },
-    { delay: 2380, dur: 0, type: 'spacer' },
-    { delay: 2440, dur: 300, prefix: 'SCAN', cls: 'text-white/20', text: 'detecting active modes...' },
-    { delay: 2780, dur: 160, prefix: 'MODE', cls: 'text-indigo-400', text: 'engineering    python · next.js · llm integration', tag: 'ENG' },
-    { delay: 2980, dur: 160, prefix: 'MODE', cls: 'text-cyan-400', text: 'product        prd writing · user flows · decisions', tag: 'PM' },
-    { delay: 3180, dur: 0, type: 'spacer' },
-    { delay: 3240, dur: 280, prefix: 'CHECK', cls: 'text-white/20', text: 'verifying shipped work...' },
-    { delay: 3560, dur: 140, prefix: 'OK', cls: 'text-emerald-400', text: '4 internships  increasing product ownership' },
-    { delay: 3740, dur: 140, prefix: 'OK', cls: 'text-emerald-400', text: '10+ projects   built end-to-end' },
-    { delay: 3920, dur: 140, prefix: 'WARN', cls: 'text-amber-500', text: 'internship     socket: open — accepting connections' },
-    { delay: 4100, dur: 0, type: 'spacer' },
-    { delay: 4180, dur: 320, prefix: 'BOOT', cls: 'text-white/80', text: 'all systems nominal. launching portfolio...' },
-  ]
-};
-
-export const easterEggData = {
-  messages: [
-    "$ system.init()",
-    `$ loading_profile: solmyst`,
-    "$ status: building_the_future",
-    "$ diagnostic: checking_core_vitals...",
-    "$ ----------------------------------",
-    "$ engineering: [####################] 100%",
-    "$ product_sense: [##################--] 90%",
-    "$ aesthetic: [####################] 100%",
-    "$ caffeination: [####################] 100%",
-    "$ ----------------------------------",
-    "$ recommendation: hire_immediately",
-    `$ follow_link: github.com/solmyst`,
-    `$ contact_established: anushgupta105@gmail.com`,
-    "$ system: mission_accomplished.",
-    "$ press ESC to return to reality",
-  ]
-};
-
-export const footerData = {
-  location: "Jaipur, RJ",
-  status: "SHINE",
-  lighthouseScore: "20.08"
 };

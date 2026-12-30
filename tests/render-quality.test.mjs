@@ -32,6 +32,16 @@ test("quality ignores isolated stalls, reacts to constant ones and never steps b
   assert.equal(governor.tier, "low");
 });
 
+test("a battery saver that holds 30 fps keeps the sharp picture", () => {
+  const capped = createQualityGovernor("high");
+  assert.deepEqual(run(capped, 1000 / 30, 60), ["medium", "low", "high"]);
+  const helped = createQualityGovernor("high");
+  run(helped, 1000 / 30, 4.2);
+  assert.equal(helped.tier, "low");
+  run(helped, 1000 / 42, 30);
+  assert.equal(helped.tier, "low", "the low tier did help here");
+});
+
 test("60 Hz pacing carries fractional refresh intervals across frames", () => {
   for (const hz of [30, 60, 90, 120, 144, 165]) {
     const pacer = createFramePacer();

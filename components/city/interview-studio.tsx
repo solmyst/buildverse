@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { projects } from "@/lib/data";
+import CopyLink from "./copy-link";
 import "./interview-studio.css";
 
 const project = projects.find((p) => p.id === "interview-ace")!;
@@ -110,6 +111,7 @@ export default function InterviewStudio({
             Back to city
           </button>
           {onStory && <button onClick={onStory}>Resume tour</button>}
+          <CopyLink />
           <button onClick={() => setText(!text)}>
             {text ? <Monitor /> : <BookOpen />}
             {text ? "Studio view" : "Text view"}

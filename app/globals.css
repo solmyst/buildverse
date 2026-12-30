@@ -80,3 +80,7 @@ summary::-webkit-details-marker { display: none; }
   html.scroll-smooth { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.page-error { display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 100dvh; padding: 24px; text-align: center; background: #0a121b; color: #fff6e6; }
+.page-error h1 { font-size: 32px; font-weight: 700; }
+.page-error button { min-height: 48px; padding: 0 28px; border-radius: 8px; background: #ff7a4d; color: #1b120d; font-size: 17px; font-weight: 700; }
+.page-error a { color: #ffc861; text-decoration: underline; text-underline-offset: 4px; }

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CloudLightning, Moon, Sun, Sunset, X } from "lucide-react";
 
 const lights = [
@@ -42,11 +42,12 @@ export default function PhotoMode({
   onClose,
 }: {
   capture: () => Promise<Blob | null>;
-  light: (t: number) => void;
+  light: (t: number | null) => void;
   storm: boolean;
   onStorm: (on: boolean) => void;
   onClose: () => void;
 }) {
+  const release = useRef(() => light(null));
   const [time, setTime] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "busy" | "saved" | "failed">("idle");
   const shoot = useCallback(async () => {
@@ -73,6 +74,8 @@ export default function PhotoMode({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose, shoot]);
+  // Every way out of photo mode gives the light back to the clock.
+  useEffect(() => () => release.current(), []);
   return (
     <aside className="photo-mode" aria-label="Photo mode">
       <i className="photo-frame" aria-hidden="true" />

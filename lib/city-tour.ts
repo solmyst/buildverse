@@ -28,6 +28,7 @@ export const cityTour = [
     line: "I made 60–80 customer calls a day, redesigned parts of the insurance checkout and launched WhatsApp reminders. Our team grew daily sales twelvefold.",
     proof: "5 → 60",
     detail: "policies a day, in eight weeks. Each lit window is one policy",
+    also: "Daily active users went from 2,000 to 14,000 in the same time",
   },
   {
     id: "interview-ace",

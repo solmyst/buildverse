@@ -109,7 +109,7 @@ dialog.ia-studio {
 }
 .ia-room small {
   font:
-    600 11px/1.4 var(--font-jetbrains-mono),
+    600 12px/1.4 var(--font-jetbrains-mono),
     monospace;
   letter-spacing: 0.17em;
   color: var(--sea);

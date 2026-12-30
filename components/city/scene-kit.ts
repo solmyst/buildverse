@@ -190,7 +190,9 @@ export function createSceneKit() {
     const context = canvas.getContext("2d")!;
     context.fillStyle = "#122733";
     context.beginPath();
-    context.roundRect(4, 4, 760, 120, 20);
+    // Older Safari and Firefox have no rounded rectangle.
+    if (context.roundRect) context.roundRect(4, 4, 760, 120, 20);
+    else context.rect(4, 4, 760, 120);
     context.fill();
     context.strokeStyle = color;
     context.lineWidth = 3;

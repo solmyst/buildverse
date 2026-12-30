@@ -95,7 +95,6 @@ export default function CityDirectory({
             style={
               { "--district-color": building.color } as React.CSSProperties
             }
-            aria-label={`Visit ${building.name}`}
           >
             {image ? <Image src={image} alt="" width={96} height={60} className="directory-thumb" /> : <span className="directory-building-icon">
               <Building2 size={20} />

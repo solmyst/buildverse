@@ -119,7 +119,8 @@ export function contactShadows(kit: SceneKit, parent: THREE.Object3D, count: num
 }
 
 // Panes, blinds and, after dark, lived-in rooms: each window has its own hour, warmth and lamp.
-export function glaze(material: THREE.MeshStandardMaterial, night: { value: number }) {
+// full: every window of the building is lit, and brightly enough to find it from the air.
+export function glaze(material: THREE.MeshStandardMaterial, night: { value: number }, full = false) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = night;
     shader.vertexShader =
@@ -130,7 +131,7 @@ export function glaze(material: THREE.MeshStandardMaterial, night: { value: numb
  worldPos=(modelMatrix*vec4(transformed,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "varying vec3 worldPos; uniform float uNight;\n" +
+      `varying vec3 worldPos; uniform float uNight; const float FULL=${full ? "1." : "0."};\n` +
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
@@ -143,12 +144,14 @@ export function glaze(material: THREE.MeshStandardMaterial, night: { value: numb
  float edge=smoothstep(.08,.28,pane.y)*(1.-smoothstep(.8,.96,pane.y));
  diffuseColor.rgb*=mix(.17,.45+roomLight*.7+blinds*.8,frame);
  totalEmissiveRadiance+=frame*edge*vec3(.029,.056,.074)*(.3+.7*pane.y)*(1.-.6*uNight);
- float lit=step(.42,tone)*smoothstep(hour*.55,hour*.55+.2,uNight);
- vec3 bulb=tone>.93?vec3(.42,.72,1.):mix(vec3(1.,.5,.16),vec3(1.,.8,.52),fract(tone*9.));
+ float lit=max(step(.42,tone),FULL)*smoothstep(hour*.55,hour*.55+.2,uNight)*(1.+2.4*FULL);
+ vec3 bulb=tone>.93+FULL?vec3(.42,.72,1.):mix(vec3(1.,.5,.16),vec3(1.,.8,.52),fract(tone*9.));
+ bulb=mix(bulb,vec3(1.,.6,.24),FULL);
  vec2 lamp=(pane-vec2(.25+.5*hour,.82))*vec2(1.,1.5);
  float room=.26+.95*exp(-dot(lamp,lamp)*7.)-.22*(1.-smoothstep(.2,.34,pane.y));
  totalEmissiveRadiance+=bulb*lit*frame*room*(1.-.55*blinds)*(.45+.55*hour);
 `,
       );
   };
+  material.customProgramCacheKey = () => `glaze-${full}`;
 }

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { experiences } from "@/lib/data";
 import FloorTabs, { internshipTabs } from "./floor-tabs";
+import CopyLink from "./copy-link";
 import "./test-drive.css";
 
 const internship = experiences.find(
@@ -236,6 +237,7 @@ export default function TestDrive({
           </button>
           <span>Experience</span>
           {onStory && <button onClick={onStory}>Resume tour</button>}
+          <CopyLink />
           <button onClick={() => setText(!text)}>
             {text ? <CarFront /> : <BookOpen />}
             {text ? "Journey view" : "Text view"}

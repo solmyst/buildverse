@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
-import { ChevronDown, Gamepad2 } from "lucide-react";
+import { ChevronDown, Gamepad2, Mail } from "lucide-react";
 import { cityTour } from "@/lib/city-tour";
+import { personal } from "@/lib/data";
 import { filmShots } from "@/lib/city-film";
 import { filmBus } from "@/lib/film-bus";
 
@@ -130,6 +131,15 @@ export default function Film({
             <b>{step.proof}</b>
             <small>{step.detail}</small>
           </p>
+          {step.id === "contact" && (
+            <div className="actions">
+              <a href={`mailto:${personal.email}`}>
+                <Mail />
+                Email me
+              </a>
+              <a href={personal.resume} target="_blank" rel="noopener noreferrer">Résumé PDF</a>
+            </div>
+          )}
         </section>
       ))}
       <section
@@ -142,7 +152,7 @@ export default function Film({
         </p>
         <h2 className="film-title">Explore the island</h2>
         <p className="film-line">
-          Every building is one of my projects. Click any of them to read it, or walk, drive and fly there. In a hurry? Open Projects.
+          Every building holds a job, a project or a part of my story. Click one to look inside, or walk, drive and fly there.
         </p>
         <div className="actions">
           <a href="#city">

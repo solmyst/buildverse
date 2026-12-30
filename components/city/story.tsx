@@ -81,31 +81,6 @@ export default function Story({
           0{index + 1} / 06　{step.period}
         </small>
         <h2>{step.name}</h2>
-        {index === 2 && (
-          <aside className="growth-panel">
-            <small>Park+ · Motor insurance</small>
-            <h3>Eight weeks after soft launch</h3>
-            {[
-              ["Daily active users", "2,000", "14,000", 7],
-              ["Policies sold per day", "5", "60", 12],
-            ].map(([metric, before, after, lift]) => (
-              <div key={metric}>
-                <b>
-                  {metric} · {lift}×
-                </b>
-                <div>
-                  <i style={{ width: 76 / Number(lift) + "%" }} />
-                  {before}
-                </div>
-                <div>
-                  <i style={{ width: "76%" }} />
-                  {after}
-                </div>
-              </div>
-            ))}
-            <span>Team results　/　Start → Week 8</span>
-          </aside>
-        )}
         {step.image && (
           <a
             className="proofshot"
@@ -123,12 +98,10 @@ export default function Story({
           </a>
         )}
         <p>{step.line}</p>
-        {index === 1 && (
-          <p className="story-path">Customer interviews → Prototype → Launch</p>
-        )}
         <div className="story-result">
           <strong>{step.proof}</strong>
           <span>{step.detail}</span>
+          {step.also && <span>{step.also}</span>}
         </div>
         {last ? (
           <a className="story-more" href={"mailto:" + personal.email}>
