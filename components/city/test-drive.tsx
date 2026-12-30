@@ -235,7 +235,6 @@ export default function TestDrive({
             <ArrowLeft />
             Back to city
           </button>
-          <span>Experience</span>
           {onStory && <button onClick={onStory}>Resume tour</button>}
           <CopyLink />
           <button onClick={() => setText(!text)}>

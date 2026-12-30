@@ -39,6 +39,7 @@ story: the problem and outcome, the engineering, and the decisions.
   against a ghost of your own best lap, saved in the browser.
 - **Directory:** a searchable list of every address, projects first. It also
   works when WebGL is unavailable.
+- **Personal links:** add `?for=` and a name to greet one team, for example `https://buildverse.anush.tech/?for=Acme%20Labs`. The first screen says hello and the seaplane tows the name over the city. Up to 24 letters.
 - **Deep links:** every floor has a shareable URL, for example
   [`#city/interview-ace/2`](https://buildverse.anush.tech/#city/interview-ace/2).
   Every building page has a *Copy link* button.

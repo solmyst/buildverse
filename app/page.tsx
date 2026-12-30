@@ -29,6 +29,7 @@ import {
 import "./city.css";
 import "./profile.css";
 import Film from "@/components/city/film";
+import { guestName } from "@/lib/guest";
 const City = dynamic(() => {
   // Fetched side by side: one after the other doubles the wait on a slow connection. The city reports a failure itself.
   import("@/components/city/engine").catch(() => {});
@@ -152,6 +153,7 @@ export default function Home() {
   const [tab, setTab] = useState(0),
     [sound, setSound] = useState(false),
     [calm, setCalm] = useState(false),
+    [guest, setGuest] = useState(""),
     [ready, setReady] = useState(false),
     // The city loads the first time a view needs it, then stays mounted and parked between tabs.
     [city, setCity] = useState(false);
@@ -182,6 +184,7 @@ export default function Home() {
       if (next < 0 || (next === 0 && !still)) setCity(true);
     }
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setGuest(guestName(location.search));
     setCalm(still);
     sync();
     window.addEventListener("hashchange", sync);
@@ -207,7 +210,7 @@ export default function Home() {
   const hero = (
     <>
       <div className="eyeline">
-        <span /> Interactive portfolio
+        <span /> {guest ? `Hello ${guest}` : "Interactive portfolio"}
       </div>
       <h1>
         Anush

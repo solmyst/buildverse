@@ -45,7 +45,9 @@ dialog.drive-room {
   padding-bottom: 10px;
   border-bottom: 1px solid #fff2;
 }
-.drive-room header span,
+.drive-room header button:first-child {
+  margin-right: auto;
+}
 .drive-scene small {
   font:
     600 12px/1.4 var(--font-jetbrains-mono),
@@ -318,9 +320,6 @@ dialog.drive-room {
   }
   .drive-note button {
     width: 100%;
-  }
-  .drive-room header span {
-    display: none;
   }
   .drive-room footer,
   .drive-room header {

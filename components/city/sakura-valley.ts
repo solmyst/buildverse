@@ -84,6 +84,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     return boat;
   });
   let lastScreenFrame = -1;
+  let clock = 0, phase = 0;
   // near: whether the camera is close enough to see petals and the cinema screen move.
   function update(time: number, near = true) {
     petals.visible = near;
@@ -94,7 +95,8 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
       dummy.rotation.set(phase, phase * 0.7, phase * 1.5); dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix);
     }
     petals.instanceMatrix.needsUpdate = near;
-    const angle = time * 0.045;
+    const angle = time * 0.045 + phase;
+    clock = time;
     plane.position.set(Math.cos(angle) * 76, 33 + Math.sin(angle * 2) * 3, Math.sin(angle) * 68);
     plane.rotation.set(0, -angle, -0.13); propeller.rotation.z = time * 28;
     boats.forEach((boat, i) => {
@@ -128,5 +130,7 @@ export function createSakuraValley(city: THREE.Group, scene: THREE.Scene, kit: S
     }
   }
   update(0);
-  return { update, plane, boat: boats[0], boats, cinema };
+  // Puts the plane on the camera's side of the island, about to cross the view.
+  const flyPast = (camera: THREE.Vector3) => { phase = Math.atan2(camera.z / 68, camera.x / 76) - 0.5 - clock * 0.045; };
+  return { update, flyPast, plane, boat: boats[0], boats, cinema };
 }

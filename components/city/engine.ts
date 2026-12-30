@@ -11,6 +11,8 @@ import { flightDuration, flightProgress } from "@/lib/camera-flight";
 import { createPersonalCourtyard } from "./personal-courtyard";
 import { valleyPlaces } from "@/lib/valley-motion";
 import { createSakuraValley } from "./sakura-valley";
+import { createBanner } from "./banner";
+import { guestName } from "@/lib/guest";
 import { cityWeather, createLightning, nightDarkness, roadWetness, type WeatherMode } from "@/lib/city-weather";
 import { createConstruction } from "./construction";
 import { createWeather } from "./weather";
@@ -348,6 +350,9 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   const showRain = createWeather(scene, kit);
   const lamplight = createLamplight(scene, kit);
   const lightning = createLightning();
+  const guest = guestName(location.search);
+  const banner = createBanner(kit, sakuraValley.plane, guest ? `HELLO ${guest.toUpperCase()}` : "OPEN TO PM ROLES");
+  let greeted = false;
   const rides = createActivities(city, kit, sakuraValley.plane, sakuraValley.boat, island.gondola, island.asphalt);
   // Thousands of static props share a few dozen materials; drawing them per material
   // instead of per mesh is what keeps the city interactive on ordinary laptops.
@@ -772,6 +777,8 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
     controls.minDistance = 15;
     controls.maxDistance = Math.max(330, overviewPosition().length() + 20);
     setFlight(overviewPosition(), new THREE.Vector3(0, 5, 0));
+    if (!greeted) sakuraValley.flyPast(overviewPosition());
+    greeted = true;
     update();
   }
   function walk() {
@@ -1398,6 +1405,7 @@ void main() {
       construction.update(elapsed, delta);
       courtyard.update(elapsed);
       sakuraValley.update(elapsed, mode !== "room" && camera.position.distanceTo(cinemaView) < 95);
+      banner.update(elapsed);
       crowd.update(
         delta,
         elapsed,
