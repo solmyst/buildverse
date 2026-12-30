@@ -27,7 +27,7 @@ export const cityTour = [
     name: "Insurance at Park+",
     line: "I made 60–80 customer calls a day, redesigned parts of the insurance checkout and launched WhatsApp reminders. Our team grew daily sales twelvefold.",
     proof: "5 → 60",
-    detail: "policies sold per day in eight weeks",
+    detail: "policies a day, in eight weeks. Each lit window is one policy",
   },
   {
     id: "interview-ace",

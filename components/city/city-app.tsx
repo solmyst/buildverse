@@ -56,7 +56,7 @@ import { cityTour } from "@/lib/city-tour";
 import DirectionPad from "./dpad";
 import PhotoMode from "./photo-mode";
 import Guide from "./guide";
-import { filmShots } from "@/lib/city-film";
+import { filmScene, filmShots } from "@/lib/city-film";
 import { filmBus } from "@/lib/film-bus";
 const initialSnapshot: CitySnapshot = {
   mode: "overview",
@@ -515,9 +515,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     if (!ready) return;
     onReady?.();
     if (film) {
-      engine.current?.film(filmShots().shots);
+      const { shots, stops } = filmShots();
+      engine.current?.film(shots);
       wasFilm.current = true;
-      return filmBus.subscribe((t) => engine.current?.filmAt(t));
+      return filmBus.subscribe((t) => engine.current?.filmAt(t, filmScene(t, stops)));
     }
     if (wasFilm.current) {
       wasFilm.current = false;

@@ -42,6 +42,7 @@ import { buildGardens } from "./gardens";
 import { createCharacter, heroLook } from "./characters";
 import { createCrowd } from "./crowd";
 import { createFireworks } from "./fireworks";
+import { createPolicyLights } from "./policy-lights";
 import { createUnbuiltCity } from "./unbuilt-city";
 import { unbuiltStops } from "@/lib/unbuilt";
 import { createRaceTrack } from "./race-track";
@@ -333,6 +334,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   player.position.set(position.x, groundY, position.z);
   await breathe();
   const traffic = createTraffic(life, kit);
+  const policyLights = createPolicyLights(blocks.get("experience")!.root, kit);
   const sky = createSky(scene, kit);
   const construction = createConstruction(city, kit);
   await breathe();
@@ -371,16 +373,17 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let timeOfDay = 0, manualTime = 0;
   let overcast = 0, wet = 0, dusk = -1;
   function skyGoal() {
+    if (cinematic) return filmDark;
     return heldTime ?? (living ? cityWeather(worldSeconds).darkness : manualTime);
   }
   // The weather overhead now. Outside the living world only a chosen storm rains.
   function weatherNow() {
-    return cityWeather(worldSeconds, living || weatherMode === "storm" ? weatherMode : "clear");
+    return cityWeather(worldSeconds, cinematic ? "clear" : living || weatherMode === "storm" ? weatherMode : "clear");
   }
   // Moves the light and weather towards their goals. Without dt they arrive at once.
   function applySky(dt = Infinity) {
     const { cloud, rain } = weatherNow(), { world } = kit;
-    const goal = skyGoal(), step = dt / 3.5;
+    const goal = skyGoal(), step = dt / (cinematic ? 1 : 3.5);
     timeOfDay = Math.abs(goal - timeOfDay) <= step ? goal : timeOfDay + Math.sign(goal - timeOfDay) * step;
     const ease = 1 - Math.exp(-dt / 1.8), calm = preference.matches;
     const grey = Math.max(rain, cloud > 0.4 ? (cloud - 0.4) * 0.5 : 0);
@@ -417,7 +420,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let pad: CityPoint = { x: 0, z: 0 };
   const keys = new Set<string>();
     // Scroll film: camera follows a spline driven by scrub progress while the world keeps living.
-  let cinematic=false,filmT=0,gestureStart=-10;
+  let cinematic=false,filmT=0,filmDark=0,gestureStart=-10;
   let filmPos: THREE.CatmullRomCurve3 | null = null, filmLook: THREE.CatmullRomCurve3 | null = null;
   // The unbuilt city: which stop is compared (null for the whole island), and where the picture is cut.
   let comparing: { id: string | null } | null = null, split = 1, splitGoal = 1, splitHeld = false, cut: HTMLElement | null = null;
@@ -1739,6 +1742,7 @@ void main() {
       if (!shots) {
         if (!cinematic) return;
         cinematic = false;
+        policyLights.show(0);
         filmPos = filmLook = null;
         // A project, the tour or the unbuilt city may already have taken the camera.
         if (mode === "street") overview();
@@ -1755,7 +1759,11 @@ void main() {
       filmT = 0;
       cinematic = true;
     },
-    filmAt(t: number) { filmT = Math.min(1, Math.max(0, t)); },
+    filmAt(t: number, scene: { darkness: number; lights: number }) {
+      filmT = Math.min(1, Math.max(0, t));
+      filmDark = scene.darkness;
+      policyLights.show(scene.lights);
+    },
     walk,
     inspect,
     enter,

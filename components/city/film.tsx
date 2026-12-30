@@ -126,7 +126,7 @@ export default function Film({
           </p>
           <h2 className="film-title">{step.name}</h2>
           <p className="film-line">{step.line}</p>
-          <p className="film-proof">
+          <p className="film-proof" data-long={step.proof.length > 14 || undefined}>
             <b>{step.proof}</b>
             <small>{step.detail}</small>
           </p>
@@ -142,7 +142,7 @@ export default function Film({
         </p>
         <h2 className="film-title">Explore the island</h2>
         <p className="film-line">
-          Walk up to a door and press E or tap Enter. Choose a floor to read about my work, or open Projects to browse directly.
+          Every building is one of my projects. Click any of them to read it, or walk, drive and fly there. In a hurry? Open Projects.
         </p>
         <div className="actions">
           <a href="#city">
