@@ -49,7 +49,7 @@ export default function JobMatch({ post, onPost, match, onMatch, onNeed, onOpen,
         </form>
       ) : <>
         <h2 ref={heading} tabIndex={-1}>{match.proven.length ? `Proof for ${match.proven.length} of the ${plural(total, "need")} I found` : "No proof here for this one"}</h2>
-        {match.proven.length > 0 && match.proven.length < total && <p>The {plural(total - match.proven.length, "need")} without proof {total - match.proven.length === 1 ? "is" : "are"} at the end of the list.</p>}
+        {match.proven.length > 0 && match.proven.length < total && <p>The other {total - match.proven.length} {total - match.proven.length === 1 ? "is" : "are"} at the end of the list.</p>}
         <div className="job-results">
           {match.proven.length > 0 && <ul>
             {match.proven.map((need) => (

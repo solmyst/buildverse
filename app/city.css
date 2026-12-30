@@ -1521,8 +1521,16 @@ button.city-recruiter-link {
   color: var(--muted);
   line-height: 1.5;
 }
+.city-contact { width: min(480px, calc(100% - 32px)); height: max-content; max-height: calc(100dvh - 32px); inset: 16px 16px auto auto; }
+.city-hire-actions > :first-child, .city-hire-actions > :nth-child(2) { grid-column: 1 / -1; }
+.city-hire-more { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 16px; border-radius: 10px; background: #ffffff12; color: #ffc861; text-align: left; }
+.city-hire-more:hover { background: #ffffff24; }
+.city-hire-more:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.city-hire-more span { color: #c9d8df; font-size: 14px; line-height: 1.45; }
+.city-hire-more strong { display: block; color: #fff6e6; font-size: 16px; }
 .city-hire-actions {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
@@ -2021,6 +2029,8 @@ button.city-recruiter-link {
   .city-app .showcase { width: min(calc(1140px * var(--big)), 96vw); }
   .city-app dialog:not(.city-dialog) > * { zoom: var(--big); }
   .city-app .city-dialog { zoom: var(--big); height: calc(100dvh / var(--big) - 32px); }
+  .city-app .city-contact { height: max-content; }
+  .story :is(header, footer, article > small, .story-result > span, .story-more) { zoom: var(--big); }
 }
 
 /* One sentence, then the buildings themselves. */

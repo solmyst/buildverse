@@ -59,7 +59,7 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
           .getByText("Everything here", { exact: true })
           .click();
         await p
-          .getByRole("button", { name: "Visit InterviewAce Studios" })
+          .locator(".city-directory button", { hasText: "InterviewAce" })
           .click();
         await studio.getByRole("button", { name: "Back to city" }).click();
         await studio.waitFor({ state: "detached" });

@@ -605,7 +605,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     [paused ? Play : Pause, paused ? "Resume animation" : "Pause animation", () => setPaused(!paused)],
     [Camera, "Take a photo", togglePhoto],
     [SquareTerminal, "Open the terminal", () => setTerminal(true)],
-    [Gauge, "Performance", () => setPerf(true)],
+    [Gauge, "Performance", () => { closeTools(); setPerf(true); }],
     [Info, "Controls", () => setHelp(true)],
   ];
   if (!living) settings.splice(1, 0, [Sun, "Let time pass again", () => setLiving(true)]);

@@ -14,7 +14,7 @@ const base = process.env.CITY_URL || "http://localhost:3100/", shots = process.e
     await page.goto(base + "#city");
     await page.locator(".city-hint").waitFor();
     await page.getByRole("button", { name: "Contact", exact: true }).click();
-    await page.getByRole("button", { name: /Paste your job post/ }).click();
+    await page.getByRole("button", { name: /Match a job/ }).click();
     await panel.waitFor();
     assert.match(page.url(), /#city\/match$/);
     assert.equal(await page.evaluate(() => document.activeElement.id), "job-post", "ready to paste");

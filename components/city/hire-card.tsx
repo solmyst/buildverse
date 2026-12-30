@@ -19,7 +19,7 @@ export default function HireCard({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <CityDialog open={open} onClose={onClose} label="Hire Anush" side="dossier">
+    <CityDialog open={open} onClose={onClose} label="Hire Anush" side="contact">
       <div className="city-hire-card">
         <p className="city-kicker">{stars ? `EXPLORATION PROGRESS ${stars} / 5` : "LET’S TALK"}</p>
         <h2>{personal.name}</h2>
@@ -51,13 +51,15 @@ export default function HireCard({
             GitHub <ArrowUpRight size={14} />
           </a>
         </div>
+        <button type="button" className="city-hire-more" onClick={onMatch}>
+          <Search size={20} aria-hidden="true" />
+          <span><strong>Match a job</strong>Paste your job post and see the proof light up</span>
+        </button>
+        <button type="button" className="city-hire-more" onClick={onTour}>
+          <Play size={20} aria-hidden="true" />
+          <span><strong>60-second tour</strong>Campus, Park+ and two projects</span>
+        </button>
         {open && <GithubPulse />}
-        <button type="button" className="city-recruiter-link" onClick={onMatch}>
-          <Search size={13} /> Hiring? Paste your job post and see the proof
-        </button>
-        <button type="button" className="city-recruiter-link" onClick={onTour}>
-          <Play size={13} /> Watch the 60-second tour
-        </button>
       </div>
     </CityDialog>
   );

@@ -11,7 +11,7 @@ export default function CityDialog({
   open: boolean;
   onClose: () => void;
   label: string;
-  side: "directory" | "dossier";
+  side: "directory" | "dossier" | "contact";
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

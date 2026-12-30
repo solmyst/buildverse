@@ -15,7 +15,7 @@ export function GET() {
       <div style={{ width: "100%", height: "100%", display: "flex", color: "#fff6e6" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={city} alt="" width={1200} height={630} style={{ position: "absolute", left: 0, top: 0 }} />
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 420, display: "flex", backgroundImage: "linear-gradient(to bottom, #0b1a28f2 0%, #0b1a28cc 45%, #0b1a2800 100%)" }} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 380, display: "flex", backgroundImage: "linear-gradient(to bottom, #17142bd9 0%, #17142b99 55%, #17142b00 100%)" }} />
         <div style={{ display: "flex", flexDirection: "column", padding: "44px 56px" }}>
           <div style={{ fontSize: 78, fontWeight: 700, lineHeight: 1 }}>{personal.name}</div>
           <div style={{ fontSize: 34, marginTop: 14, color: "#ffc861" }}>Four product internships at Park+</div>
