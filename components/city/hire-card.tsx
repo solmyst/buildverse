@@ -9,19 +9,17 @@ export default function HireCard({
   onClose,
   onTour,
   onMatch,
-  stars,
 }: {
   open: boolean;
   onClose: () => void;
   onTour: () => void;
   onMatch: () => void;
-  stars: number;
 }) {
   const [copied, setCopied] = useState(false);
   return (
     <CityDialog open={open} onClose={onClose} label="Hire Anush" side="contact">
       <div className="city-hire-card">
-        <p className="city-kicker">{stars ? `EXPLORATION PROGRESS ${stars} / 5` : "LET’S TALK"}</p>
+        <p className="city-kicker">LET’S TALK</p>
         <h2>{personal.name}</h2>
         <p>
           {personal.year}. Open to {personal.openTo}.

@@ -486,14 +486,14 @@ export function cityRoute(route: CityRoute) {
   return `#city/${encodeURIComponent(route.id)}/${route.floor + 1}${route.reading ? "/read" : ""}`;
 }
 export function parseCityRoute(hash: string): CityRoute | null {
-  const match = /^#city\/([a-z0-9-]+)\/(\d+)(\/read)?$/.exec(hash);
+  const match = /^#city\/([a-z0-9-]+)(?:\/(\d+)(\/read)?)?$/.exec(hash);
   if (!match) return null;
   const building = cityBuildings.find((item) => item.id === match[1]);
-  const floor = Number(match[2]) - 1;
+  const floor = Number(match[2] ?? 1) - 1;
   return building &&
     Number.isSafeInteger(floor) &&
     floor >= 0 &&
     floor < building.floors.length
-    ? { id: building.id, floor, reading: !!match[3] }
+    ? { id: building.id, floor, reading: !match[2] || !!match[3] }
     : null;
 }

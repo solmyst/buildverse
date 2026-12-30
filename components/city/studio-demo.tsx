@@ -141,9 +141,9 @@ const examples = {
 export default function Demo({ id }: { id: string }) {
   const [on, toggle] = useState(false);
   const [text, set] = useState(
-    id === "daykit" ? "Hello island" : id === "trip-helper" ? "" : "krate",
+    id === "daykit" ? "Hello island" : id === "trip-helper" ? "300" : "krate",
   );
-  const [efficiency, setEfficiency] = useState(0);
+  const [efficiency, setEfficiency] = useState(18);
   const example = examples[id as keyof typeof examples];
   const Icon = example?.[on ? 2 : 0];
   const flip = (action: string) => (
@@ -202,6 +202,7 @@ export default function Demo({ id }: { id: string }) {
             <input
               type="number"
               min="0"
+              defaultValue={efficiency}
               onChange={(e) => setEfficiency(Number(e.target.value))}
             />
           </label>

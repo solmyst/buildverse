@@ -69,7 +69,7 @@ export default function Showcase({
   const scene = job && journeys[job.id];
   const [step, select] = useState(2); // the result comes first
   const [full, setFull] = useState(!!main && floor === 2);
-  const [demo, setDemo] = useState(!main);
+  const [demo, setDemo] = useState(!main || !!main.concept);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = ref.current!;

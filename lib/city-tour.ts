@@ -37,8 +37,8 @@ export const cityTour = [
     name: "InterviewAce",
     line: "I built InterviewAce so candidates can practise aloud and retry answers. Hiring teams can review first-round interviews in a separate workspace.",
     image: "/projects/interviewace.jpg",
-    proof: "6 rounds",
-    detail: "8 areas of feedback",
+    proof: "Working pilot",
+    detail: "Six interview rounds, feedback in 8 areas",
   },
   {
     id: "relay-voice",
@@ -47,8 +47,8 @@ export const cityTour = [
     name: "Relay Voice",
     line: "I built Relay Voice to test AI calls in English, Hindi and Hinglish. You can interrupt the assistant, check the transcript and approve follow-ups.",
     image: "/projects/studio/relay-voice.webp",
-    proof: "3 speech modes",
-    detail: "English, Hindi and Hinglish",
+    proof: "Working demo",
+    detail: "Talk to it in English, Hindi or Hinglish",
   },
   {
     id: "contact",

@@ -31,7 +31,7 @@ import {
   parseCityRoute,
   type CityRoute,
 } from "@/lib/city-layout";
-import { personal } from "@/lib/data";
+import { labProjects, personal } from "@/lib/data";
 import { guideStop } from "@/lib/city-content";
 import type { City, CitySnapshot } from "./engine";
 import DiscoveryJournal from "./discovery-journal";
@@ -43,6 +43,7 @@ import RaceHud from "./race-hud";
 import Unbuilt from "./unbuilt";
 import dynamic from "next/dynamic";
 import Dossier from "./dossier";
+import { internshipTabs } from "./floor-tabs";
 import SuitHud from "./suit-hud";
 import CityMinimap from "./minimap";
 import PerfHud from "./perf-hud";
@@ -82,10 +83,6 @@ const controlKeys = [
   ["X", "See how the city is drawn"],
 ] as const;
 const visitKey = "anush-buildverse-city-addresses";
-// Addresses discovered to reach each Hire Level star.
-const hireSteps = [1, 3, 6, 9, 12];
-const hireLevel = (count: number) =>
-  hireSteps.filter((step) => count >= step).length;
 const Showcase = dynamic(() => import("./showcase"));
 const TestDrive = dynamic(() => import("./test-drive"));
 const JobMatch = dynamic(() => import("./job-match"), { ssr: false });
@@ -166,10 +163,9 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     id: number;
     title: string;
     sub: string;
-    stars?: number;
   } | null>(null);
-  const announce = (title: string, sub: string, stars?: number) =>
-    setBanner({ id: Date.now(), title, sub, stars });
+  const announce = (title: string, sub: string) =>
+    setBanner({ id: Date.now(), title, sub });
   // The guide always has one stop picked, so there is always a next thing to look at.
   const [guide, setGuide] = useState({ topic: guideTopics[0], stop: guideTopics[0].stops[0] });
   const [guideOpen, setGuideOpen] = useState(false);
@@ -182,6 +178,22 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function pickTopic(id: string) {
     const topic = guideTopics.find((item) => item.id === id)!;
     setGuide({ topic, stop: topic.stops.find((stop) => !visited.includes(stop)) ?? topic.stops[0] });
+  }
+  // Clicks, shared links and the Back button all count as a visit.
+  const seen = useRef<string[]>([]);
+  function markSeen(id: string) {
+    const next = seen.current.includes(id) ? seen.current : [...seen.current, id];
+    advanceGuide(next);
+    if (next === seen.current) return;
+    const finished = guideTopics.find(({ stops }) => stops.includes(id) && stops.every((stop) => next.includes(stop)));
+    if (finished) finishedTopic.current = finished.label;
+    seen.current = next;
+    setVisited(next);
+    try {
+      sessionStorage.setItem(visitKey, JSON.stringify(next));
+    } catch {
+      /* Exploration works without browser storage. */
+    }
   }
   // After a visit: the next unseen stop of this interest, then of any other.
   function advanceGuide(seen: string[]) {
@@ -199,9 +211,13 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   const upNext = visited.length < cityBuildings.length
     ? guide.stop !== route?.id ? guide.stop : guide.topic.stops[(guide.topic.stops.indexOf(guide.stop) + 1) % guide.topic.stops.length]
     : null;
-  const upNextLabel = upNext ? `${guideStop(upNext).name} · ${guideStop(upNext).what}` : undefined;
+  // The rest of the internships, or of The Lab's builds, comes before the next building.
+  const nextFloor = route?.id === "experience" ? internshipTabs[route.floor + 1]?.[0]
+    : route?.id === "lab" ? labProjects[route.floor + 1]?.name : undefined;
+  const upNextLabel = nextFloor ?? (upNext ? `${guideStop(upNext).name} · ${guideStop(upNext).what}` : undefined);
   function openNext() {
-    if (upNext) visit(upNext, 0, true);
+    if (nextFloor) visit(route!.id, route!.floor + 1, true);
+    else if (upNext) visit(upNext, 0, true);
     else { exitStudio(); setHire(true); }
   }
   function nextStop() {
@@ -250,31 +266,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
     const entering = routeRef.current?.id !== id;
     updateRoute({ id, floor: level, reading: reading || unavailable || entering });
     setEnterVersion((current) => current + 1);
-    advanceGuide([...visited, id]);
-    const finished = !visited.includes(id) && guideTopics.find(({ stops }) => stops.includes(id) && stops.every((stop) => stop === id || visited.includes(stop)));
-    if (finished) finishedTopic.current = finished.label;
-    if (
-      !visited.includes(id) &&
-      hireLevel(visited.length + 1) > hireLevel(visited.length)
-    ) {
-      const level = hireLevel(visited.length + 1);
-      announce(
-        level === 5 ? "All five stars earned" : "New star earned",
-        level === 5
-          ? "The Contact Terminal is waiting for you."
-          : `${hireSteps[level] - visited.length - 1} more addresses to the next star`,
-        level,
-      );
-    }
-    setVisited((current) => {
-      const next = current.includes(id) ? current : [...current, id];
-      try {
-        sessionStorage.setItem(visitKey, JSON.stringify(next));
-      } catch {
-        /* Exploration works without browser storage. */
-      }
-      return next;
-    });
+    markSeen(id);
   }
   function openDossier() {
     if (routeRef.current) updateRoute({ ...routeRef.current, reading: true });
@@ -463,27 +455,27 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       setRoute(next);
       if (next) {
         setExpanded(false);
+        markSeen(next.id);
       }
     };
-    synchronize();
-    window.addEventListener("hashchange", synchronize);
-    window.addEventListener("popstate", synchronize);
     try {
       const saved = JSON.parse(sessionStorage.getItem(visitKey) ?? "[]");
       if (Array.isArray(saved)) {
-        const seen = Array.from(new Set(saved.filter((id: unknown): id is string =>
+        seen.current = Array.from(new Set(saved.filter((id: unknown): id is string =>
           typeof id === "string" && cityBuildings.some((building) => building.id === id))));
-        setVisited(seen);
-        advanceGuide(seen);
+        setVisited(seen.current);
+        advanceGuide(seen.current);
       }
     } catch {
       /* Optional local passport. */
     }
+    synchronize();
+    // A changed hash fires popstate too. Listening to both would forget the tour chapter on the second call.
+    window.addEventListener("popstate", synchronize);
     return () => {
-      window.removeEventListener("hashchange", synchronize);
       window.removeEventListener("popstate", synchronize);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let cancelled = false;
     import("./engine")
@@ -687,7 +679,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       <Terminal open={terminal} onClose={() => setTerminal(false)} onAction={terminalAction} />
       {perf && ready && <PerfHud stats={perfStats} onBatching={perfBatching} onClose={() => setPerf(false)} quality={snapshot.quality} onQuality={(mode) => engine.current?.setQuality(mode)} xray={xray} onXray={setXray} />}
       {tour !== null && cityTour[tour] && <Story index={tour} paused={resumePaused} select={setTour} leave={leaveStory} open={id=>{setReturnChapter(tour);visit(id,tour===1?2:0,true)}}/>}
-      <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} onMatch={openMatch} stars={hireLevel(visited.length)} />
+      <HireCard open={hire} onClose={() => setHire(false)} onTour={startTour} onMatch={openMatch} />
       {xray && ready && (
         <p className="city-xray-legend" role="status">
           <strong>Blueprint X-ray</strong> Colours mark separate draw calls · <kbd>X</kbd> to exit
@@ -819,12 +811,6 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         {banner && (
           <div key={banner.id}>
             <strong>{banner.title}</strong>
-            {banner.stars !== undefined && (
-              <span aria-hidden="true">
-                {"★".repeat(banner.stars)}
-                <i>{"★".repeat(5 - banner.stars)}</i>
-              </span>
-            )}
             <p>{banner.sub}</p>
           </div>
         )}
@@ -865,7 +851,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
-                SHIFT BOOST · SPACE HANDBRAKE
+                SHIFT BOOST · SPACE HANDBRAKE{snapshot.mouseLook && " · ESC FREES THE MOUSE"}
               </span>
             </button><button type="button" onClick={()=>engine.current?.recoverCar()}><kbd>R</kbd> {snapshot.race ? "Restart lap" : "Reset car"}</button></>
           ) : snapshot.nearCar && !nearby && snapshot.mode === "street" ? (
@@ -885,7 +871,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
             </button>
           ) : (
             <span>
-              {snapshot.mode === "street"
+              {snapshot.mouseLook ? "Esc or M to free the mouse" : snapshot.mode === "street"
                 ? "W A S D to walk · E to enter · M to look around"
                 : ""}
             </span>
@@ -987,6 +973,8 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
         floor={floor}
         open={!studioOpen && !!route?.reading}
         fromStory={returnChapter!==null}
+        next={upNextLabel}
+        onNext={openNext}
         onClose={closeDossier}
         onFloor={(next) => active && visit(active.id, next, true)}
       />

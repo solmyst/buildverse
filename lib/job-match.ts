@@ -21,7 +21,7 @@ const uses = (tool: RegExp): Proof[] => [
 type Rule = { id: string; label: string; words: RegExp; proofs?: Proof[] };
 const tool = (label: string, words: RegExp, inStack = words): Rule => ({ id: label.toLowerCase(), label, words, proofs: uses(inStack) });
 const rules: Rule[] = [
-  { id: "research", label: "User research", words: /\b(?:user|customer|market|qualitative)[ -](?:research|interviews?|insights?|feedback|discovery|needs)\b|\bproduct discovery\b|\busability test\w*/i, proofs: [
+  { id: "research", label: "User research", words: /\b(?:user|customer|market|qualitative)[ -](?:research|interviews?|insights?|feedback|discovery|needs)\b|\b(?:talk(?:ing)?|speak(?:ing)?|listen(?:ing)?|interview(?:ing)?|time) (?:directly )?(?:to |with )?(?:our |real )?(?:customers?|users?)\b|\bproduct discovery\b|\busability test\w*/i, proofs: [
     park(0, "conducting 60–80 customer feedback calls daily (1,000+ total interactions)"),
     park(2, "Identified that users lacked confidence in dealers and vehicle recommendations") ] },
   { id: "prd", label: "PRDs and specs", words: /\bPRDs?\b|\b(?:product|feature|functional) (?:requirements?|specs?|specifications?)\b|\buser stor(?:y|ies)\b|\bwrite (?:clear )?(?:specs|requirements)\b/i, proofs: [
@@ -122,7 +122,7 @@ const rules: Rule[] = [
 const onSkillsList = new Set(skillGroups.flatMap((group) => group.skills.map((skill) => skill.name)));
 
 export function matchJob(post: string): JobMatch {
-  const result: JobMatch = { proven: [], listed: [], missing: [], years: post.match(/\b\d+\s*(?:\+|(?:-|–|to)\s*\d+\+?)?\s*(?:years?|yrs?)\b(?=[^.\n]{0,40}experience)/i)?.[0] ?? null };
+  const result: JobMatch = { proven: [], listed: [], missing: [], years: post.match(/\b\d+\s*(?:\+|(?:-|–|to)\s*\d+\+?)?\s*(?:years?|yrs?)\b(?=[^.\n]{0,40}experience| (?:of )?(?:building|shipping|writing|working|managing|leading|developing|designing))/i)?.[0] ?? null };
   for (const { words, proofs = [], id, label } of rules) {
     const asked = words.exec(post)?.[0];
     if (!asked) continue;

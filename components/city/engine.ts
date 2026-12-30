@@ -475,7 +475,7 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   let mousePress=false;
   // The scroll film can finish without a click. Capture on the first deliberate
   // gameplay gesture only, so Escape stays effective while the player moves.
-  let firstLook=true, requestingLook=false;
+  let requestingLook=false;
   function lockFailed(){
     requestingLook=false;
     if(!looking())note("Mouse capture unavailable · Drag to look around");
@@ -496,7 +496,6 @@ export async function createCity(canvas: HTMLCanvasElement, options: Options) {
   function toggleLook(){
     if(looking()){releaseLook();return}
     if(requestingLook||blocked||paused||cinematic||activity||mode!=="street"||!canvas.requestPointerLock)return;
-    firstLook=false;
     requestingLook=true;
     canvas.focus({preventScroll:true});
     try { canvas.requestPointerLock()?.catch(lockFailed); }
@@ -1056,9 +1055,11 @@ void main() {
     const onFoot = mode === "street" || mode === "building" && !!staged;
     for(const trunk of trunks){
       viewLine.closestPointToPoint(trunk.position,true,closest);
-      trunk.visible=!onFoot || closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95;
+      // Leaves hang about three metres around a trunk, so a camera under them sees nothing else.
+      trunk.visible=!onFoot || Math.hypot(camera.position.x-trunk.position.x,camera.position.z-trunk.position.z)>3.4
+        && (closest.y>6 || Math.hypot(closest.x-trunk.position.x,closest.z-trunk.position.z)>.95);
     }
-    clearSightline(camera.position,controls.target,onFoot&&!activity);
+    clearSightline(camera.position,controls.target,onFoot&&activity?.id!=="plane"&&activity?.id!=="boat");
     const fog=scene.fog as THREE.Fog;
     const lift=Math.max(0,camera.position.y-5);
     // The far plane is at 600: fog must close before it, or tall phone views show the sea cut off.
@@ -1513,8 +1514,6 @@ void main() {
     if (event.metaKey || event.ctrlKey) { keys.clear(); return; }
     const key = keyName(event);
     if(!event.altKey&&!event.repeat){
-      if(firstLook && /^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|f|1|2)$/.test(key)
-        && matchMedia("(any-pointer: fine)").matches)toggleLook();
       if(key==="m"){toggleLook();return}
       if(key==="escape"&&looking()){releaseLook();return}
       if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
@@ -1673,11 +1672,10 @@ void main() {
   }
   function click(event: MouseEvent) {
     if (dragged || blocked || looking()) return;
-    if(mode==="street" && mousePress && firstLook){toggleLook();return}
     if(flight)return;
     if(mode==="street" && mousePress && (driving||gear.rig||gear.hunting)){toggleLook();return}
     const hit = pick(event);
-    if (!hit) {if(mode==="street"&&mousePress)toggleLook();return}
+    if (!hit) return;
     let object: THREE.Object3D | null = hit.object;
     while (object && !object.userData.buildingId && !object.userData.action)
       object = object.parent;
@@ -1822,7 +1820,12 @@ void main() {
       if (paused || preference.matches) applySky();
       draw();
     },
-    walk,
+    walk() {
+      // Starting from the city view, look the way the guide points.
+      const next = mode === "overview" && directions?.(position)[0];
+      if (next) player.rotation.y = Math.atan2(next.x - position.x, next.z - position.z);
+      walk();
+    },
     inspect,
     enter,
     recoverCar,

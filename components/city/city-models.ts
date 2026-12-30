@@ -219,12 +219,15 @@ export function loadCityModels(scene: THREE.Scene, kit: SceneKit) {
     for (const tree of trees) {
       // A post blocks the view along its whole height, so only the distance on the ground counts.
       if (tree.post) flatLine.start.y = flatLine.end.y = tree.center.y;
+      // Something right beside the lens fills the picture even when the subject is clear of it.
+      const beside = tree.post ? Math.hypot(eye.x - tree.center.x, eye.z - tree.center.z) < 2 : eye.distanceTo(tree.center) < tree.radius + 1;
       const hidden =
         following &&
-        (tree.post ? flatLine : line)
-          .closestPointToPoint(tree.center, true, closest)
-          .distanceToSquared(tree.center) <
-          tree.radius ** 2;
+        (beside ||
+          (tree.post ? flatLine : line)
+            .closestPointToPoint(tree.center, true, closest)
+            .distanceToSquared(tree.center) <
+            tree.radius ** 2);
       if (hidden === tree.hidden) continue;
       tree.hidden = hidden;
       tree.mesh.setMatrixAt(tree.index, hidden ? hiddenMatrix : tree.transform);

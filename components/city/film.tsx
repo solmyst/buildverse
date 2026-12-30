@@ -127,7 +127,7 @@ export default function Film({
           </p>
           <h2 className="film-title">{step.name}</h2>
           <p className="film-line">{step.line}</p>
-          <p className="film-proof" data-long={step.proof.length > 14 || undefined}>
+          <p className="film-proof" data-long={!/\d/.test(step.proof) || undefined}>
             <b>{step.proof}</b>
             <small>{step.detail}</small>
           </p>
@@ -159,7 +159,6 @@ export default function Film({
             <Gamepad2 />
             Enter city
           </a>
-          <a href="#city/story">60-second tour</a>
         </div>
       </section>
       <div ref={cue} className="film-cue" aria-hidden>

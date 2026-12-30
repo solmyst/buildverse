@@ -129,7 +129,7 @@ active signal. Unlocks are saved in this browser when storage is available.
 | Q in Loom | Attach to a nearby building or jump off |
 | WASD on a wall | W/S climb or descend and A/D move sideways |
 
-Click the street or press **M** for mouse look. Press **Esc** or **M** to release the pointer. Drag to look around on a touchscreen. Use **E** or the Enter button at a door. The overview still supports direct selection. While suited, use the on-screen action buttons on touch
+Press **M** for mouse look, or click while driving. Press **Esc** or **M** to release the pointer. Drag to look around on a touchscreen. Use **E** or the Enter button at a door. The overview still supports direct selection. While suited, use the on-screen action buttons on touch
 devices. Exit the suit to resume the portfolio trail or drive.
 
 ## Run locally

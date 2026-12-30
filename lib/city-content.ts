@@ -230,15 +230,11 @@ export function floorContent(
     ];
   } else {
     result.title = "Let’s build something useful.";
-    result.subtitle = personal.openTo;
+    result.subtitle = `Open to ${personal.openTo}.`;
     result.sections = [
       {
         heading: "Start a conversation",
         text: `Have a product role or project in mind? Email me at ${personal.email}`,
-      },
-      {
-        heading: "Elsewhere",
-        bullets: [personal.github, personal.linkedin, personal.leetcode],
       },
     ];
   }

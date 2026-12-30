@@ -37,6 +37,9 @@ test("ordinary words are not mistaken for tools", () => {
   const match = matchJob("We go fast and trust each other. Go beyond the brief, excel at writing, and react to feedback. JavaScript only. We have been here 10 years.");
   assert.deepEqual(ids([...match.proven, ...match.listed, ...match.missing]).filter((id) => ["go", "java", "excel", "react"].includes(id)), []);
   assert.equal(match.years, null);
+  const casual = matchJob("Talk to customers every week. 5+ years building distributed systems.");
+  assert.ok(ids(casual.proven).includes("research"));
+  assert.equal(casual.years, "5+ years");
   assert.ok(ids(matchJob("Backend in Go, Rust or Python").proven).includes("go"));
   assert.ok(ids(matchJob("React Native developer").missing).includes("react native"));
   assert.ok(!ids(matchJob("React Native developer").proven).includes("react"));

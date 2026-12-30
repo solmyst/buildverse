@@ -89,6 +89,8 @@ test("deep links round-trip floors and reading mode and reject invalid destinati
   );
   const route = { id: building.id, floor: 1, reading: true };
   assert.deepEqual(parseCityRoute(cityRoute(route)), route);
+  assert.deepEqual(parseCityRoute("#city/relay-voice"), { id: "relay-voice", floor: 0, reading: true });
+  for (const view of ["story", "match", "unbuilt"]) assert.equal(parseCityRoute(`#city/${view}`), null);
   assert.equal(parseCityRoute("#city/not-a-building/1"), null);
   assert.equal(parseCityRoute("#city/relay-voice/999"), null);
   assert.equal(parseCityRoute("#city/relay-voice/NaN"), null);

@@ -11,6 +11,8 @@ export default function Dossier({
   open,
   onClose,
   onFloor,
+  next,
+  onNext,
 }: {
   building: CityBuilding | null;
   fromStory?:boolean;
@@ -18,6 +20,8 @@ export default function Dossier({
   open: boolean;
   onClose: () => void;
   onFloor: (floor: number) => void;
+  next?: string;
+  onNext: () => void;
 }) {
   const content = building ? floorContent(building, floor) : null;
   const last = !!building && floor === building.floors.length - 1;
@@ -84,7 +88,7 @@ export default function Dossier({
             </div>
           </div>
           <div className="dossier-elevator">
-            <button
+            {building.floors.length > 1 && <><button
               type="button"
               disabled={floor === 0}
               onClick={() => onFloor(floor - 1)}
@@ -94,13 +98,13 @@ export default function Dossier({
             </button>
             <span>
               {floor + 1} / {building.floors.length}
-            </span>
+            </span></>}
             <button
               type="button"
-              disabled={last}
-              onClick={() => onFloor(floor + 1)}
+              disabled={last && fromStory}
+              onClick={() => (last ? onNext() : onFloor(floor + 1))}
             >
-              Next floor
+              {last && !fromStory ? `Up next: ${next ?? "Get in touch"}` : "Next floor"}
               <ArrowRight size={16} />
             </button>
           </div>
