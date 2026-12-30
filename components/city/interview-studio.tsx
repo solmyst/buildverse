@@ -127,12 +127,11 @@ export default function InterviewStudio({
           </a>
         </header>
         <div className="ia-heading">
-          <small>PROJECT STUDIO　/　{project.number}</small>
           <h2>{project.name}</h2>
+          <p>{project.tagline}</p>
         </div>
         {text ? (
           <article className="ia-reading">
-            <p>{project.tagline}</p>
             <h3>The problem</h3>
             <p>{project.userProblem}</p>
             <h3>The experience</h3>

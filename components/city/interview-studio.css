@@ -124,6 +124,10 @@ dialog.ia-studio {
   letter-spacing: -0.058em;
   font-weight: 650;
 }
+.ia-heading p {
+  margin: 10px 0 0;
+  font-size: 17px;
+}
 .ia-switch {
   display: flex;
   background: #041011;

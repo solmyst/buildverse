@@ -114,18 +114,63 @@
   justify-content: space-between;
   border-top: 1px solid #ffffff20;
 }
-.sc-stops button {
-  margin: 10px 0;
-  width: 100%;
-  justify-content: flex-start;
-  min-height: 55px;
+.sc-stops {
+  display: grid;
+  gap: 12px;
 }
-.sc-stops svg:last-child {
-  margin-left: auto;
+.sc-stops button {
+  display: block;
+  padding: 14px 18px;
+  text-align: left;
+  font: 400 15px/1.5 system-ui;
+  color: #c7d2e2;
+}
+.sc-stops b {
+  display: block;
+  color: #fff8ef;
+  font-size: 16px;
+}
+.sc-stops button:is(:hover, [aria-pressed="true"]) {
+  background: #182331;
+  color: #dfe7f2;
+  border-color: var(--ink);
+}
+.sc-stops button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 16%, #182331);
+}
+.sc-stops h2 {
+  margin: 0;
 }
 .sc-stops p {
-  min-height: 6em;
-  margin: 16px 0 0;
+  margin: 2px 0 6px;
+}
+.sc-stops .sc-note {
+  padding-top: 12px;
+  border-top: 1px solid #ffffff24;
+}
+.sc-wall {
+  height: 100%;
+  margin: 0;
+  padding: 22px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sc-wall figcaption {
+  min-height: 5.2em;
+  color: #c7d2e2;
+}
+.sc-wall strong {
+  display: block;
+  color: #fff8ef;
+  font: 700 clamp(26px, 2.6vw, 38px)/1.2 system-ui;
+  letter-spacing: -0.03em;
+}
+.sc-wall canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  color: #ffc65c;
 }
 .showcase nav {
   margin-top: 18px;
@@ -189,13 +234,6 @@
   box-shadow: 0 0 48px color-mix(in srgb, var(--ink) 45%, transparent);
   scale: 1.07;
   transform-origin: 0 0;
-}
-.sc-map strong {
-  position: absolute;
-  bottom: 3%;
-  width: 100%;
-  text-align: center;
-  font-size: clamp(17px, 4cqw, 25px);
 }
 .sc-demo {
   display: flex;
@@ -276,13 +314,6 @@
   }
   .sc-stage {
     height: 265px;
-  }
-  .sc-stops button {
-    min-height: 44px;
-    margin: 6px 0;
-  }
-  .sc-stops p {
-    min-height: auto;
   }
   .showcase p {
     font-size: 14px;

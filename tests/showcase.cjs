@@ -37,13 +37,19 @@ const base = process.env.CITY_URL || "http://127.0.0.1:3141/";
         console.log(width, path);
         await p.goto(base + "#city/" + path + "/read");
         await room.waitFor();
-        const stops = room.locator(".sc-stops button");
-        for (let i = 0; i < 3; i++) {
-          await stops.nth(i).press("Enter");
-          assert.ok(
-            (await room.getByRole("status").first().innerText()).length,
-          );
+        // All three explanations are readable before anything is pressed
+        const stops = room.locator(".sc-stops > :is(button, section)");
+        assert.equal(await stops.count(), 3);
+        for (const text of await stops.allInnerTexts()) assert.ok(text.length > 40, text);
+        const buttons = room.locator(".sc-stops button");
+        const wall = room.locator(".sc-wall strong");
+        const figures = new Set();
+        for (let i = 0; i < (await buttons.count()); i++) {
+          await buttons.nth(i).press("Enter");
+          assert.equal(await buttons.nth(i).getAttribute("aria-pressed"), "true");
+          if (await wall.count()) figures.add(await wall.innerText());
         }
+        assert.ok([0, 3].includes(figures.size));
         await check();
         if (process.env.PREVIEW)
           await p.screenshot({

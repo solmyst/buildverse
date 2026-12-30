@@ -4,39 +4,25 @@ import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
-  PhoneCall,
-  Car,
-  Users,
   CodeXml,
   Lightbulb,
   ClipboardList,
-  ShieldCheck,
-  UserRound,
-  ChartNoAxesCombined,
-  Focus,
-  Layers,
-  MousePointer2,
 } from "lucide-react";
 import { projects, labProjects, experiences } from "@/lib/data";
 import { journeys, projectStops } from "@/lib/studio-scenes";
 import Demo from "./studio-demo";
+import NumberWall from "./number-wall";
 import CopyLink from "./copy-link";
 import FloorTabs, { internshipTabs } from "./floor-tabs";
 import "./showcase.css";
 
-function Journey({ id, step }: { id: string; step: number }) {
-  const icons =
-    id === "park-plus-product"
-      ? [PhoneCall, ShieldCheck, ChartNoAxesCombined]
-      : id === "park-plus-growth"
-        ? [Car, UserRound, Users]
-        : [Lightbulb, ClipboardList, CodeXml];
-  const labels =
-    id === "park-plus-product"
-      ? ["Feedback", "Quotes", "Sales"]
-      : id === "park-plus-growth"
-        ? ["Buyer", "Friend", "Network"]
-        : ["Idea", "Plan", "Code"];
+const shape = [
+  [Lightbulb, "Idea"],
+  [ClipboardList, "Plan"],
+  [CodeXml, "Code"],
+] as const;
+/** The first internship has no figures to show, so it keeps a drawing of the steps. */
+function Journey({ step }: { step: number }) {
   return (
     <div className="sc-map" aria-hidden="true">
       <svg viewBox="0 0 600 240" preserveAspectRatio="none">
@@ -48,19 +34,12 @@ function Journey({ id, step }: { id: string; step: number }) {
           strokeWidth="2"
         />
       </svg>
-      {icons.map((Icon, i) => (
-        <div key={i} data-lit={step === i}>
+      {shape.map(([Icon, label], i) => (
+        <div key={label} data-lit={step === i}>
           <Icon size={42} />
-          <span>{labels[i]}</span>
+          <span>{label}</span>
         </div>
       ))}
-      {step === 2 && id !== "park-plus-foundations" && (
-        <strong>
-          {id === "park-plus-product"
-            ? "5 → 60 policies / day"
-            : "4,000+ daily active users"}
-        </strong>
-      )}
     </div>
   );
 }
@@ -88,7 +67,7 @@ export default function Showcase({
   const main = projects.find((p) => p.id === id);
   const project = main ?? lab;
   const scene = job && journeys[job.id];
-  const [step, select] = useState(main && floor === 1 ? 2 : -1);
+  const [step, select] = useState(2); // the result comes first
   const [full, setFull] = useState(!!main && floor === 2);
   const [demo, setDemo] = useState(!main);
   const ref = useRef<HTMLDialogElement>(null);
@@ -153,10 +132,7 @@ export default function Showcase({
       <div className="sc-body">
         {!main && <FloorTabs label={job ? "My four internships" : "Builds in The Lab"} floor={floor} onFloor={onFloor}
           tabs={job ? internshipTabs : labProjects.map((item) => [item.name])} />}
-        <small>
-          {job ? "Experience HQ" : lab ? "The Lab" : "Project studio"} /{" "}
-          {main ? main.status : "Floor 0" + (floor + 1)}
-        </small>
+        {main && <small>{main.status}</small>}
         <h1 id="sc-title">{scene?.title ?? project?.name}</h1>
         <p>
           {job
@@ -217,7 +193,7 @@ export default function Showcase({
             <div className="sc-screen">
               <div className="sc-stage">
                 {job ? (
-                  <Journey id={job.id} step={step} />
+                  scene?.walls ? <NumberWall wall={scene.walls[step]} /> : <Journey step={step} />
                 ) : demo ? (
                   <Demo id={project!.id} />
                 ) : (
@@ -233,7 +209,7 @@ export default function Showcase({
               <footer>
                 <small>
                   {job
-                    ? "Journey illustration"
+                    ? scene?.walls ? "One light counts for one" : "Journey illustration"
                     : demo
                       ? "Interactive illustration"
                       : main!.concept ? "Concept image" : "Project preview"}
@@ -246,21 +222,20 @@ export default function Showcase({
               </footer>
             </div>
             <div className="sc-stops">
-              <small>Choose a {job ? "stop" : "station"}</small>
-              {labels.map((label, i) => {
-                const Icon = [Focus, MousePointer2, Layers][i];
-                return (
-                  <button
-                    key={label}
-                    aria-pressed={step === i}
-                    onClick={() => select(step === i ? -1 : i)}
-                  >
-                    <Icon size={19} />0{i + 1}　{label}
-                    <ArrowRight size={16} />
+              {labels.map((label, i) =>
+                job ? (
+                  <button key={label} aria-pressed={step === i} onClick={() => select(i)}>
+                    <b>{label}</b>
+                    {notes[i]}
                   </button>
-                );
-              })}
-              <p role="status">{step < 0 ? job?.description ?? main?.links.note : notes[step]}</p>
+                ) : (
+                  <section key={label}>
+                    <h2>{label}</h2>
+                    <p>{notes[i]}</p>
+                  </section>
+                ),
+              )}
+              {main?.links.note && <p className="sc-note">{main.links.note}</p>}
             </div>
           </div>
         )}

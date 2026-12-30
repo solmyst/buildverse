@@ -1,3 +1,5 @@
+import type { Wall } from "@/components/city/number-wall";
+
 // The short read for each station. Full records and links remain in data.ts.
 export const projectStops: Record<string, string[]> = {
   krate: [
@@ -73,7 +75,7 @@ export const projectStops: Record<string, string[]> = {
 };
 export const journeys: Record<
   string,
-  { title: string; labels: string[]; notes: string[] }
+  { title: string; labels: string[]; notes: string[]; walls?: Wall[] }
 > = {
   "park-plus-product": {
     title: "From quote to policy",
@@ -83,6 +85,11 @@ export const journeys: Record<
       "I redesigned verification, quote discovery, comparison and pricing, then launched WhatsApp reminders.",
       "In eight weeks our team grew daily policy sales from 5 to 60 and daily active users from 2,000 to 14,000.",
     ],
+    walls: [
+      { total: 80, columns: 16, lit: 60, upTo: 80, figure: "60–80 calls a day", caption: "Each light is one call. The dim ones came on busier days." },
+      { total: 100, columns: 20, lit: 6, figure: "About 6 in every 100", caption: "Each light is a WhatsApp message that brought someone back to the app. 49K+ sent, 3K+ opens." },
+      { total: 60, columns: 12, lit: 60, from: 5, figure: "5 → 60 policies a day", caption: "Each light is one policy sold in a day. The white ones are where we started." },
+    ],
   },
   "park-plus-growth": {
     title: "Who do you trust?",
@@ -91,6 +98,11 @@ export const journeys: Record<
       "Car buyers lacked confidence in dealer and vehicle recommendations.",
       "I launched Phonebook so buyers could find people they knew who owned a car or had taken a test drive.",
       "Phonebook reached 4,000+ daily active users after matching more than 10 million contacts against the Park+ network.",
+    ],
+    walls: [
+      { total: 4000, columns: 125, lit: 1, from: 1, figure: "One buyer", caption: "The white light is the buyer. Everyone around them is a stranger." },
+      { total: 4000, columns: 125, lit: 24, from: 1, figure: "People they know", caption: "Phone contacts who own a car or have taken a test drive. The number shown is an example." },
+      { total: 4000, columns: 125, lit: 4000, figure: "4,000+ people a day", caption: "Each light is one daily Phonebook user." },
     ],
   },
   "park-plus-foundations": {
