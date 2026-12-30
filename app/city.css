@@ -1423,7 +1423,7 @@
 }
 .city-xray-legend {
   position: absolute;
-  bottom: 24px;
+  bottom: calc(96px * var(--big, 1));
   left: 50%;
   z-index: 3;
   transform: translateX(-50%);
@@ -1433,7 +1433,7 @@
   border: 1px solid var(--hud-line);
   border-radius: 999px;
   color: var(--muted);
-  font: 0.75rem/1.4 var(--font-jetbrains-mono), monospace;
+  font: 0.875rem/1.4 var(--font-jetbrains-mono), monospace;
   white-space: nowrap;
 }
 .city-xray-legend strong {
