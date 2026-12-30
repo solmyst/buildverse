@@ -1405,7 +1405,7 @@ void main() {
       construction.update(elapsed, delta);
       courtyard.update(elapsed);
       sakuraValley.update(elapsed, mode !== "room" && camera.position.distanceTo(cinemaView) < 95);
-      banner.update(elapsed);
+      banner.update(elapsed, (1 - 0.35 * dusk) * (1 - 0.7 * hush));
       crowd.update(
         delta,
         elapsed,

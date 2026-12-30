@@ -49,7 +49,9 @@ export function createBanner(kit: SceneKit, plane: THREE.Object3D, text: string)
   plane.add(cloth);
   const points = geometry.getAttribute("position");
   return {
-    update(time: number) {
+    /** light: 1 by day, less at night and when the city goes dark for a job match. */
+    update(time: number, light: number) {
+      material.color.setScalar(light);
       // No room for it when the plane is on the runway or the water
       const flying = plane.position.y > 12;
       cloth.visible = flying;
