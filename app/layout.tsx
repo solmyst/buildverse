@@ -33,11 +33,11 @@ export const metadata: Metadata = {
     siteName: "Anush Gupta Portfolio",
     locale: "en_US",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Buildverse: the island city at sunset, with the name Anush Gupta over the sky" }],
+    images: [{ url: "/share.jpg", width: 1200, height: 630, alt: "The Buildverse island city from above, beside the name Anush Gupta. A seaplane tows a banner: Open to PM roles" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/og.png"],
+    images: ["/share.jpg"],
     title,
     description: description,
   },

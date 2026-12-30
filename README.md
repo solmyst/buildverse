@@ -7,7 +7,7 @@ story: the problem and outcome, the engineering, and the decisions.
 **Live:** [buildverse.anush.tech](https://buildverse.anush.tech) ·
 **Short on time?** Press *60-second tour* on the first screen.
 
-![Buildverse City share card](https://buildverse.anush.tech/og.png)
+![Buildverse City share card](https://buildverse.anush.tech/share.jpg)
 
 ## For recruiters
 
@@ -59,7 +59,7 @@ from the renderer, so you can check every claim below yourself.
 | Illustrated rendering | A single post-process pass draws ink edges from the colour buffer with five samples, instead of a separate ID/depth/normal pipeline. | [`illustration-pass.ts`](components/city/illustration-pass.ts) |
 | Live renderer stats | `renderer.info` is reset by hand once per frame, so counts include shadow and post-processing passes, not only the last pass. | [`perf-hud.tsx`](components/city/perf-hud.tsx) |
 | Terminal | A command parser in plain TypeScript (`lib/terminal.ts`, unit-tested) drives the city: it flies the camera, opens stories, lights up buildings by technology and reads live repos and commits from GitHub, with an offline fallback. | [`terminal.tsx`](components/city/terminal.tsx) |
-| Build-time share image | The Open Graph image puts the project count over a capture of the city (`assets/share-city.jpg`). | [`app/og.png/route.tsx`](app/og.png/route.tsx) |
+| Share image | A capture of the city under 200 KB, because some chat apps skip large previews. | [`public/share.jpg`](public/share.jpg) |
 
 ### Rendering
 
