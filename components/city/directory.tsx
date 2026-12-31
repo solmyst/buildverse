@@ -7,6 +7,8 @@ import { labProjects, projects } from "@/lib/data";
 import { cityBuildings, holdsProjects } from "@/lib/city-layout";
 import { valleyPlaces } from "@/lib/valley-motion";
 import CityDialog from "./dialog";
+// Recruiters search by tool, so the stacks count too.
+const stackOf = (id: string) => (id === "lab" ? labProjects : projects.filter((item) => item.id === id)).flatMap((item) => item.stack).join(" ");
 export default function CityDirectory({
   open,
   onClose,
@@ -25,14 +27,14 @@ export default function CityDirectory({
   onJournal: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("All addresses");
+  const [filter, setFilter] = useState("Everything");
   const results = cityBuildings.filter(
     (building) =>
-      (filter === "All addresses" ||
+      (filter === "Everything" ||
         (filter === "Projects"
           ? holdsProjects(building)
           : !holdsProjects(building))) &&
-      `${building.name} ${Object.values(guideStop(building.id)).join(" ")} ${building.floors.join(" ")}`
+      `${building.name} ${Object.values(guideStop(building.id)).join(" ")} ${building.floors.join(" ")} ${stackOf(building.id)}`
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
@@ -48,13 +50,13 @@ export default function CityDirectory({
     <CityDialog
       open={open}
       onClose={onClose}
-      label="Projects and places"
+      label="Everything here"
       side="directory"
     >
       <div className="directory-intro">
         <p className="city-kicker">BUILDVERSE ISLAND</p>
         <h2>
-          Everything in the city
+          What is in the city
         </h2>
         <p>{`Four internships at Park+, ${projects.length} case studies, ${labProjects.length} smaller builds, and a bit about me.`}</p>
         <a href="https://anush.tech/" className="city-recruiter-link">Open my text portfolio ↗</a>
@@ -70,7 +72,7 @@ export default function CityDirectory({
           />
         </label>
         <div role="group" aria-label="Filter city destinations">
-          {["All addresses", "Projects", "Life & work"].map((label) => (
+          {["Everything", "Projects", "Life & work"].map((label) => (
             <button
               type="button"
               key={label}
@@ -83,7 +85,7 @@ export default function CityDirectory({
         </div>
       </div>
       <p className="city-directory-count" role="status">
-        {results.length + places.length} places
+        {results.length + places.length} {results.length + places.length === 1 ? "place" : "places"}
       </p>
       <div className="directory-buildings">
         {groups.map(({ title, note, items }) => <section key={title} aria-label={title}><h3>{title}{note && <small>{note}</small>}</h3>{items.map((building) => {
@@ -119,10 +121,10 @@ export default function CityDirectory({
             type="button"
             onClick={() => {
               setQuery("");
-              setFilter("All addresses");
+              setFilter("Everything");
             }}
           >
-            Reset directory
+            Show everything
           </button>
         </div>
       )}
@@ -130,7 +132,7 @@ export default function CityDirectory({
         <button type="button" className="city-secondary" disabled={!renderingAvailable} aria-pressed={illustrated} onClick={onIllustrated}>Illustrated rendering {illustrated ? "On" : "Off"}</button>
         <button type="button" className="city-secondary" disabled={!renderingAvailable} aria-pressed={showLabels} onClick={onLabels}>Show all building names {showLabels ? "On" : "Off"}</button>
       </div>
-      <button type="button" className="city-secondary" onClick={onJournal}>Open discovery journal</button>
+      <button type="button" className="city-secondary" onClick={onJournal}>Hidden secrets</button>
       <p className="directory-note">
         You can read every case study here without loading the 3D city.
       </p>

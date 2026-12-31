@@ -31,30 +31,23 @@ export default function SuitHud({
       data-ready={g.progress === 1}
       style={{ borderColor: jet ? "#53f9da" : "#ff8793" }}
     >
-      <button
-        className="suit-exit"
-        aria-pressed={g.muted}
-        onClick={() => action("mute")}
-      >
-        {g.muted ? "Unmute" : "Mute"}
-      </button>
       <button className="suit-exit" onClick={() => action("exit")}>
-        Exit · V
+        Exit · Esc
       </button>
       <small>
-        {jet ? "KESTREL" : "LOOM"} / {g.target ? "HUNT" : g.altitude + " m"}
+        {jet ? "KESTREL" : "LOOM"}{!g.target && ` · ${g.altitude} m`}
       </small>
       {g.target ? (
         <>
           <strong>
-            {g.step === 2 ? "Suit cache" : "Signal " + (g.step + 1) + " / 2"} ·{" "}
+            {g.step === 2 ? "Suit" : `Marker ${g.step + 1} of 3`} ·{" "}
             {Math.round(
               Math.hypot(position.x - g.target.x, position.z - g.target.z),
             )}{" "}
             m
           </strong>
           <p>
-            Walk through the glowing beacon. Follow the map to the next one.
+            {g.step === 2 ? "Walk into it to put it on." : "Walk through the glowing marker. The suit is at the third one."}
           </p>
         </>
       ) : (
@@ -79,6 +72,7 @@ export default function SuitHud({
                 {g.state === "Climbing" ? "Detach" : "Wall"}
               </button>
             )}
+            <button aria-pressed={g.muted} onClick={() => action("mute")}>{g.muted ? "Unmute" : "Mute"}</button>
           </div>
         </>
       )}

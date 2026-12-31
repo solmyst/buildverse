@@ -38,7 +38,7 @@ export const cityTour = [
     line: "I built InterviewAce so candidates can practise aloud and retry answers. Hiring teams can review first-round interviews in a separate workspace.",
     image: "/projects/interviewace.jpg",
     proof: "Working pilot",
-    detail: "Six interview rounds, feedback in 8 areas",
+    detail: "Six rounds, feedback in 8 areas",
   },
   {
     id: "relay-voice",

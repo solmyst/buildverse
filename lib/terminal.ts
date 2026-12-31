@@ -141,12 +141,11 @@ function skills(arg: string): TermResult {
 function stack(): TermResult {
   const entries = Array.from(techIndex().entries()).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]));
   const lines: TermLine[] = [say("Every technology in my projects, most used first. Click one:", "dim"), blank];
-  for (const [tech, ids] of entries.slice(0, 14)) lines.push({ text: `  ${"█".repeat(ids.size * 2).padEnd(10)} ${tech} (${ids.size})`, run: `skills ${tech}`, tone: ids.size > 1 ? "accent" : undefined });
+  for (const [tech, ids] of entries.slice(0, 14)) lines.push({ text: `  ${"=".repeat(ids.size * 2).padEnd(10)} ${tech} (${ids.size})`, run: `skills ${tech}`, tone: ids.size > 1 ? "accent" : undefined });
   return out(lines);
 }
 
 function neofetch(): TermResult {
-  const logo = ["   ▄▄▄▄▄   ", "  █ ✳ ✳ █  ", "  █  ▀▀  █ ", "   ▀▀▀▀▀   "];
   const info = [
     `${personal.name.toLowerCase().replace(/\s+/g, "")}@buildverse`,
     "─".repeat(24),
@@ -158,7 +157,7 @@ function neofetch(): TermResult {
     `Status    ${personal.terminalProfile.status}`,
     `Open to   ${personal.openTo}`,
   ];
-  return out([...info.map((text, i) => say(`${logo[i] ?? "           "}  ${text}`, i < 2 ? "accent" : undefined)), blank, { text: "try: help · ls · skills · tour · hire", tone: "dim" }]);
+  return out([...info.map((text, i) => say(text, i < 2 ? "accent" : undefined)), blank, { text: "try: help · ls · skills · tour · hire", tone: "dim" }]);
 }
 
 export function formatRepos(repos: Repo[]): TermLine[] {
@@ -207,7 +206,6 @@ function help(): TermResult {
     row("unbuilt", "the options I turned down, as a second city"),
     row("race", "drive a timed lap of the ring road"),
     row("storm / calm", "call the rain, then send it away"),
-    row("night / day / xray / perf", "play with the engine"),
   ]);
 }
 

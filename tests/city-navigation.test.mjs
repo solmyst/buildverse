@@ -150,7 +150,7 @@ test("every physical floor resolves real written content", () => {
         `${building.id}/${floor}: link`,
       );
     }
-  assert.equal(floorCount, 60, "54 original floors plus six Lab floors");
+  assert.equal(floorCount, 59, "53 floors plus six Lab floors");
 });
 test("project floors separate the problem, implementation, and decisions", () => {
   const interview = cityBuildings.find(

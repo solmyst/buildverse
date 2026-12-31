@@ -8,7 +8,7 @@ const approach: Shot = { pos: [0, 10, -13], look: [0, 2, 7] };
 // Same pose the walking camera starts from, so the film hands over without a jump.
 export const playerShot: Shot = { pos: [0, 2.18, 1.6], look: [0, 1.4, 7] };
 // Where the camera stands for each chapter. The words fill the left of the frame, so it aims left of the building.
-const stands: V3[] = [[31, 13, 47], [1, 11, 12.5], [1.5, 12, -27], [2.5, 9.5, -8], [-3, 10, -8.5], [15, 7, 31.5]];
+const stands: V3[] = [[31, 13, 47], [1, 11, 12.5], [1.5, 12, -27], [2.2, 11, -11.5], [-3, 10, -8.5], [15, 7, 31.5]];
 // Scrolling moves the sun: 0 is noon, 0.5 sunset, 1 night. One value per stop.
 const daylight = [0.42, 0.08, 0.2, 1, 0.44, 0.15, 0.5, 0.5];
 export const insuranceChapter = "Insurance at Park+";
@@ -45,7 +45,10 @@ export function filmShots() {
     const travel = Math.hypot(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
     const pos: V3 = [mid(0), Math.max(a.pos[1], b.pos[1]) + Math.max(9, travel * 0.3), mid(2)];
     const beyond = (k: number) => pos[k] + (a.look[k] * 0.3 + b.look[k] * 0.7 - pos[k]) * 2.6;
-    return { pos, look: [beyond(0), 3, beyond(2)] };
+    // About twenty degrees down, whatever the distance: roofs below, sea and sky above.
+    const look: V3 = [beyond(0), 0, beyond(2)];
+    look[1] = pos[1] - Math.hypot(look[0] - pos[0], look[2] - pos[2]) * 0.36;
+    return { pos, look };
   };
   const shots: Shot[] = [aerial];
   const at: number[] = [0];

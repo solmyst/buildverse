@@ -24,12 +24,14 @@ export default function Dossier({
   onNext: () => void;
 }) {
   const content = building ? floorContent(building, floor) : null;
+  // Decisions are notes to page through; every other building has floors.
+  const page = building?.kind === "decisions" ? "note" : "floor";
   const last = !!building && floor === building.floors.length - 1;
   return (
     <CityDialog
       open={open && !!building}
       onClose={onClose}
-      label="Building overview"
+      label={page === "note" ? "Decision notes" : "Building overview"}
       side="dossier"
     >
       {building && content && (
@@ -94,7 +96,7 @@ export default function Dossier({
               onClick={() => onFloor(floor - 1)}
             >
               <ArrowLeft size={16} />
-              Previous floor
+              Previous {page}
             </button>
             <span>
               {floor + 1} / {building.floors.length}
@@ -104,7 +106,7 @@ export default function Dossier({
               disabled={last && fromStory}
               onClick={() => (last ? onNext() : onFloor(floor + 1))}
             >
-              {last && !fromStory ? `Up next: ${next ?? "Get in touch"}` : "Next floor"}
+              {last && !fromStory ? `Up next: ${next ?? "Get in touch"}` : `Next ${page}`}
               <ArrowRight size={16} />
             </button>
           </div>

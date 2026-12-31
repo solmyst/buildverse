@@ -123,7 +123,7 @@ active signal. Unlocks are saved in this browser when storage is available.
 | --- | --- |
 | 1 | Hunt for Kestrel or equip it again |
 | 2 | Hunt for Loom or equip it again |
-| V | Cancel a hunt or return to street level |
+| V or Esc | Cancel a hunt or return to street level |
 | Space / Shift in Kestrel | Rise / descend. Release both to hover |
 | Space in Loom | Hold to tether to a rooftop in range. Release to coast |
 | Q in Loom | Attach to a nearby building or jump off |

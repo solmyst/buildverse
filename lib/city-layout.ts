@@ -193,12 +193,11 @@ export const cityBuildings: CityBuilding[] = [
     color: "#adbdc7",
     floors: [
       "Coaching into practice",
+      "Candidates and companies",
       "Conversation before automation",
       "Go vs. Rust",
       "The tailoring engine",
       "Local vision models",
-      "State management",
-      "Styling systems",
     ],
     style: "academy",
   },

@@ -1517,7 +1517,7 @@ void main() {
       if(key==="m"){toggleLook();return}
       if(key==="escape"&&looking()){releaseLook();return}
       if(key==="1"||key==="2"){suitAction(key==="1"?"kestrel":"loom");return}
-      if(key==="v"&&(gear.rig||gear.hunting)){suitAction("exit");return}
+      if((key==="v"||key==="escape")&&(gear.rig||gear.hunting)){suitAction("exit");return}
       if(key==="q"&&gear.rig){suitAction("wall");return}
     }
     if((gear.rig||gear.hunting)&&["c","g","f","e"].includes(key))return;

@@ -331,6 +331,10 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
   function launchActivity(id: ActivityId) {
     setActivityMenu(false); closeTools(); goWalking(); setBanner(null); setActivityRequest({ id });
   }
+  // The closed menu hands focus back to its button. On the street, Space must jump, not open the menu again.
+  useEffect(() => {
+    if (!activityMenu && travel === "walk") canvas.current?.focus({ preventScroll: true });
+  }, [activityMenu]); // eslint-disable-line react-hooks/exhaustive-deps
   function leaveStory(){
     setBanner(null);
     setResumePaused(false);
@@ -847,7 +851,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
           </button>
         </div>
         <div className="city-interact" style={suited?{display:"none"}:undefined}>
-          {snapshot.activity ? <span>{snapshot.activity.stage === "riding" ? "ON BOARD" : "AT PICKUP"} · ESC TO RETURN TO THE STREET</span> : snapshot.driving ? (
+          {snapshot.activity ? null : snapshot.driving ? (
             <><button type="button" onClick={() => engine.current?.toggleCar()}>
               <kbd>F</kbd>Exit car · {Math.round(Math.abs(snapshot.car.speed)*3.6)} km/h
               <span className="city-interact-hint">
@@ -886,7 +890,7 @@ export default function CityApp({ film = false, parked = false, onReady }: { fil
       {snapshot.race && <RaceHud race={snapshot.race} clock={raceClock} onAgain={launchRace} onLeave={() => engine.current?.endRace()} />}
       {snapshot.activity && (
         <aside className="city-ride-hud" data-manual={snapshot.activity.manual} aria-label="Current activity">
-          <small>{snapshot.activity.id==="plane"?"WEST RUNWAY":snapshot.activity.id==="boat"?"EAST PIER":"ISLAND ACTIVITIES"} · {snapshot.activity.stage==="calling"?"ARRIVING":snapshot.activity.stage==="ready"?"READY":snapshot.activity.manual?"MANUAL":"ON BOARD"}</small>
+          <small>{snapshot.activity.id==="plane"?"WEST RUNWAY":snapshot.activity.id==="boat"?"EAST PIER":"JUST FOR FUN"}{snapshot.activity.stage==="calling"?" · ARRIVING":snapshot.activity.stage==="ready"?" · READY":""}</small>
           {snapshot.activity.manual ? <>
             <h2>{Math.round(Math.abs(snapshot.activity.speed??0)*3.6)} km/h {snapshot.activity.id==="plane" && <> · {Math.round(snapshot.activity.altitude??0)} m</>}</h2>
             <p>{snapshot.activity.guidance || (snapshot.activity.id==="plane" ? snapshot.activity.airborne?"A/D turn · W/S climb and descend. Automatic clearance over buildings.":"Hold W or push up to take off. Steering unlocks after liftoff." : "W/S forward and reverse · A/D steer. Release to coast.")}</p>

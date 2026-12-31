@@ -37,6 +37,11 @@ export default function PerfHud({
     return () => clearInterval(timer);
   }, [stats]);
   useEffect(() => () => onBatching(true), [onBatching]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
   const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
   const path = fps.map((value, i) => `${i ? "L" : "M"}${(i / (history - 1)) * 100} ${30 - (Math.min(value, 60) / 60) * 28}`).join(" ");
   return (

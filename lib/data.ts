@@ -166,7 +166,7 @@ export const projects: Project[] = [
         date: "Apr 2026",
         context: "architecture",
         statement: "Go vs. Rust for container runtime from scratch",
-        optionA: { label: "Go", why: "Better compatibility with Kubernetes ecosystems, faster prototyping, and native support for system calls via standard library package `syscall`." },
+        optionA: { label: "Go", why: "Better compatibility with Kubernetes ecosystems, faster prototyping, and native support for system calls via standard library package syscall." },
         optionB: { label: "Rust", why: "Superior safety guarantees and closer mapping to C system interfaces." },
         chose: "A",
         because: "Since standard runtimes like runc are built in Go, using Go allowed me to directly study and implement the same patterns (like the double-fork execution model) while keeping the code accessible to other backend engineers.",
@@ -194,18 +194,18 @@ export const projects: Project[] = [
         id: "ia-feedback-to-practice",
         date: "Oct 2026",
         context: "product",
-        statement: "Turn a feedback report into a focused practice loop",
-        optionA: { label: "Answer Lab", why: "Use transcript evidence, fixed checkpoints, spoken retries, and changed scenarios to make feedback actionable." },
-        optionB: { label: "Report only", why: "Simpler to ship, but leaves the candidate to translate critique into practice." },
+        statement: "After a practice interview: a report, or a place to try again?",
+        optionA: { label: "Answer Lab", why: "Feedback quotes the transcript, then the candidate answers again, out loud, and tries a changed question." },
+        optionB: { label: "Report only", why: "Simpler to ship, but the candidate has to work out how to improve alone." },
         chose: "A",
-        because: "A score alone does not tell a candidate what to practice next. Answer Lab connects feedback to retry and transfer attempts while preserving original interview scores. Exact quote checks establish transcript provenance; they do not validate the model's interpretation.",
+        because: "A score alone does not tell a candidate what to practise next. Answer Lab turns each comment into another attempt, and the original interview score stays as it was.",
         wouldDoDifferently: "Validate coaching quality and learning outcomes with expert review before a broader public launch."
       },
       {
         id: "ia-b2c-and-b2b",
         date: "Dec 2026",
         context: "product",
-        statement: "Take the practice product to hiring teams too",
+        statement: "Practice for candidates only, or first rounds for companies too?",
         optionA: { label: "B2C and B2B on one engine", why: "The same interviewer, transcripts and evidence serve a candidate practising and a company screening a role." },
         optionB: { label: "Stay consumer-only", why: "A simpler product, but individual practice is a hard market to monetise." },
         chose: "A",
@@ -258,7 +258,7 @@ export const projects: Project[] = [
     name: "MemeForge AI",
     tagline: "Create and caption memes using AI on your computer.",
     userProblem: "I wanted to generate captions for a photo without sending the image to an external service.",
-    outcome: "100% local inference via Ollama. Features multiple humor personalities including 'GenZ Brainrot' and 'Desi Roast'. Works offline and is PWA-ready.",
+    outcome: "Runs on local Ollama models by default; a cloud key is optional. Features multiple humor personalities including 'GenZ Brainrot' and 'Desi Roast'. PWA-ready.",
     whatIBuilt: "Next.js 14 app hitting local Ollama (Llava/Moondream) for vision-to-caption. Custom HTML5 Canvas engine for baking captions onto images. PWA manifest for native-like installation.",
     decisions: [
       {
@@ -269,7 +269,7 @@ export const projects: Project[] = [
         optionA: { label: "Local Ollama", why: "Zero cost, private, works offline." },
         optionB: { label: "OpenAI API", why: "Better accuracy, no local GPU requirement." },
         chose: "A",
-        because: "The 'Privacy and Performance' trade-off favored local. For a meme app, the fun is in the speed and 'unhinged' local model outputs.",
+        because: "I chose local because it is free and private. For a meme app, the fun is in the speed and 'unhinged' local model outputs.",
         wouldDoDifferently: "Implement a WebGL-based image editor for more complex filters before captioning."
       }
     ],
@@ -390,7 +390,7 @@ export const projects: Project[] = [
         optionA: { label: "TypeScript", why: "Type safety for complex pixel buffer manipulations." },
         optionB: { label: "JavaScript", why: "Zero build step, faster 'edit-and-refresh' cycle." },
         chose: "A",
-        because: "Pixel manipulation code is notoriously buggy. Types for the `Uint8ClampedArray` and canvas contexts catch 'undefined' values before they reach the render loop.",
+        because: "Pixel manipulation code is notoriously buggy. Types for the Uint8ClampedArray and canvas contexts catch 'undefined' values before they reach the render loop.",
         wouldDoDifferently: "Use WebGL shaders to perform the ASCII mapping on the GPU for even higher resolution support."
       }
     ],
@@ -416,11 +416,11 @@ export const projects: Project[] = [
         id: "relay-review-before-action",
         date: "Oct 2026",
         context: "scope",
-        statement: "Validate conversations before enabling external actions",
-        optionA: { label: "Browser voice + operator review", why: "Inspect transcript evidence and corrections before saving a workspace-local lead or task." },
-        optionB: { label: "Telephone and CRM automation", why: "A broader workflow, with additional integration and operational requirements." },
+        statement: "Should the AI act after a call, or should a person check first?",
+        optionA: { label: "Browser voice + operator review", why: "A person reads the transcript and corrects the details before a lead or task is saved." },
+        optionB: { label: "Telephone and CRM automation", why: "Does more on its own, but needs more integrations and more people to run it." },
         chose: "A",
-        because: "The demo separates conversational quality from external execution. Operators can review evidence, correct details, and assign follow-ups without implying a phone call, calendar booking, or CRM update occurred.",
+        because: "The demo proves the conversation first. A person can correct details and assign follow-ups, and nobody is led to think a phone call, booking or CRM update happened.",
         wouldDoDifferently: "Validate one pilot workflow and its measurable outcome before expanding into multi-tenant SaaS or telephony."
       }
     ],
@@ -435,30 +435,8 @@ export const projects: Project[] = [
 
 export const decisionsLog: Decision[] = [
   ...["interview-ace", "relay-voice", "krate", "resume-tailor", "memeforge"].flatMap(
-    id => projects.find(project => project.id === id)?.decisions.slice(0, 1) ?? []
+    id => projects.find(project => project.id === id)?.decisions ?? []
   ),
-  {
-    id: "global-state-management",
-    date: "May 2025",
-    context: "architecture",
-    statement: "Context API vs. Zustand for Global State",
-    optionA: { label: "React Context API", why: "No extra dependencies, built-in to React core." },
-    optionB: { label: "Zustand", why: "Minimal boilerplate, optimized re-renders out of the box." },
-    chose: "B",
-    because: "For complex apps like the AI Interview Coach, managing state transitions (listening, processing, speaking) with Context led to unnecessary re-renders of the entire UI. With Zustand's selectors, only the part that changed re-renders.",
-    wouldDoDifferently: "Use a more structured state machine (like XState) for the interview flow to handle edge cases in voice interruption better."
-  },
-  {
-    id: "ui-styling-strategy",
-    date: "Feb 2025",
-    context: "build",
-    statement: "Tailwind CSS vs. Styled Components",
-    optionA: { label: "Tailwind CSS", why: "Rapid prototyping, zero runtime overhead, consistent design tokens." },
-    optionB: { label: "Styled Components", why: "True CSS-in-JS, better for component-specific logic." },
-    chose: "A",
-    because: "Iterative design is key for my projects. Tailwind allowed me to tweak high-fidelity Bento layouts in real-time without context-switching to CSS files. The production bundle size wins were also significant.",
-    wouldDoDifferently: "Establish a more rigid set of design tokens earlier to avoid 'utility bloat' in the JSX."
-  }
 ];
 
 export const featuredProjectIds = ["interview-ace", "relay-voice"];
@@ -607,7 +585,7 @@ export const personal = {
   twitter: "https://x.com/GuptaAnush105",
   resume: "/Anush-Gupta-Product-Resume.pdf",
   openTo: "internships and full-time roles in product management",
-  outsideCode: "I’m a guitarist, video editor, gamer, and F1 fan who loves the blend of high-performance engineering and premium design. I enjoy building products and experiences that I’d genuinely want to use every day.",
+  outsideCode: "I play guitar, edit videos, play games and follow Formula 1. I like building things I would use every day.",
   certifications: [
     "Google Cloud — RAG; GenAI Apps with Gemini and Streamlit",
     "JPMorgan Chase (Forage) — Software Engineering Job Simulation",
@@ -630,7 +608,7 @@ export const timeline = [
   {
     year: "2025",
     title: "AI products, built end to end",
-    description: "Built the first AI Interview Coach prototype for local-first practice and AI Resume Tailor for ATS alignment, job-description-based optimization, and semantic matching."
+    description: "Built the first AI Interview Coach prototype for local-first practice and AI Resume Tailor for ATS alignment, job-description-based optimisation, and semantic matching."
   },
   {
     year: "2025",

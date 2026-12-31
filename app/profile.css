@@ -463,7 +463,7 @@ html[data-city] .lobby { visibility: hidden; }
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  width: min(760px, 100%);
+  width: min(max(760px, 46vw), 100%);
   padding: 14dvh 5vw 14dvh calc(5vw + 1vw);
   margin: 0;
   animation: none;

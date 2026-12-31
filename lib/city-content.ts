@@ -211,21 +211,12 @@ export function floorContent(
       ];
   } else if (building.kind === "decisions") {
     const decision = decisionsLog[level];
+    const [chosen, refused] = decision.chose === "A" ? [decision.optionA, decision.optionB] : [decision.optionB, decision.optionA];
     result.title = decision.statement;
     result.subtitle = `${decision.date} / ${decision.context}`;
     result.sections = [
-      {
-        heading: "Option A",
-        text: `${decision.optionA.label}: ${decision.optionA.why}`,
-      },
-      {
-        heading: "Option B",
-        text: `${decision.optionB.label}: ${decision.optionB.why}`,
-      },
-      {
-        heading: `Chosen: ${decision.chose === "A" ? decision.optionA.label : decision.optionB.label}`,
-        text: decision.because,
-      },
+      { heading: `I chose: ${chosen.label}`, text: `${chosen.why} ${decision.because}` },
+      { heading: `I turned down: ${refused.label}`, text: refused.why },
       { heading: "What I’d revisit", text: decision.wouldDoDifferently },
     ];
   } else {

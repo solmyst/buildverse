@@ -46,7 +46,7 @@ const rules: Rule[] = [
     park(2, "Built prototypes and collaborated on contact-sync infrastructure and matching logic"),
     lab("synapse", "A working browser prototype and a researched production blueprint") ] },
   { id: "tradeoffs", label: "Priorities and trade-offs", words: /\bprioriti[sz]\w+|\btrade-?offs?\b|\bdecision[- ]making\b|\bproduct (?:sense|thinking|judge?ment)\b/i, proofs: [
-    build("relay-voice", "The demo separates conversational quality from external execution."),
+    build("relay-voice", "The demo proves the conversation first."),
     build("interview-ace", "A simpler product, but individual practice is a hard market to monetise.") ] },
   { id: "b2b", label: "B2B products", words: /\bB2B\b|\bSaaS\b|\benterprise\b/i, proofs: [
     build("interview-ace", "a hiring workspace where companies build a role from their job description and rubric"),

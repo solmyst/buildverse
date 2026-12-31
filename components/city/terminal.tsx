@@ -45,7 +45,9 @@ export default function Terminal({ open, onClose, onAction }: { open: boolean; o
     if (open) input.current?.focus();
   }, [open]);
   useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+    // Start a long answer at its first line, not at its last.
+    const asked = Array.from(scroller.current?.querySelectorAll<HTMLElement>("[data-asked]") ?? []).pop();
+    scroller.current?.scrollTo({ top: asked ? asked.offsetTop - scroller.current.offsetTop : scroller.current.scrollHeight });
   }, [lines]);
   const append = (more: TermLine[]) => setLines((list) => [...list, ...more]);
   async function fetchGithub(what: "repos" | "log") {
@@ -106,7 +108,7 @@ export default function Terminal({ open, onClose, onAction }: { open: boolean; o
           const className = `city-term-line ${line.tone ? `tone-${line.tone}` : ""}`;
           if (line.run) return <button key={index} type="button" className={`${className} is-link`} onClick={(event) => { event.stopPropagation(); run(line.run!); }}>{line.text}</button>;
           if (line.href) return <a key={index} className={`${className} is-link`} href={line.href} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>{line.text}</a>;
-          return <div key={index} className={className}>{line.text || " "}</div>;
+          return <div key={index} className={className} data-asked={line.text.startsWith("$ ") || undefined}>{line.text || " "}</div>;
         })}
       </div>
       <label className="city-term-prompt">
